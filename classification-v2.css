@@ -357,11 +357,8 @@ html:is(.dark, [data-theme="dark"]) .atc-page {
 }
 html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme="dark"]) {
   --canvas: #191627;
+  --drx-shell-canvas: var(--canvas);
   --drx-finish-bg: var(--canvas);
-}
-html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme="dark"]) .main-shell {
-  min-height: 100vh;
-  background: var(--canvas);
 }
 .atc-intro {
   display: flex;
@@ -419,10 +416,10 @@ html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme
   border: 1px solid var(--atc-border);
   border-radius: 9px;
   background: var(--atc-soft);
-  color: var(--atc-ink);
   font: inherit;
   font-size: 14px;
 }
+.atc-toolbar-field :is(#atcSearch, #atcGroupSelect) { color: var(--atc-ink); caret-color: var(--atc-accent); }
 .atc-page .atc-toolbar-field input[type="search"]:focus { background: var(--atc-surface); border-color: var(--atc-focus); }
 .atc-page .search-box kbd { border-color: var(--atc-border); background: var(--atc-surface); color: var(--atc-muted); }
 .atc-page .search-box input::placeholder { color: var(--atc-muted); }
