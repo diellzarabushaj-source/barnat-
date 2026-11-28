@@ -123,10 +123,22 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
     }
     if (name === 'klasifikimi' && (width === 390 || width === 1440)) {
      await page.goto('http://127.0.0.1:4196/klasifikimi.html#B');
+     const group = page.getByRole('combobox', {name:'Grupi anatomik'});
+     await expect(group.locator('option')).toHaveCount(14);
+     await expect(group).toHaveValue('B');
      const medicines = page.locator('#atcMedicineList');
      await expect(medicines).toContainText(atcDrug.tradeName);
      await expect(medicines).toContainText(atcOther.tradeName);
-     await page.locator('.category-code[data-category-code="B01"]').click();
+     await group.selectOption('A');
+     await expect(page).toHaveURL(/#A$/);
+     await expect(medicines).not.toContainText(atcDrug.tradeName);
+     await group.selectOption('B');
+     await expect(medicines).toContainText(atcDrug.tradeName);
+     if (width === 390) {
+      await page.getByRole('button', {name:'Kategoritë',exact:true}).click();
+      await expect(page.locator('#categoryPanelTitle')).toBeFocused();
+     }
+     await page.locator('[data-category-code="B01"]').click();
      await expect(page).toHaveURL(/klasifikimi\.html#B01$/);
      await expect(medicines).toContainText(atcDrug.tradeName);
      await expect(medicines).not.toContainText(atcOther.tradeName);
@@ -139,6 +151,10 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      await expect(drawer).toBeVisible();
      await expect(drawer).toContainText('Prodhues testues');
      await expect(drawer).toContainText('Paralajmërim testues');
+     await drawer.getByRole('button', {name:'Dozologjia',exact:true}).click();
+     await expect(drawer.getByRole('heading', {name:'Dozologjia për të rritur'})).toBeFocused();
+     await drawer.getByRole('button', {name:'Burimet',exact:true}).click();
+     await expect(drawer.getByRole('heading', {name:'Burimet',exact:true})).toBeFocused();
      await expect(drawer.getByRole('link', {name:'https://example.test/b01'})).toBeVisible();
      await drawer.getByText('Fushat burimore të regjistrit').click();
      await expect(drawer.getByText('Tekst testues')).toBeVisible();
