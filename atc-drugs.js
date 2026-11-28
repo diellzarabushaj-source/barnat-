@@ -55,6 +55,7 @@
     }
     if (!list.childElementCount) return null;
     const section = node('section', undefined, 'atc-drug-section');
+    section.dataset.drugSources = '';
     section.append(node('h3', 'Burimet'), list);
     return section;
   }
@@ -65,6 +66,7 @@
       const extra = Array.isArray(card[key + 'Regimens']) ? card[key + 'Regimens'] : [];
       const section = node('section', undefined, 'atc-drug-section');
       const seen = new Set();
+      section.dataset.drugDosage = key;
       section.append(node('h3', label));
       for (const regimen of [card[key], ...extra]) {
         if (!regimen || !clean(regimen.dose)) continue;
@@ -123,6 +125,7 @@
 
   function create(fetchJson) {
     const get = id => document.getElementById(id);
+    const medicines = get('atcMedicines');
     const title = get('atcMedicinesTitle');
     const status = get('atcMedicinesStatus');
     const list = get('atcMedicineList');
@@ -134,6 +137,7 @@
     const drawer = get('atcDrugDrawer');
     const drawerTitle = get('atcDrugTitle');
     const body = get('atcDrugBody');
+    const sectionNav = get('atcDrugSections');
     let code = '', page = 1, started = false;
     let listController, detailController, returnFocus;
 
@@ -153,7 +157,7 @@
       if (description) copy.append(node('small', description));
       const arrow = node('span', '›', 'atc-medicine-arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      button.append(copy, arrow);
+      button.append(copy, node('span', clean(row.atc), 'atc-medicine-code'), arrow);
       button.addEventListener('click', () => void openDetail(row, button));
       item.append(button);
       return item;
@@ -168,6 +172,7 @@
       title.textContent = `Barnat · ${selectedCode}`;
       list.replaceChildren();
       list.setAttribute('aria-busy', 'true');
+      medicines.dataset.state = 'loading';
       status.textContent = 'Duke ngarkuar barnat…';
       retry.hidden = true;
       pagination.hidden = true;
@@ -181,6 +186,7 @@
         const rows = payload.rows.filter(row => clean(row?.id) && clean(row.tradeName) && clean(row.atc).toUpperCase().startsWith(selectedCode));
         const meta = payload.pagination || {};
         list.replaceChildren(...rows.map(renderRow));
+        medicines.dataset.state = rows.length ? 'ready' : 'empty';
         status.textContent = !rows.length ? 'Nuk ka barna të publikuara për këtë kod ATC.'
           : Number.isFinite(meta.total) ? `${meta.total.toLocaleString('sq-XK')} ${meta.total === 1 ? 'bar' : 'barna'} në regjistër` : 'Barnat e publikuara në regjistër';
         previous.disabled = page <= 1;
@@ -189,11 +195,36 @@
         pagination.hidden = previous.disabled && next.disabled;
       } catch {
         if (controller.signal.aborted) return;
+        medicines.dataset.state = 'error';
         status.textContent = 'Barnat nuk u ngarkuan.';
         retry.hidden = false;
       } finally {
         if (!controller.signal.aborted) list.removeAttribute('aria-busy');
       }
+    }
+
+    function refreshSectionNav() {
+      const targets = [
+        ['Të dhënat', body.querySelector('.atc-drug-section')],
+        ['Dozologjia', body.querySelector('[data-drug-dosage]')],
+        ['Burimet', body.querySelector('[data-drug-sources], details.atc-drug-section')],
+      ];
+      sectionNav.replaceChildren();
+      for (const [label, target] of targets) {
+        if (!target) continue;
+        const button = node('button', label);
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          const heading = target.querySelector('h3, summary');
+          if (heading) {
+            heading.tabIndex = -1;
+            heading.focus({preventScroll:true});
+          }
+          body.scrollTo({top:target.offsetTop - body.offsetTop});
+        });
+        sectionNav.append(button);
+      }
+      sectionNav.hidden = sectionNav.childElementCount < 2;
     }
 
     async function openDetail(row, trigger) {
@@ -208,6 +239,8 @@
       body.scrollTop = 0;
       const feedback = node('p', 'Duke ngarkuar kartelën…', 'atc-drug-feedback');
       feedback.setAttribute('role', 'status');
+      sectionNav.hidden = true;
+      sectionNav.replaceChildren();
       body.replaceChildren(feedback);
       const query = encodeURIComponent(row.id);
       const options = {signal:controller.signal};
@@ -226,6 +259,7 @@
         feedback.replaceWith(...clinicalSections(detail, clean(card?.drugId) === clean(row.id) ? card : null));
         const source = sourceSection(detail);
         if (source) body.append(source);
+        refreshSectionNav();
       } catch {
         if (controller.signal.aborted) return;
         feedback.textContent = 'Kartela nuk u ngarkua.';

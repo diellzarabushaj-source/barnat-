@@ -49,7 +49,7 @@ Rrjedha kryesore është e thjeshtë:
 
 ## Klasifikimi ATC
 
-Faqja `/klasifikimi.html` shfaq barnat e publikuara të grupit ose nënkategorisë së zgjedhur. Zgjidh një bar për ta hapur kartelën anash, me të dhënat e regjistrimit, dozologjinë, profilin klinik dhe burimet kur janë në dispozicion. Kodi ATC aktiv ruhet në adresën e faqes.
+Faqja `/klasifikimi.html` shfaq barnat e publikuara të grupit ose nënkategorisë së zgjedhur. Zgjidh një bar për ta hapur kartelën anash, me të dhënat e regjistrimit, dozologjinë, profilin klinik dhe burimet kur janë në dispozicion. Kodi ATC aktiv ruhet në adresën e faqes. Zgjedhja e grupit është pranë kërkimit. Në ekran të ngushtë, butoni **Kategoritë** të çon te nënndarjet e grupit. Kartela anësore lejon kalim drejtpërdrejt te të dhënat, dozologjia dhe burimet kur janë të pranishme.
 
 ## Librat mjekësorë
 
