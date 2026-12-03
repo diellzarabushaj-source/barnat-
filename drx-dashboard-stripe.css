@@ -3488,3 +3488,104 @@ html.drx-unified-sidebar .lab-builder-footer .lab-clear-plan {width:auto;margin-
   html.drx-unified-sidebar .lab-order-heading .lab-header-stats {display:none}
   html.drx-unified-sidebar .lab-builder-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Section search shares the sidebar's layout and keeps result links at touch size. */
+html.drx-unified-sidebar .drx-section-search {
+  display:grid;
+  grid-template-columns:18px minmax(0,1fr) auto;
+  align-items:center;
+  flex:0 0 auto;
+  min-height:46px;
+  margin:2px 4px 5px;
+  padding-inline:11px 0;
+  gap:7px;
+  border:1px solid #ffffff29;
+  border-radius:10px;
+  background:#ffffff0d;
+  color:#eeeeff;
+}
+html.drx-unified-sidebar .drx-section-search:focus-within {
+  border-color:#c6beff;
+  background:#ffffff16;
+}
+html.drx-unified-sidebar .drx-section-search > .icon {width:17px;height:17px;color:#c7c2e9}
+html.drx-unified-sidebar .drx-section-search input {
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  padding:0 5px 0 0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:#fff;
+  font:500 14px/1.4 Inter,system-ui,sans-serif;
+}
+html.drx-unified-sidebar .drx-section-search input::placeholder {color:#cbc7e9;opacity:1}
+html.drx-unified-sidebar .drx-section-search input::-webkit-search-cancel-button {display:none}
+html.drx-unified-sidebar .drx-section-search input:focus-visible {outline-offset:-3px!important}
+html.drx-unified-sidebar .drx-section-search button {
+  width:44px;
+  height:44px;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#fff;
+  font:400 22px/1 system-ui,sans-serif;
+  cursor:pointer;
+}
+html.drx-unified-sidebar .drx-section-search button:hover {background:#ffffff17}
+html.drx-unified-sidebar .drx-section-status {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+html.drx-unified-sidebar .drx-section-search [hidden],
+html.drx-unified-sidebar .drx-section-results[hidden],
+html.drx-unified-sidebar .nav-stack[data-section-searching] > :not(.drx-section-results) {
+  display:none!important;
+}
+html.drx-unified-sidebar .drx-section-results {display:grid;gap:4px;margin:0;padding:0;list-style:none}
+html.drx-unified-sidebar .drx-section-result {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:9px 11px;
+  border:1px solid #ffffff1f;
+  border-radius:9px;
+  background:#ffffff0c;
+  color:#f5f3ff;
+  font:550 14px/1.4 Inter,system-ui,sans-serif;
+  text-decoration:none;
+  overflow-wrap:anywhere;
+}
+html.drx-unified-sidebar .drx-section-result:hover,
+html.drx-unified-sidebar .drx-section-result[aria-current="page"] {background:#ffffff22}
+html.drx-unified-sidebar .drx-section-empty {padding:12px;color:#e0ddf5;font:500 14px/1.5 Inter,system-ui,sans-serif}
+@media(min-width:1024px) {
+  html.drx-unified-sidebar.drx-sidebar-collapsed .drx-section-search {display:none}
+}
+@media(max-width:1023px) {
+  html.drx-unified-sidebar .drx-section-search input {font-size:16px}
+}
+
+html.drx-unified-sidebar .sidebar .nav-label {color:#cbc7e9!important}
+html.drx-unified-sidebar .sidebar .nav-stack :is(a,summary):focus-visible {outline-offset:-3px!important}
+@media(max-width:350px) {
+  html.drx-unified-sidebar[data-drx-app] .topbar .drx-device-status:is([data-state="online"],[data-state="saved"]) {
+    width:44px;
+    min-width:44px;
+    gap:0;
+    padding:0;
+    font-size:0;
+  }
+  html.drx-unified-sidebar[data-drx-app] .topbar .drx-device-status:is([data-state="online"],[data-state="saved"])::before {
+    width:9px;
+    height:9px;
+    box-shadow:0 0 0 4px #13806426;
+  }
+}
