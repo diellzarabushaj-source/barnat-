@@ -593,10 +593,10 @@ a{color:inherit}
 .lab-manual-option :is(strong,small) {white-space:normal;overflow-wrap:anywhere}
 .lab-manual-option>em,.lab-disease-icd :is(small,span),.lab-picker-empty {font-size:11px}
 .lab-selected-diseases {gap:7px;min-height:0}
-.lab-disease-chip {min-width:0;max-width:100%;padding:0 2px 0 10px;font-size:13px;color:var(--plan-accent)}
+.lab-disease-chip {min-width:0;max-width:100%;padding:0 2px 0 10px;font-size:14px;color:var(--plan-accent)}
 .lab-disease-chip span,.lab-disease-chip small {overflow-wrap:anywhere}
 .lab-disease-chip small {color:#5d548f;font-size:11px}
-.lab-disease-chip button {flex:none;width:40px;height:40px;color:var(--plan-accent)}
+.lab-disease-chip button {flex:none;width:44px;height:44px;color:var(--plan-accent)}
 .lab-disease-chip svg {width:15px;height:15px}
 
 .lab-plan-layout {grid-template-columns:minmax(0,1fr) clamp(230px,25%,310px);gap:14px}

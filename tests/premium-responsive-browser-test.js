@@ -278,13 +278,18 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      await expect(option).toHaveAttribute('aria-selected','true');
      await page.keyboard.press('Escape');
      await expect(page.locator('#labDiseasePopover')).not.toBeVisible();
-     await expect(page.locator('#labDiseaseTriggerText')).toContainText('Diagnozë testuese');
-     const text=await page.locator('#labDiseaseTriggerText').evaluate(el=>({font:parseFloat(getComputedStyle(el).fontSize),height:el.clientHeight,scroll:el.scrollHeight}));
+     const selected=page.locator('#labSelectedDiseases .lab-disease-chip').first();
+     await expect(selected).toContainText('Diagnozë testuese');
+     const text=await selected.locator('span').first().evaluate(el=>({font:parseFloat(getComputedStyle(el).fontSize),height:el.clientHeight,scroll:el.scrollHeight}));
      assert.ok(text.font>=14&&text.scroll<=text.height+1,'Selected diagnosis is readable without clipping');
+     const chipBox=await selected.boundingBox();
+     assert.ok(chipBox.x>=0&&chipBox.x+chipBox.width<=width+1,'Selected diagnosis stays inside the viewport');
+     const removeBox=await selected.getByRole('button').boundingBox();
+     assert.ok(removeBox.height>=44&&removeBox.width>=44,'Removing the selected diagnosis has a full touch target');
      const triggerBox=await page.locator('#labDiseaseTrigger').boundingBox();
-     const titleBox=await page.locator('#labDiseaseTriggerText').boundingBox();
+     const titleBox=await page.locator('#labDiseaseTrigger .lab-trigger-copy strong').boundingBox();
      const manualBox=await page.locator('#labManualSearch').boundingBox();
-     assert.ok(titleBox.y+titleBox.height<=triggerBox.y+triggerBox.height-6,'Diagnosis title fits inside its button');
+     assert.ok(titleBox.y+titleBox.height<=triggerBox.y+triggerBox.height-6,'Diagnosis action fits inside its button');
      assert.ok(triggerBox.y+triggerBox.height<=manualBox.y,'Diagnosis button clears manual search');
     }
     if(output&&['index','recetat','dozologjia','urgjencat'].includes(name)&&[390,1440].includes(width)){

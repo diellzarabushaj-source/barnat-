@@ -98,6 +98,7 @@ test('The selection preview and clipboard follow deliberate test choices',async(
 
 test('Manual search can add a test by keyboard and returns focus after a reset',async({page})=>{
   await page.goto(baseURL+'/analizat.html');
+  await expect(page.locator('#labIndicationTotal')).toHaveText(String(data.indications.length));
   const search=page.locator('#labManualSearch');
   await expect(page.locator('#labCopyPlan')).toBeDisabled();
   await search.fill('klirensi i kreatinines');
