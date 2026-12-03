@@ -205,6 +205,35 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      assert.equal(await page.locator('.main-shell').evaluate(el=>el.inert),false);
      await expect.poll(()=>page.evaluate(()=>document.activeElement.closest('#drxMobileNav')?.id)).toBe('drxMobileNav');
     }else await expect(dock).not.toBeVisible();
+    if(name==='index'&&width===320){
+     const search=page.locator('#searchInput');
+     await search.focus();
+     await expect(dock).toBeVisible();
+     await page.evaluate(()=>{
+      const viewport=window.visualViewport;
+      Object.defineProperty(viewport,'height',{configurable:true,value:window.innerHeight-280});
+      viewport.dispatchEvent(new Event('resize'));
+     });
+     await expect(dock).toBeHidden();
+     await expect(search).toBeFocused();
+     await page.evaluate(()=>{
+      const viewport=window.visualViewport;
+      delete viewport.height;
+      viewport.dispatchEvent(new Event('resize'));
+     });
+     await expect(dock).toBeVisible();
+     await expect(search).toBeFocused();
+     await search.blur();
+     await page.setViewportSize({width:667,height:375});
+     await expect(dock).toBeHidden();
+     const menu=page.locator('#menuButton');
+     await menu.click();
+     await expect(menu).toHaveAttribute('aria-expanded','true');
+     await page.keyboard.press('Escape');
+     await expect(menu).toBeFocused();
+     await page.setViewportSize({width,height:900});
+     await expect(dock).toBeVisible();
+    }
     if(name==='index'){
      await expect(page.locator('#registryRows')).toContainText('PRODUKT TESTUES');
      const action=page.locator('#registryRows [data-open-row]').first();
@@ -227,7 +256,7 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      }
      await page.locator('#searchInput').fill('nuk-ekziston');
      await expect(page.locator('#registryRows')).not.toContainText('PRODUKT TESTUES');
-     if(width<761)await expect(dock).not.toBeVisible();
+     if(width<761)await expect(dock).toBeVisible();
      await page.locator('#searchInput').fill('');
      await page.locator('#searchInput').blur();
      await expect(page.locator('#registryRows')).toContainText('PRODUKT TESTUES');
@@ -262,6 +291,8 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
       const dockBox=await dock.boundingBox();
       assert.ok(search.x>=0&&search.x+search.width<=width+1,'Protocol search remains inside phone viewport');
       assert.ok(search.y+search.height<dockBox.y,'Protocol search above phone navigation');
+     const overview=await page.locator('.pl-feature').boundingBox();
+     assert.ok(search.y+search.height<overview.y,'Protocol search comes before the catalog overview on phones');
       for(const control of await page.locator('#protocolSearch,.pl-system.is-selected,.pl-filter').all()){
        if(!await control.isVisible())continue;
        const box=await control.boundingBox();
@@ -291,6 +322,13 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      const manualBox=await page.locator('#labManualSearch').boundingBox();
      assert.ok(titleBox.y+titleBox.height<=triggerBox.y+triggerBox.height-6,'Diagnosis action fits inside its button');
      assert.ok(triggerBox.y+triggerBox.height<=manualBox.y,'Diagnosis button clears manual search');
+     const resetBox=await page.locator('#labClearPlan').boundingBox();
+     assert.ok(resetBox.y>=manualBox.y+manualBox.height,'Reset sits below both inputs');
+    }
+    if(name==='urgjencat'&&width<761){
+     const search=await page.locator('#emergencySearch').boundingBox();
+     const chapter=await page.locator('#emergencyChapterSelect').boundingBox();
+     assert.ok(search.y+search.height<=chapter.y,'Emergency search comes before the chapter selectors');
     }
     if(output&&['index','recetat','dozologjia','urgjencat'].includes(name)&&[390,1440].includes(width)){
      fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,`premium-${name}-${width}.png`)});

@@ -7,7 +7,7 @@ const path = require('node:path');
 const ROOT = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(ROOT, file), 'utf8');
 
-const SHELL_VERSION = 'drx-dashboard-stripe-v8-workspace-polish-20261128';
+const SHELL_VERSION = 'drx-dashboard-stripe-v8-phone-layout-20261203';
 const BRAND_RUNTIME_VERSION = 'drx-brand-v8-profileguard1';
 
 const workspaces = [
