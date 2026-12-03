@@ -9,7 +9,7 @@
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/urgjencat-v2.css?v=10-audit-20261009">
-  <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-workspace-polish-20261128">
+  <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-phone-layout-20261203">
 </head>
 <body>
   <a class="sr-only" href="#emergencyDetail">Kalo te përmbajtja</a>
@@ -102,6 +102,15 @@
         </header>
 
         <section class="emergency-command" aria-label="Navigimi në urgjenca">
+          <div class="command-search" id="emergencySearchField">
+            <label class="sr-only" for="emergencySearch">Kërko në urgjenca</label>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.7"/><path d="m16 16 4.2 4.2"/></svg>
+            <input id="emergencySearch" type="search" autocomplete="off" spellcheck="false" placeholder="Kërko në urgjenca…" aria-label="Kërko në urgjenca">
+            <kbd>⌘ K</kbd>
+            <button class="command-search-clear" id="emergencySearchClear" type="button" aria-label="Pastro kërkimin">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+            </button>
+          </div>
           <label class="command-field command-chapter">
             <span>Kapitulli <small id="chapterStatus">Duke ngarkuar…</small></span>
             <select id="emergencyChapterSelect" aria-label="Zgjidh kapitullin"><option>Duke ngarkuar…</option></select>
@@ -110,15 +119,6 @@
             <span>Mësimi <small id="lessonStatus">—</small></span>
             <select id="emergencyLessonSelect" aria-label="Zgjidh mësimin"><option>Zgjidh kapitullin</option></select>
           </label>
-          <div class="command-search" id="emergencySearchField">
-            <label class="sr-only" for="emergencySearch">Kërko në urgjenca</label>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.7"/><path d="m16 16 4.2 4.2"/></svg>
-            <input id="emergencySearch" type="search" autocomplete="off" spellcheck="false" placeholder="Kërko kapitull, mësim, Rx…" aria-label="Kërko në urgjenca">
-            <kbd>⌘ K</kbd>
-            <button class="command-search-clear" id="emergencySearchClear" type="button" aria-label="Pastro kërkimin">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
-            </button>
-          </div>
           <div class="emergency-command-footer">
             <span class="emergency-result-status" id="emergencyResultStatus" role="status" aria-live="polite">Duke ngarkuar përmbajtjen…</span>
             <div class="emergency-lesson-nav" aria-label="Navigimi mes mësimeve">
@@ -136,7 +136,7 @@
     </main>
   </div>
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
-  <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-workspace-polish-20261128" data-drx-sidebar-taxonomy="1" defer></script>
+  <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-phone-layout-20261203" data-drx-sidebar-taxonomy="1" defer></script>
 <script src="/urgjencat-v2.js?v=11" defer></script>
 </body>
 </html>

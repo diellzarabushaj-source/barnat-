@@ -11,3 +11,9 @@ Clinical data and dose calculations are unchanged. Asset versions are updated on
 Start `PORT=4190 node tests/clinical-smoke-server.js`, then run `PHASE=after node tests/responsive-refinement-browser.js`. The browser test covers 11 pages at widths 320, 390, 768, 844 (landscape height 390), 1024, 1440 and 1920. It checks page startup, document overflow, visible touch target height and input font size, menu Escape/focus restoration, resize recovery and desktop navigation position. WIDTHS and BROWSER=webkit can narrow the matrix or change engines. Reports and phone screenshots go to the adjacent scratch directory.
 
 These are fixture-backed UI checks, not a production data audit. Local Windows WebKit returned about:blank on navigation; use the repository's Linux WebKit CI for that engine.
+
+## December 2026 phone layout
+
+On portrait phones, the shared navigation returns as soon as the software keyboard closes, even when the search field still has focus. On short landscape screens, the header menu remains available and the page uses the additional vertical space for content. The selected diagnosis and reset action now sit below the two laboratory controls. Protocol search appears before the catalog overview on phones, and emergency search appears before the chapter and lesson selectors.
+
+The premium responsive test covers the shared shell with simulated keyboard resize and recovery at 320 px, navigation after rotation, and the relative positions of the clinical search controls. Run it in the supported Chromium and WebKit environments with the synthetic clinical preview.

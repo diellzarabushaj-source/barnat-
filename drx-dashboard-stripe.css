@@ -2901,6 +2901,7 @@ html.drx-unified-sidebar{
   --drx-control-radius:8px;
   --drx-card-radius:12px;
   --drx-dock-height:68px;
+  --drx-dock-clearance:calc(var(--drx-dock-height) + env(safe-area-inset-bottom));
   -webkit-text-size-adjust:100%;
   text-rendering:optimizeLegibility;
 }
@@ -3005,8 +3006,8 @@ html.drx-unified-sidebar :is(.empty-state h3,.personal-empty h3){letter-spacing:
 }
 @media(max-width:760px){
  html.drx-unified-sidebar .page-wrap{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))!important}
- html.drx-unified-sidebar.drx-app-navigation .page-wrap{padding-bottom:calc(var(--drx-dock-height) + 28px + env(safe-area-inset-bottom))!important}
- html.drx-unified-sidebar.drx-app-navigation{scroll-padding-bottom:calc(var(--drx-dock-height) + 24px + env(safe-area-inset-bottom))}
+ html.drx-unified-sidebar.drx-app-navigation .page-wrap{padding-bottom:calc(var(--drx-dock-clearance) + 28px)!important}
+ html.drx-unified-sidebar.drx-app-navigation{scroll-padding-bottom:max(calc(var(--drx-dock-clearance) + 24px),var(--drx-keyboard-inset,0px))}
  html.drx-unified-sidebar .topbar{height:auto!important;min-height:58px!important;padding-top:env(safe-area-inset-top)!important;padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))!important}
  html.drx-unified-sidebar .breadcrumbs{display:flex;font-size:11px;gap:6px;min-width:0}
  html.drx-unified-sidebar .breadcrumbs>span:first-child,html.drx-unified-sidebar .crumb-sep{display:none}
@@ -3038,11 +3039,12 @@ html.drx-unified-sidebar :is(.empty-state h3,.personal-empty h3){letter-spacing:
  .drx-mobile-nav .nav-icon{width:22px;height:22px;opacity:1}
  .drx-mobile-nav .nav-icon .icon{width:21px;height:21px}
  .drx-mobile-nav :is(a[aria-current="page"],button.is-active){background:#f1efff;color:#4434d4;font-weight:650}
- html.drx-unified-sidebar:has(input:is(:not([type]),[type=text],[type=search],[type=email],[type=tel],[type=number],[type=url],[type=password]):focus,textarea:focus,[contenteditable="true"]:focus) .drx-mobile-nav{display:none}
- html.drx-unified-sidebar.drx-app-navigation :is(.offline-banner,.app-error-banner){bottom:calc(var(--drx-dock-height) + 12px + env(safe-area-inset-bottom))}
+ html.drx-unified-sidebar[data-drx-keyboard-open]{--drx-dock-clearance:env(safe-area-inset-bottom)}
+ html.drx-unified-sidebar[data-drx-keyboard-open] .drx-mobile-nav{display:none}
+ html.drx-unified-sidebar.drx-app-navigation :is(.offline-banner,.app-error-banner){bottom:calc(var(--drx-dock-clearance) + 12px)}
 }
 @media(max-width:350px){
- html.drx-unified-sidebar .page-wrap{padding-inline:10px!important}
+ html.drx-unified-sidebar .page-wrap{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))!important}
  html.drx-unified-sidebar .breadcrumbs{display:none}
  html.drx-unified-sidebar .metric-card{padding:12px}
 }
@@ -3088,7 +3090,7 @@ html.drx-unified-sidebar :is(.empty-state h3,.personal-empty h3){letter-spacing:
 html.drx-unified-sidebar :is(.toast,.rx-toast):empty{display:none}
 html.drx-unified-sidebar :is(.toast,.rx-toast){pointer-events:none}
 @media(max-width:760px){
- html.drx-unified-sidebar.drx-app-navigation :is(.toast,.rx-toast){bottom:calc(var(--drx-dock-height) + 12px + env(safe-area-inset-bottom))}
+ html.drx-unified-sidebar.drx-app-navigation :is(.toast,.rx-toast){bottom:calc(var(--drx-dock-clearance) + 12px)}
 }
 
 /* A medicine's identity gets the full first row on phones. Actions and
@@ -3114,7 +3116,7 @@ html.drx-unified-sidebar :is(.toast,.rx-toast){pointer-events:none}
  html[data-drx-app="registry-v2"] .registry-table tbody tr{width:100%;min-width:0;max-width:100%}
  html[data-drx-app="registry-v2"] .registry-table td:first-child input{width:28px;height:28px}
  html[data-drx-app="registry-v2"] .registry-more-trigger{width:44px;height:44px}
- html[data-drx-app="registry-v2"] :is(.registry-more-menu,.column-picker-panel){bottom:calc(var(--drx-dock-height) + 12px + env(safe-area-inset-bottom))}
+ html[data-drx-app="registry-v2"] :is(.registry-more-menu,.column-picker-panel){bottom:calc(var(--drx-dock-clearance) + 12px)}
  html[data-drx-app="registry-v2"] .registry-table td{font-size:12px}
  .drx-mobile-nav :is(a,button){font-size:11px}
 }
@@ -3439,4 +3441,50 @@ html[data-drx-app="registry-v2"] .empty-state[data-state="error"]:not([hidden]) 
 @media(max-width:760px){
  html[data-drx-app="registry-v2"] .compact-select{padding:0;border:0;background:transparent}
  html[data-drx-app="registry-v2"] .compact-select select{padding-left:8px;padding-right:20px;border:1px solid #d4dce7;border-radius:8px;background:#fff}
+}
+
+@media(max-width:760px) {
+  html.drx-unified-sidebar .protocol-page {
+    display:flex;
+    flex-direction:column;
+  }
+  html.drx-unified-sidebar .pl-hero {margin:0 0 14px}
+  html.drx-unified-sidebar .pl-hero h1 {font-size:clamp(30px,6vw,39px)}
+  html.drx-unified-sidebar .pl-feature {order:1;margin:20px 0 12px}
+  html.drx-unified-sidebar .pl-bottom {order:2}
+  html.drx-unified-sidebar[data-drx-keyboard-open] .lab-disease-popover {
+    max-height:max(120px,calc(var(--drx-visible-bottom) - 70px - env(safe-area-inset-top)));
+  }
+}
+
+html.drx-unified-sidebar .lab-builder-footer {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:6px 12px;
+  margin-top:10px;
+  padding-top:8px;
+  border-top:1px solid var(--drx-finish-border);
+}
+html.drx-unified-sidebar .lab-builder-footer:has(#labClearPlan[hidden]) {display:none}
+html.drx-unified-sidebar .lab-builder-footer .lab-selected-diseases {
+  flex:1 1 145px;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+}
+html.drx-unified-sidebar .lab-builder-footer .lab-clear-plan {width:auto;margin-inline-start:auto}
+
+@media(max-width:420px) {
+  html.drx-unified-sidebar .lab-order-heading .lab-header-stats {display:none}
+  html.drx-unified-sidebar .lab-order-heading h1 {font-size:clamp(22px,6.3vw,26px)!important}
+}
+
+/* Keep the full menu in the header when the viewport has little vertical room. */
+@media(max-width:760px) and (max-height:460px) and (orientation:landscape) {
+  html.drx-unified-sidebar.drx-app-navigation {--drx-dock-clearance:env(safe-area-inset-bottom)}
+  html.drx-unified-sidebar[data-drx-app] .drx-mobile-nav {display:none}
+  html.drx-unified-sidebar .lab-order-heading .lab-header-stats {display:none}
+  html.drx-unified-sidebar .lab-builder-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }

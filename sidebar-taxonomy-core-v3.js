@@ -686,6 +686,44 @@
     }
   }
 
+  function trackWorkspaceKeyboard() {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement;
+    const phone = window.matchMedia('(max-width: 760px)');
+    const textEntry = 'textarea, input:is(:not([type]),[type=text],[type=search],[type=email],[type=tel],[type=number],[type=url],[type=password])';
+    let frame = 0;
+
+    function update() {
+      frame = 0;
+      const active = document.activeElement;
+      const editable = active?.isContentEditable || (active?.matches(textEntry) && !active.readOnly);
+      const open = phone.matches && editable && Math.abs(viewport.scale - 1) < .02
+        && window.innerHeight - viewport.height > Math.min(120, window.innerHeight * .22);
+      root.toggleAttribute('data-drx-keyboard-open', Boolean(open));
+      if (open) {
+        const bottom = viewport.height + viewport.offsetTop;
+        root.style.setProperty('--drx-visible-bottom', `${bottom}px`);
+        root.style.setProperty('--drx-keyboard-inset', `${Math.max(0, window.innerHeight - bottom)}px`);
+      } else {
+        root.style.removeProperty('--drx-visible-bottom');
+        root.style.removeProperty('--drx-keyboard-inset');
+      }
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+
+    viewport.addEventListener('resize', schedule, { passive: true });
+    viewport.addEventListener('scroll', schedule, { passive: true });
+    document.addEventListener('focusin', schedule);
+    document.addEventListener('focusout', schedule);
+    phone.addEventListener('change', schedule);
+    window.addEventListener('pageshow', schedule);
+    schedule();
+  }
+
   // Keep the same mobile navigation behavior in every authenticated workspace.
   // Reuse the canonical routes and icons; the drawer remains the owner of the
   // full navigation. Keeping this inside main also inherits its inert state.
@@ -725,7 +763,7 @@
     menu.type = 'button';
     menu.setAttribute('aria-label', 'Hap të gjitha seksionet');
     menu.setAttribute('aria-controls', 'sidebar');
-    menu.innerHTML = '<span class="nav-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span>Më shumë</span>';
+    menu.innerHTML = '<span class="nav-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span>Menuja</span>';
     menu.addEventListener('click', () => {
       // Safari touch clicks do not focus buttons automatically. Keep the dock
       // trigger as the return target before forwarding to the main menu.
@@ -735,6 +773,7 @@
     dock.append(menu);
     main.append(dock);
     document.documentElement.classList.add('drx-app-navigation');
+    trackWorkspaceKeyboard();
     update();
     window.addEventListener('hashchange', update);
     window.addEventListener('pageshow', update);
