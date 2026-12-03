@@ -17,10 +17,10 @@ for (const page of pages) {
   const html = read(page);
   const styles = [...html.matchAll(/<link\b(?=[^>]*\brel=["']stylesheet["'])(?=[^>]*\bhref=["']([^"']+)["'])[^>]*>/gi)]
     .map(match => match[1]);
-  assert.match(html, /\/sidebar-taxonomy-v3\.js\?v=sidebar-taxonomy-v10-phone-layout-20261203(?=["'&])/, `${page}: shared sidebar reachability runtime v8 is missing`);
+  assert.match(html, /\/sidebar-taxonomy-v3\.js\?v=sidebar-taxonomy-v10-section-search-20261203(?=["'&])/, `${page}: shared sidebar reachability runtime v8 is missing`);
   assert.equal(
     styles.at(-1),
-    '/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-phone-layout-20261203',
+    '/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-section-search-20261203',
     `${page}: canonical shell v8 must remain the final stylesheet`
   );
 }

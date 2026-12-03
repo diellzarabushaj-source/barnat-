@@ -333,6 +333,29 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
     if(output&&['index','recetat','dozologjia','urgjencat'].includes(name)&&[390,1440].includes(width)){
      fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,`premium-${name}-${width}.png`)});
     }
+    if(name==='index'&&(width===320||width===1440)){
+     if (width===320) await dock.getByRole('button').click();
+     const search = page.getByRole('searchbox', {name:'Kërko seksionet'});
+     const results = page.locator('#drxSectionResults');
+     await expect(search).toBeVisible();
+     assert.ok((await search.boundingBox()).height>=44,'Section search is a full touch target');
+     await search.fill('semundje');
+     const icd = results.getByRole('link');
+     await expect(icd).toHaveAttribute('href','/icd.html');
+     await search.press('ArrowDown');
+     await expect(icd).toBeFocused();
+     await search.fill('xxx pa rezultat');
+     await expect(results).toHaveText('Nuk u gjet asnjë seksion.');
+     await page.getByRole('button',{name:'Pastro kërkimin e seksioneve'}).click();
+     await expect(results).toBeHidden();
+     await expect(search).toBeFocused();
+     await search.fill('libra');
+     await expect(results.getByRole('link')).toHaveAttribute('href','/librat-mjekesore.html');
+     if (width===320) await results.getByRole('link').click();
+     else await search.press('Enter');
+     await expect(page).toHaveURL(/librat-mjekesore\.html$/);
+     await expect(page.locator('#booksTitle')).toBeVisible();
+    }
     assert.deepEqual(errors,[],`${name}/${width}: runtime errors`);
     checked++;await page.close();
    }

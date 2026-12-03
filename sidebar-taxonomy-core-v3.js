@@ -78,6 +78,7 @@
   }
 
   function saveScroll(nav) {
+    if (nav.hasAttribute('data-section-searching')) return;
     try { sessionStorage.setItem(SCROLL_KEY, String(Math.max(0, Math.round(nav.scrollTop || 0)))); }
     catch {}
   }
@@ -793,7 +794,125 @@
     }
   }
 
-  function initMobileSidebar() {
+  function initSectionSearch(nav) {
+    const search = document.createElement('div');
+    search.className = 'drx-section-search';
+    search.setAttribute('role', 'search');
+    search.setAttribute('aria-label', 'Kërko në menynë e DRx');
+    search.innerHTML = `
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5" stroke-linecap="round"/></svg>
+      <input type="search" id="drxSectionSearch" aria-label="Kërko seksionet" aria-controls="drxSectionResults" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Kërko seksion…">
+      <button type="button" aria-label="Pastro kërkimin e seksioneve" hidden>×</button>
+      <span class="drx-section-status" role="status"></span>`;
+    nav.before(search);
+
+    const input = search.querySelector('input');
+    const clear = search.querySelector('button');
+    const status = search.querySelector('[role="status"]');
+    const results = document.createElement('ul');
+    results.className = 'drx-section-results';
+    results.id = 'drxSectionResults';
+    results.hidden = true;
+    nav.append(results);
+
+    const terms = value => value.toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const aliases = {
+      '/index.html':'regjistri ilaçe medikamente',
+      '/klasifikimi.html':'ATC klasat grupet e barnave',
+      '/icd.html':'ICD10 diagnoza sëmundje kode',
+      '/medlex.html':'fjalor terminologjia flashcards',
+      '/librat-mjekesore.html':'biblioteka libra pdf',
+      '/dozologjia.html':'doza peshë kalkulator pediatri',
+      '/antibiotiket.html':'antibiotik antimikrobik',
+      '/protokollet.html':'udhërrëfyes udhëzime',
+      '/urgjencat.html':'emergjenca Tintinalli',
+      '/recetat.html':'recetë RX',
+      '/analizat.html':'laborator testi ekzaminime',
+      '/medical-hub.html':'Doctor on Duty mësime',
+      '/index.html#favorites':'ruajtura',
+      '/index.html#notes':'shënime',
+    };
+    const groups = { atcNavGroup:'/klasifikimi.html', icdNavGroup:'/icd.html' };
+    let previousScroll = 0;
+
+    function render() {
+      const query = terms(input.value);
+      const searching = nav.hasAttribute('data-section-searching');
+      if (query && !searching) previousScroll = nav.scrollTop;
+      clear.hidden = !input.value;
+      results.hidden = !query;
+      nav.toggleAttribute('data-section-searching', Boolean(query));
+      results.replaceChildren();
+      if (!query) {
+        status.textContent = '';
+        if (searching) nav.scrollTop = previousScroll;
+        return;
+      }
+
+      const words = query.split(' ');
+      let count = 0;
+      for (const entry of nav.children) {
+        const groupHref = groups[entry.id];
+        const source = groupHref ? entry.querySelector('summary') : entry;
+        const href = groupHref || (source?.matches('a.nav-item[href]') && source.getAttribute('href'));
+        if (!source || !href || !href.startsWith('/') || href.startsWith('//')) continue;
+        const label = sidebarLabel(source);
+        const key = terms(`${label} ${aliases[href] || ''}`);
+        if (!words.every(word => key.includes(word))) continue;
+
+        const item = document.createElement('li');
+        const link = document.createElement('a');
+        link.className = 'drx-section-result';
+        link.href = href;
+        if (source.getAttribute('aria-current') === 'page') link.setAttribute('aria-current', 'page');
+        const icon = source.querySelector('.nav-icon')?.cloneNode(true);
+        if (icon) link.append(icon);
+        const copy = document.createElement('span');
+        copy.textContent = label;
+        link.append(copy);
+        item.append(link);
+        results.append(item);
+        count++;
+      }
+      if (!count) {
+        const empty = document.createElement('li');
+        empty.className = 'drx-section-empty';
+        empty.textContent = 'Nuk u gjet asnjë seksion.';
+        results.append(empty);
+      }
+      status.textContent = !count ? 'Nuk u gjet asnjë seksion.' : count === 1 ? 'U gjet 1 seksion.' : `U gjetën ${count} seksione.`;
+      nav.scrollTop = 0;
+    }
+
+    function reset() {
+      if (!input.value) return;
+      input.value = '';
+      render();
+    }
+
+    input.addEventListener('input', render);
+    clear.addEventListener('click', () => { reset(); input.focus(); });
+    input.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && input.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        reset();
+      } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+        const first = results.querySelector('a');
+        if (!first) return;
+        event.preventDefault();
+        if (event.key === 'Enter' && results.children.length === 1) first.click();
+        else first.focus();
+      }
+    });
+    window.addEventListener('drx:sidebar-collapse', event => { if (event.detail.collapsed) reset(); });
+    window.addEventListener('pageshow', reset);
+    return reset;
+  }
+
+  function initMobileSidebar(resetSectionSearch) {
     const sidebar = document.getElementById('sidebar');
     const trigger = document.getElementById('menuButton');
     const backdrop = document.getElementById('sidebarBackdrop');
@@ -826,6 +945,7 @@
         document.body.style.overflow = 'hidden';
         (focusable()[0] || sidebar).focus({ preventScroll:true });
       } else {
+        requestAnimationFrame(resetSectionSearch);
         main.inert = previousInert;
         document.body.style.overflow = previousOverflow;
         const target = desktop.matches ? [...main.querySelectorAll('a[href], button, input')].find(node => !node.disabled && node.getClientRects().length) : returnFocus;
@@ -1016,10 +1136,9 @@
     const nav = document.querySelector('.sidebar .nav-stack');
     if (!nav || nav.dataset.sharedTaxonomy === '1') return;
     nav.dataset.sharedTaxonomy = '1';
-    initMobileSidebar();
-
     const icdDetails = replaceIcdLink(nav);
     canonicalize(nav);
+    initMobileSidebar(initSectionSearch(nav));
     initMobileAppNavigation(nav);
     restoreScroll(nav);
     initSidebarCollapse(nav);
