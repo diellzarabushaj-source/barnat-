@@ -116,3 +116,9 @@ existing indication and findings. The user can explicitly add the profile to
 the plan or return to its guidance when it is already selected. Examination
 entries are never added to the laboratory order.
 The views are linkable with `?view=analiza` and `?view=ekzaminime`.
+
+## Pamja e planit
+
+Shenjat e alarmit shfaqen në kartelën e simptomës ose diagnozës. Ekzaminimet shtesë, interpretimi dhe burimet hapen në të njëjtën kartelë. Arsyeja klinike për secilën analizë shfaqet poshtë emrit, ndërsa interpretimi i rezultatit hapet sipas nevojës.
+
+Lista për kopjim përditësohet kur shënon ose heq një analizë. Analizat e grupit **Sipas rastit** fillojnë të pashënuara. Mund të shtosh analiza nga kërkimi me emër edhe pa zgjedhur një profil. Boshllëqet e katalogut shfaqen vetëm kur një profil i ka të dokumentuara.

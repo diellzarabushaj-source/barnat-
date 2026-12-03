@@ -8,11 +8,11 @@
   <title>DRx | Analizat</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/analizat-v2.css?v=1-catalog-ui-20261124">
+  <link rel="stylesheet" href="/analizat-v2.css?v=2-plan-ui-20261203">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-workspace-polish-20261128">
 </head>
 <body>
-  <a class="sr-only" id="labSkip" href="#labPlan">Kalo te përmbajtja e analizave</a>
+  <a class="sr-only" id="labSkip" href="#labBuilderTitle">Kalo te përmbajtja e analizave</a>
   <div class="app-shell" id="appShell" aria-busy="true">
     <aside class="sidebar" id="sidebar" aria-label="Navigimi kryesor">
       <div class="sidebar-head">
@@ -93,7 +93,7 @@
         <header class="page-heading lab-order-heading">
           <div>
             <h1>Analizat dhe ekzaminimet</h1>
-            <p class="page-subtitle">Gjej një analizë, shfleto ekzaminimet ose ndërto planin sipas simptomës.</p>
+            <p class="page-subtitle">Përgatit listën e analizave sipas simptomave dhe diagnozave.</p>
           </div>
           <div class="lab-header-stats" aria-label="Përmbledhja e katalogut">
             <span><strong id="labTestTotal">—</strong> analiza</span>
@@ -148,9 +148,9 @@
             <div class="lab-builder-head">
               <div>
                 <h2 id="labBuilderTitle" tabindex="-1">Simptoma dhe diagnoza</h2>
-                <p>Zgjidh simptomën ose diagnozën. Analizat e përbashkëta bashkohen; ato sipas rastit i zgjedh ti.</p>
+                <p>Kërko sipas emrit ose kodit ICD. Mund të zgjedhësh disa simptoma dhe diagnoza.</p>
               </div>
-              <button class="lab-clear-plan" id="labClearPlan" type="button">Pastro</button>
+              <button class="lab-clear-plan" id="labClearPlan" type="button" hidden>Pastro planin</button>
             </div>
 
             <div class="lab-builder-grid">
@@ -160,8 +160,7 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v18M3 12h18"/></svg>
                   </span>
                   <span class="lab-trigger-copy">
-                    <small>Simptoma ose diagnoza</small>
-                    <strong id="labDiseaseTriggerText">Zgjidh simptomë ose diagnozë…</strong>
+                    <strong>Shto simptomë ose diagnozë</strong>
                   </span>
                   <svg class="lab-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
                 </button>
@@ -182,71 +181,63 @@
                 <div class="lab-manual-search">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="11" cy="11" r="6.7"/><path d="m16 16 4.2 4.2"/></svg>
                   <input id="labManualSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Shto analizë manualisht…" aria-label="Shto analizë manualisht">
-                  <kbd>⌘ K</kbd>
+                  <kbd aria-hidden="true">Ctrl K</kbd>
                 </div>
                 <div class="lab-manual-results" id="labManualResults" role="listbox" aria-label="Analizat për shtim manual" hidden></div>
               </div>
             </div>
 
-            <div class="lab-selected-diseases" id="labSelectedDiseases" aria-live="polite">
-              <span class="lab-selected-empty">Nuk ke zgjedhur ende profil.</span>
-            </div>
+            <div class="lab-selected-diseases" id="labSelectedDiseases" aria-live="polite" hidden></div>
           </section>
 
-          <section id="labClinicalGuide" tabindex="-1" class="lab-clinical-guides" aria-label="Ekzaminimet shtesë dhe shenjat e alarmit" hidden></section>
+          <div class="lab-plan-layout" id="labPlan">
+            <div class="lab-plan-main">
+              <section id="labClinicalGuide" tabindex="-1" class="lab-clinical-guides" aria-label="Shenjat e alarmit dhe ekzaminimet shtesë" hidden></section>
 
-          <section class="lab-plan-layout" id="labPlan">
-            <article class="lab-plan-card">
-              <header class="lab-plan-head">
-                <div>
-                  <h2>Analizat për t’u kërkuar</h2>
-                  <p id="labPlanStatus" role="status" aria-live="polite">Zgjidh simptomën ose diagnozën për të filluar.</p>
+              <section class="lab-plan-card" aria-labelledby="labPlanTitle">
+                <header class="lab-plan-head">
+                  <div>
+                    <h2 id="labPlanTitle" tabindex="-1">Analizat laboratorike</h2>
+                    <p id="labPlanStatus" role="status" aria-live="polite"></p>
+                  </div>
+                  <button id="labCopyPlan" type="button" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                    Kopjo listën
+                  </button>
+                </header>
+                <div class="lab-plan-sections" id="labPlanSections">
+                  <div class="lab-plan-empty">
+                    <span class="lab-empty-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 16h9"/></svg>
+                    </span>
+                    <strong>Duke ngarkuar analizat…</strong>
+                  </div>
                 </div>
-                <div class="lab-plan-actions">
-                  <span class="lab-plan-count"><strong id="labSelectedTestCount">0</strong> të zgjedhura</span>
-                  <button id="labCopyPlan" type="button" disabled>Kopjo listën</button>
-                </div>
-              </header>
-              <div class="lab-plan-sections" id="labPlanSections">
-                <div class="lab-plan-empty">
-                  <span class="lab-empty-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 16h9"/></svg>
-                  </span>
-                  <strong>Zgjidh simptomën ose diagnozën sipër.</strong>
-                  <span>DRx do t’i bashkojë analizat e mundshme dhe do ta shpjegojë pse sugjerohet secila.</span>
-                </div>
-              </div>
-            </article>
+              </section>
+            </div>
 
             <aside class="lab-summary-card" aria-labelledby="labSummaryTitle">
               <div class="lab-summary-head">
-                <h2 id="labSummaryTitle">Përmbledhja</h2>
+                <h2 id="labSummaryTitle">Lista për kopjim</h2>
+                <span id="labSelectedTestCount" class="lab-summary-count" aria-hidden="true">0</span>
               </div>
-
-              <section class="lab-summary-block">
-                <div class="lab-summary-label"><span>Profilet</span><strong id="labDiagnosisCount">0</strong></div>
-                <div class="lab-summary-dx" id="labSummaryDiseases"><span>—</span></div>
-              </section>
-
-              <section class="lab-summary-block">
-                <div class="lab-summary-label"><span>Mungon në katalog</span><strong id="labGapCount">0</strong></div>
-                <div class="lab-gap-list" id="labGapList">
-                  <p>Nuk ka boshllëqe të identifikuara.</p>
-                </div>
-              </section>
-
-              <div class="lab-safety-note">
-                <strong>Mbështetje klinike, jo urdhër automatik.</strong>
-                <p>Paneli duhet përshtatur sipas simptomave, moshës, shtatzënisë, barnave, komorbiditeteve, fazës së sëmundjes dhe protokollit lokal.</p>
+              <div class="lab-summary-block">
+                <p id="labSelectionEmpty">Analizat e shënuara shfaqen këtu.</p>
+                <ul class="lab-selection-list" id="labSelectionList" aria-label="Analizat e zgjedhura" hidden></ul>
               </div>
+              <section class="lab-summary-block lab-summary-gaps" id="labGapSection" aria-labelledby="labGapTitle" hidden>
+                <h3 id="labGapTitle">Mungojnë në katalog</h3>
+                <div class="lab-gap-list" id="labGapList"></div>
+              </section>
+              <p class="lab-safety-note">Përshtate listën sipas pacientit dhe protokollit lokal.</p>
             </aside>
-          </section>
+          </div>
         </section>
       </div>
     </main>
   </div>
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-workspace-polish-20261128" data-drx-sidebar-taxonomy="1" defer></script>
-<script src="/analizat-v2.js?v=3-catalog-ui-20261124" defer></script>
+<script src="/analizat-v2.js?v=4-plan-ui-20261203" defer></script>
 </body>
 </html>

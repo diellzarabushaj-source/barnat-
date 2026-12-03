@@ -83,7 +83,6 @@ a{color:inherit}
 .lab-builder-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:12px}
 .lab-builder-head h2,.lab-plan-head h2,.lab-summary-head h2{margin:3px 0 0;color:#263d54;font-size:16px;font-weight:500;letter-spacing:-.1px}
 .lab-builder-head p,.lab-plan-head p{margin:5px 0 0;color:#5c6e82;font-size:10.5px;line-height:1.45}
-.lab-builder-kicker{color:#635bff;font-size:9px;font-weight:600;letter-spacing:.055em;text-transform:uppercase}
 .lab-clear-plan{min-height:34px;padding:0 11px;border:1px solid #dfe4eb;border-radius:7px;background:#fff;color:#66788d;font-size:10px;font-weight:500;cursor:pointer}
 .lab-clear-plan:hover{border-color:#cbd4df;background:#f8fafc;color:#34475c}
 .lab-clear-plan:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(83,58,253,.13)}
@@ -96,7 +95,6 @@ a{color:inherit}
 .lab-trigger-icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid #dddafe;border-radius:7px;background:#f7f6ff;color:#635bff}
 .lab-trigger-icon svg{width:16px;height:16px}
 .lab-trigger-copy{min-width:0;display:grid;gap:2px}
-.lab-trigger-copy small{color:#5c6e82;font-size:9px;font-weight:400}
 .lab-trigger-copy strong{overflow:hidden;color:#34475c;font-size:11.5px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
 .lab-trigger-chevron{width:15px;height:15px;color:#5c6e82;transition:transform .14s}
 .lab-disease-trigger[aria-expanded="true"] .lab-trigger-chevron{transform:rotate(180deg)}
@@ -133,7 +131,6 @@ a{color:inherit}
 .lab-manual-option>em{font-style:normal;color:#635bff;font-size:9px;font-weight:500}
 
 .lab-selected-diseases{display:flex;gap:6px;flex-wrap:wrap;min-height:32px;margin-top:10px;padding-top:10px;border-top:1px solid #edf0f4}
-.lab-selected-empty{display:flex;align-items:center;color:#5c6e82;font-size:10px}
 .lab-disease-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 5px 4px 8px;border:1px solid #dddafe;border-radius:999px;background:#faf9ff;color:#4f46b8;font-size:9.5px;font-weight:500}
 .lab-disease-chip small{color:#8b84d7;font-size:8.5px}
 .lab-disease-chip button{width:20px;height:20px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;color:#7770c8;cursor:pointer}
@@ -143,9 +140,6 @@ a{color:inherit}
 .lab-plan-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.55fr);gap:14px;align-items:start}
 .lab-plan-card,.lab-summary-card{border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:var(--shadow-xs)}
 .lab-plan-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:15px 16px;border-bottom:1px solid #edf0f4}
-.lab-plan-actions{display:flex;align-items:center;gap:7px;flex:none}
-.lab-plan-count{min-height:32px;display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #e1e6ed;border-radius:999px;background:#fafbfc;color:#5c6e82;font-size:9.5px}
-.lab-plan-count strong{color:#34475c;font-size:10.5px;font-weight:600}
 #labCopyPlan{min-height:32px;padding:0 10px;border:1px solid #dfe4eb;border-radius:7px;background:#fff;color:#526579;font-size:9.5px;font-weight:500;cursor:pointer}
 #labCopyPlan:hover:not(:disabled){border-color:#c8d1dc;background:#f8fafc;color:#263d54}
 #labCopyPlan:disabled{opacity:.45;cursor:default}
@@ -178,7 +172,6 @@ a{color:inherit}
 .lab-test-title{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .lab-test-title strong{color:#263d54;font-size:11.5px;font-weight:500}
 .lab-test-title small{color:#5c6e82;font-size:9px}
-.lab-test-category{padding:3px 6px;border:1px solid #e3e8ee;border-radius:999px;background:#fafbfc;color:#5c6e82;font-size:8.5px}
 .lab-test-rationales{display:grid;gap:4px}
 .lab-rationale{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:start;color:#66788d;font-size:9.5px;line-height:1.45}
 .lab-rationale span{max-width:155px;overflow:hidden;padding:2px 5px;border-radius:5px;background:#f0efff;color:#635bff;font-size:8.5px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
@@ -192,28 +185,16 @@ a{color:inherit}
 .lab-test-detail-body p{margin:0}
 .lab-test-remove{min-height:28px;padding:0 7px;border:0;border-radius:6px;background:transparent;color:#5c6e82;font-size:9px;cursor:pointer}
 .lab-test-remove:hover{background:#f2f4f7;color:#526579}
-.lab-test-remove:focus-visible,.lab-disease-chip button:focus-visible,#labCopyPlan:focus-visible{outline:0;box-shadow:0 0 0 3px rgba(83,58,253,.12)}
 
 .lab-summary-card{position:sticky;top:76px;overflow:hidden}
 .lab-summary-head{padding:15px 15px 12px;border-bottom:1px solid #edf0f4}
 .lab-summary-block{padding:13px 15px;border-bottom:1px solid #edf0f4}
-.lab-summary-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.lab-summary-label span{color:#66788d;font-size:9.5px;font-weight:500}
-.lab-summary-label strong{min-width:24px;height:22px;display:grid;place-items:center;padding:0 6px;border:1px solid #e1e6ed;border-radius:999px;background:#fafbfc;color:#526579;font-size:9px;font-weight:600}
-.lab-summary-dx{display:grid;gap:5px}
-.lab-summary-dx>span{color:#5c6e82;font-size:9.5px}
-.lab-summary-dx-item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-.lab-summary-dx-item strong{color:#42566b;font-size:9.5px;font-weight:500;line-height:1.35}
-.lab-summary-dx-item span{color:#5c6e82;font-size:8.5px;white-space:nowrap}
 .lab-gap-list{display:grid;gap:7px}
-.lab-gap-list>p{margin:0;color:#5c6e82;font-size:9.5px;line-height:1.45}
 .lab-gap-item{padding:8px 9px;border:1px solid #f0dfb8;border-radius:8px;background:#fffaf1}
 .lab-gap-item strong{display:block;color:#8a6200;font-size:9.5px;font-weight:600}
 .lab-gap-item p{margin:3px 0 0;color:#8c7a50;font-size:9px;line-height:1.4}
 .lab-gap-item small{display:block;margin-top:4px;color:#a08d63;font-size:8.5px}
 .lab-safety-note{margin:12px;padding:10px 11px;border:1px solid #dddafe;border-radius:8px;background:#faf9ff}
-.lab-safety-note strong{display:block;color:#4f46b8;font-size:9.5px;font-weight:600}
-.lab-safety-note p{margin:4px 0 0;color:#625c94;font-size:9px;line-height:1.5}
 
 .lab-toast{position:fixed;right:18px;bottom:18px;z-index:100;max-width:min(360px,calc(100vw - 36px));padding:9px 12px;border:1px solid #dfe4eb;border-radius:8px;background:#fff;color:#526579;box-shadow:var(--shadow-lg);font-size:10px}
 
@@ -245,7 +226,6 @@ a{color:inherit}
   .lab-manual-search input{font-size:16px}
   .lab-manual-search kbd{display:none}
   .lab-plan-head{display:grid;gap:10px;padding:13px}
-  .lab-plan-actions{justify-content:space-between}
   .lab-test-row{grid-template-columns:24px minmax(0,1fr);padding:11px 12px}
   .lab-test-remove{grid-column:2;justify-self:start}
   .lab-rationale{grid-template-columns:1fr}
@@ -302,8 +282,6 @@ a{color:inherit}
     width:auto;
   }
   .lab-disease-list,.lab-manual-results{-webkit-overflow-scrolling:touch}
-  .lab-plan-actions{min-width:0;flex-wrap:wrap}
-  .lab-plan-count{min-height:34px}
   #labCopyPlan,.lab-clear-plan{min-height:44px}
   .lab-test-remove{min-height:44px;padding-inline:10px}
   .lab-toast{
@@ -318,8 +296,6 @@ a{color:inherit}
   .lab-header-stats span{min-width:0;white-space:normal}
   .lab-builder-head{display:grid;grid-template-columns:minmax(0,1fr)}
   .lab-clear-plan{width:100%}
-  .lab-plan-actions{display:grid;grid-template-columns:minmax(0,1fr)}
-  .lab-plan-count,#labCopyPlan{width:100%;justify-content:center}
   .lab-test-row{grid-template-columns:22px minmax(0,1fr)}
   .lab-test-remove{width:100%;justify-content:flex-start}
 }
@@ -343,7 +319,6 @@ a{color:inherit}
 .lab-clinical-profile .lab-profile-urgent{padding:8px 11px;border-left:3px solid #b42318;background:#fff5f4;color:#82251d;border-radius:0 6px 6px 0;font-weight:450}
 .lab-profile-urgent strong{display:block;margin-bottom:2px}
 .lab-clinical-profile summary{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;color:#4338a0;font-weight:550}
-.lab-clinical-profile summary>span{display:inline-grid;place-items:center;width:21px;height:21px;border:1px solid #d9d6ff;border-radius:50%;font-size:12px}
 .lab-clinical-profile ul{padding-left:20px;margin:6px 0}
 .lab-clinical-profile a,.lab-test-detail-body>a{display:flex;align-items:center;min-height:44px;color:#4338a0;text-underline-offset:3px;font-size:12px;overflow-wrap:anywhere}
 .lab-clinical-profile .lab-exam-list{display:grid;gap:8px;margin:4px 0 10px;padding:0;list-style:none}
@@ -368,7 +343,7 @@ a{color:inherit}
 .lab-test-toggle input{width:19px;height:19px}
 .lab-test-row[data-selected=false]{background:#fafbfc}
 .lab-test-row[data-selected=true]{background:#fff}
-@media(max-width:760px){.lab-disease-popover{height:calc(100dvh - 88px - env(safe-area-inset-bottom));max-height:calc(100dvh - 88px - env(safe-area-inset-bottom));width:auto}#labProfileGroup{font-size:16px}.lab-disease-option{min-height:58px}.lab-clinical-profile{padding:12px}.lab-test-row{grid-template-columns:44px minmax(0,1fr);gap:8px}.lab-test-row>span:last-child:empty{display:none}.lab-test-remove{grid-column:2}.lab-clinical-profile-head>strong{font-size:14px}}
+@media(max-width:760px){.lab-disease-popover{height:calc(100dvh - 88px - env(safe-area-inset-bottom));max-height:calc(100dvh - 88px - env(safe-area-inset-bottom));width:auto}#labProfileGroup{font-size:16px}.lab-disease-option{min-height:58px}.lab-clinical-profile{padding:12px}.lab-test-row{grid-template-columns:44px minmax(0,1fr);gap:8px}.lab-test-remove{grid-column:2}.lab-clinical-profile-head>strong{font-size:14px}}
 
 /* Shared workspace navigation and the laboratory/examination catalog. */
 .lab-workspace-nav {
@@ -572,4 +547,176 @@ a{color:inherit}
   .lab-workspace-nav .icon {width:17px;height:17px}
   .lab-catalog-controls {grid-template-columns:1fr}
   .lab-catalog-card {padding:12px}
+}
+
+
+/* Clinical plan: keep the reason for each test as prominent as its name. */
+.lab-order-page {
+  --plan-accent:#4735a3;
+  --plan-text:#233850;
+  --plan-muted:#50637a;
+  --plan-surface:#f6f8fc;
+  color:var(--plan-text);
+}
+.lab-order-page :is(button,summary,input,select,a):focus-visible {
+  outline:2px solid var(--plan-accent);
+  outline-offset:3px;
+}
+.lab-order-page .page-subtitle {color:var(--plan-muted);font-weight:430}
+.lab-builder {padding:clamp(13px,2vw,20px);margin-bottom:14px;border-color:var(--line-strong)}
+.lab-builder-head {align-items:center;gap:8px 12px;margin-bottom:12px}
+.lab-order-page :is(.lab-builder-head,.lab-plan-head,.lab-summary-head) h2 {
+  margin:0;
+  color:var(--ink);
+  font-size:clamp(16px,1.65vw,20px);
+  font-weight:650;
+  line-height:1.3;
+}
+.lab-order-page :is(.lab-builder-head,.lab-plan-head) p {
+  max-width:none;
+  margin:4px 0 0;
+  color:var(--plan-muted);
+  font-size:13px;
+  font-weight:430;
+  line-height:1.5;
+}
+.lab-plan-head p:empty {display:none}
+.lab-clear-plan {min-height:44px;justify-self:start;padding-inline:10px;color:var(--plan-muted);font-size:13px;font-weight:560}
+.lab-disease-trigger,.lab-manual-search input {height:auto;min-height:51px;background:#fafbfe}
+.lab-disease-trigger:disabled,.lab-manual-search input:disabled {opacity:.65;cursor:default}
+.lab-trigger-copy strong {font-size:14px;font-weight:620;white-space:normal}
+.lab-manual-search input {font-size:14px}
+.lab-manual-search input::placeholder {color:var(--plan-muted)}
+.lab-manual-search kbd {font-size:11px}
+.lab-manual-option strong,.lab-disease-copy strong {font-size:14px;font-weight:620}
+.lab-manual-option small,.lab-disease-copy small {font-size:12px}
+.lab-manual-option :is(strong,small) {white-space:normal;overflow-wrap:anywhere}
+.lab-manual-option>em,.lab-disease-icd :is(small,span),.lab-picker-empty {font-size:11px}
+.lab-selected-diseases {gap:7px;min-height:0}
+.lab-disease-chip {min-width:0;max-width:100%;padding:0 2px 0 10px;font-size:14px;color:var(--plan-accent)}
+.lab-disease-chip span,.lab-disease-chip small {overflow-wrap:anywhere}
+.lab-disease-chip small {color:#5d548f;font-size:11px}
+.lab-disease-chip button {flex:none;width:44px;height:44px;color:var(--plan-accent)}
+.lab-disease-chip svg {width:15px;height:15px}
+
+.lab-plan-layout {grid-template-columns:minmax(0,1fr) clamp(230px,25%,310px);gap:14px}
+.lab-plan-main {display:grid;gap:14px;min-width:0}
+.lab-clinical-guides {margin:0}
+.lab-clinical-profile {padding:13px 15px;color:var(--plan-text);font-size:14px;font-weight:430}
+.lab-clinical-profile-head>strong {font-size:17px}
+.lab-clinical-profile-head>span {font-size:12px}
+.lab-clinical-profile .lab-profile-urgent {margin:8px 0;background:#fff2f1;color:#86241b}
+.lab-clinical-profile summary {
+  color:var(--plan-accent);
+  background:#f7f6fd;
+  font-size:13px;
+  font-weight:620;
+  list-style:none;
+}
+.lab-clinical-profile summary::-webkit-details-marker {display:none}
+.lab-clinical-profile summary::after {
+  content:"";
+  flex:none;
+  width:7px;
+  height:7px;
+  margin-right:4px;
+  border-right:1.5px solid currentColor;
+  border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg) translateY(-2px);
+}
+.lab-clinical-profile details[open] summary::after {transform:rotate(225deg) translateY(-2px)}
+.lab-guide-disclosure {display:flex;align-items:center;gap:8px}
+.lab-guide-count {min-width:21px;padding:0 5px;border-radius:999px;background:#eae6fb;text-align:center;font-size:12px}
+.lab-exam-list li p {font-size:13px}
+
+.lab-plan-head {align-items:center;flex-wrap:wrap;gap:10px;padding:14px 16px}
+#labCopyPlan {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:44px;
+  padding:0 13px;
+  border-color:var(--plan-accent);
+  background:var(--plan-accent);
+  color:#fff;
+  font-size:13px;
+  font-weight:630;
+}
+#labCopyPlan:hover:not(:disabled) {border-color:#372982;background:#372982;color:#fff}
+#labCopyPlan:disabled {opacity:1;border-color:var(--line);background:var(--plan-surface);color:var(--plan-muted)}
+#labCopyPlan .icon {width:16px;height:16px}
+.lab-plan-sections {min-height:0}
+.lab-plan-empty {min-height:190px;padding:24px 14px;color:var(--plan-muted)}
+.lab-plan-empty strong {color:var(--ink);font-size:15px;font-weight:650}
+.lab-plan-empty>span:last-child {font-size:13px}
+.lab-tier-head {padding:9px 15px;background:#f4f6fa}
+.lab-tier-section[data-tier="conditional"] .lab-tier-head {background:#fff8e9}
+.lab-tier-section[data-tier="conditional"] .lab-tier-title strong {color:#784b08}
+.lab-tier-title {flex-wrap:wrap;gap:3px 8px}
+.lab-tier-title strong {color:var(--plan-text);font-size:13px;letter-spacing:0;text-transform:none}
+.lab-tier-title small,.lab-tier-head>span {color:var(--plan-muted);font-size:12px}
+.lab-tier-head>span {flex:none}
+.lab-test-row {grid-template-columns:44px minmax(0,1fr) auto;gap:9px;padding:8px 13px}
+.lab-test-main {padding:4px 0;gap:5px}
+.lab-test-row[data-selected="false"] {background:#fff}
+.lab-test-row[data-selected="true"] {background:#f7f5ff;box-shadow:inset 3px 0 #6a54c5}
+.lab-test-row[data-selected="false"]:hover,.lab-test-row:focus-within {background:#f6f8fc}
+.lab-test-row[data-selected="true"]:focus-within {background:#f0ecff}
+.lab-test-toggle input {width:21px;height:21px;accent-color:var(--plan-accent)}
+.lab-test-title :is(strong,small) {overflow-wrap:anywhere}
+.lab-test-title strong {color:var(--ink);font-size:15px;font-weight:670}
+.lab-test-title small {color:var(--plan-muted);font-size:12px}
+.lab-test-rationales {gap:8px}
+.lab-rationale {display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--plan-text);font-size:14px;font-weight:450}
+.lab-rationale span {max-width:100%;color:#51448c;background:#eeebfa;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+.lab-test-context {font-size:13px;color:var(--plan-muted)}
+.lab-test-details summary {min-height:36px;color:var(--plan-accent);font-size:13px;font-weight:600}
+.lab-test-detail-body {font-size:13px}
+.lab-test-remove {min-height:44px;color:var(--plan-accent);font-size:12px;font-weight:560}
+.lab-summary-card {max-height:calc(100dvh - 100px);overflow:auto}
+.lab-summary-head {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 15px;background:var(--plan-surface)}
+.lab-summary-count {
+  display:grid;
+  place-items:center;
+  min-width:28px;
+  min-height:28px;
+  padding:0 5px;
+  border-radius:999px;
+  background:#eae6fb;
+  color:var(--plan-accent);
+  font-size:13px;
+  font-weight:660;
+  font-variant-numeric:tabular-nums;
+}
+.lab-summary-block {padding:11px 15px}
+#labSelectionEmpty,.lab-safety-note {margin:0;color:var(--plan-muted);font-size:13px;font-weight:430}
+.lab-selection-list {display:grid;gap:6px;margin:0;padding-left:18px;color:var(--plan-text);font-size:14px;font-weight:540;overflow-wrap:anywhere}
+.lab-selection-list li::marker {color:var(--plan-accent)}
+.lab-summary-gaps h3 {margin:0 0 7px;color:var(--ink);font-size:14px;font-weight:650}
+.lab-gap-item {overflow-wrap:anywhere}
+.lab-gap-item strong,.lab-gap-item p {font-size:13px}
+.lab-gap-item p,.lab-gap-item small {color:#6d5425}
+.lab-gap-item small {font-size:12px}
+.lab-safety-note {padding:11px 15px;border:0;background:transparent}
+.lab-toast {font-size:13px;font-weight:550}
+#labPlanTitle {scroll-margin-top:82px}
+
+@media(max-width:1023px) {
+  .lab-plan-layout {grid-template-columns:minmax(0,1fr)}
+  .lab-summary-card {max-height:none;overflow:visible}
+}
+@media(max-width:760px) {
+  .lab-order-page .page-subtitle {font-size:13px}
+  .lab-builder-grid {gap:7px}
+  .lab-builder-head .lab-clear-plan {width:auto}
+  .lab-workspace-nav button {font-size:12px}
+  .lab-manual-search input {font-size:16px}
+  .lab-manual-results {position:absolute;inset:calc(100% + 6px) 0 auto;width:auto;max-height:250px}
+  .lab-disease-option {grid-template-columns:22px minmax(0,1fr) minmax(0,65px);gap:6px}
+  .lab-plan-head {display:flex;padding:12px;column-gap:8px}
+  .lab-tier-head {padding-inline:12px}
+  .lab-test-row {grid-template-columns:44px minmax(0,1fr);gap:5px;padding:7px 10px 7px 6px}
+  .lab-test-details summary {min-height:44px}
+  .lab-test-remove {width:auto;justify-self:start}
 }
