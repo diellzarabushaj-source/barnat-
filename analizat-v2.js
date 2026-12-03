@@ -3,9 +3,9 @@
 
   const TIER_ORDER = Object.freeze({ core:0, recommended:1, conditional:2, manual:3 });
   const TIER_META = Object.freeze({
-    core:{ label:'Bazë', description:'Analiza kryesore të panelit' },
-    recommended:{ label:'Të rekomanduara', description:'Plotësojnë vlerësimin klinik' },
-    conditional:{ label:'Sipas rastit', description:'Zgjidhi vetëm kur indikohen' },
+    core:{ label:'Bazë', description:'Analizat kryesore të profilit' },
+    recommended:{ label:'Të rekomanduara', description:'Analiza që plotësojnë vlerësimin' },
+    conditional:{ label:'Sipas rastit', description:'Shëno vetëm ato që indikohen' },
     manual:{ label:'Shtuar manualisht', description:'Të shtuara nga katalogu' },
   });
 
@@ -31,7 +31,6 @@
     profileGroup:'',
     diseaseTerm:'',
     manualTerm:'',
-    searchTimer:0,
   };
 
   const $ = selector => document.querySelector(selector);
@@ -147,6 +146,9 @@
     $('#sidebarBackdrop')?.addEventListener('click', closeSidebar);
     $('#logoutButton')?.addEventListener('click', logout);
 
+    const shortcut = $('.lab-manual-search kbd');
+    if (shortcut && /Mac|iPad|iPhone/.test(navigator.platform || '')) shortcut.textContent = '⌘ K';
+
     window.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
         if (!$('#labDiseasePopover')?.hidden) {
@@ -156,6 +158,7 @@
         }
         if (!$('#labManualResults')?.hidden) {
           hideManualResults();
+          $('#labManualSearch')?.focus();
           return;
         }
         closeSidebar();
@@ -299,7 +302,7 @@
     const showPlan = view === 'plan';
     $('#labPlanWorkspace').hidden = !showPlan;
     $('#labCatalog').hidden = showPlan;
-    $('#labSkip').href = showPlan ? '#labPlan' : '#labCatalogTitle';
+    $('#labSkip').href = showPlan ? '#labBuilderTitle' : '#labCatalogTitle';
     for (const button of document.querySelectorAll('.lab-workspace-nav [data-lab-view]')) {
       button.setAttribute('aria-pressed',String(button.dataset.labView === view));
     }
@@ -441,7 +444,8 @@
       setWorkspaceView('plan');
       const guide = $('#labClinicalGuide');
       const article = [...guide.querySelectorAll('[data-guide-id]')].find(item => item.dataset.guideId === id);
-      if (article) article.querySelector('details').open = true;
+      const details = article?.querySelector('details');
+      if (details) details.open = true;
       guide.focus();
     }
   }
@@ -590,42 +594,20 @@
 
   function renderSelectedDiseases() {
     const root = $('#labSelectedDiseases');
-    const summary = $('#labSummaryDiseases');
-    const triggerText = $('#labDiseaseTriggerText');
     const indications = selectedIndications();
 
-    if (triggerText) {
-      triggerText.textContent = indications.length === 0
-        ? 'Zgjidh simptomë ose diagnozë…'
-        : indications.length === 1
-          ? indications[0].title
-          : `${indications.length} profile të zgjedhura`;
-    }
-
-    if (root) {
-      root.innerHTML = indications.length
-        ? indications.map(indication => `
-          <span class="lab-disease-chip">
-            <span>${esc(indication.title)}</span>
-            <small>${esc((indication.icdCodes || []).join(' · '))}</small>
-            <button type="button" data-remove-disease="${esc(indication.id)}" aria-label="Hiq ${esc(indication.title)}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7l10 10M17 7 7 17"/></svg>
-            </button>
-          </span>`).join('')
-        : '<span class="lab-selected-empty">Nuk ke zgjedhur ende profil.</span>';
-    }
-
-    if (summary) {
-      summary.innerHTML = indications.length
-        ? indications.map(indication => `
-          <div class="lab-summary-dx-item">
-            <strong>${esc(indication.title)}</strong>
-            <span>${esc((indication.icdCodes || []).join(' · '))}</span>
-          </div>`).join('')
-        : '<span>—</span>';
-    }
-
-    $('#labDiagnosisCount').textContent = String(indications.length);
+    root.hidden = !indications.length;
+    root.innerHTML = indications.map(indication => {
+      const codes = (indication.icdCodes || []).join(' · ');
+      return `
+        <span class="lab-disease-chip">
+          <span>${esc(indication.title)}</span>
+          ${codes ? `<small>${esc(codes)}</small>` : ''}
+          <button type="button" data-remove-disease="${esc(indication.id)}" aria-label="Hiq ${esc(indication.title)}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
+          </button>
+        </span>`;
+    }).join('');
     renderClinicalGuide();
   }
 
@@ -638,16 +620,18 @@
     root.innerHTML = profiles.map(profile => {
       const exams = profileExams(profile);
       const sources = (profile.sources || []).filter(source => /^https:\/\//.test(source.url || ''));
+      const title = exams.length ? 'Ekzaminimet shtesë' : 'Vlerësimi dhe burimet';
       return `<article class="lab-clinical-profile" data-guide-id="${esc(profile.id)}">
         <div class="lab-clinical-profile-head"><strong>${esc(profile.title)}</strong><span>${profile.kind==='symptom'?'Simptomë':'Diagnozë / gjendje'}</span></div>
         ${profile.summary ? `<p>${esc(profile.summary)}</p>` : ''}
         ${profile.urgentNote ? `<p class="lab-profile-urgent"><strong>Shenja alarmi</strong> ${esc(profile.urgentNote)}</p>` : ''}
-        <details ${openProfiles.has(profile.id) ? 'open' : ''}><summary>Shih ekzaminimet shtesë${exams.length ? ` <span>${exams.length}</span>` : ''}</summary>
+        ${exams.length || profile.interpretation || sources.length ? `<details ${openProfiles.has(profile.id) ? 'open' : ''}>
+          <summary><span class="lab-guide-disclosure">${title}${exams.length ? ` <span class="lab-guide-count">${exams.length}</span>` : ''}</span></summary>
           ${exams.length ? `<ul class="lab-exam-list">${exams.map(exam => `<li><strong>${esc(exam.name)}</strong>
             ${exam.when ? `<p>${esc(exam.when)}</p>` : ''}${exam.finding ? `<p>${esc(exam.finding)}</p>` : ''}</li>`).join('')}</ul>` : ''}
           ${profile.interpretation ? `<p class="lab-profile-interpretation">${esc(profile.interpretation)}</p>` : ''}
           ${sources.length ? `<div class="lab-profile-sources">${sources.map(source => `<a href="${esc(source.url)}" target="_blank" rel="noopener noreferrer">${esc(source.title)} ↗</a>`).join('')}</div>` : ''}
-        </details></article>`;
+        </details>` : ''}</article>`;
     }).join('');
   }
 
@@ -753,7 +737,7 @@
             <strong>${esc(meta.label)}</strong>
             <small>${esc(meta.description)}</small>
           </div>
-          <span>${entries.length} analiza</span>
+          <span>${entries.length} ${entries.length === 1 ? 'analizë' : 'analiza'}</span>
         </header>
         <div class="lab-test-list">
           ${entries.map(entry => testRowMarkup(entry, openDetails)).join('')}
@@ -779,25 +763,22 @@
 
     return `
       <article class="lab-test-row" data-test-id="${esc(test.id)}" data-selected="${selected}">
-        <label class="lab-test-toggle" aria-label="${selected ? 'Hiq' : 'Shto'} ${esc(test.formName)}">
-          <input type="checkbox" data-plan-toggle="${esc(test.id)}" ${selected ? 'checked' : ''}>
+        <label class="lab-test-toggle">
+          <input type="checkbox" data-plan-toggle="${esc(test.id)}" aria-label="${esc(test.formName)}" ${selected ? 'checked' : ''}>
         </label>
         <div class="lab-test-main">
           <div class="lab-test-title">
             <strong>${esc(test.formName)}</strong>
-            ${test.albanianName && test.albanianName !== test.formName ? `<small>${esc(test.albanianName)}</small>` : ''}
-            <span class="lab-test-category">${esc(category?.title || test.category || 'Laborator')}</span>
+            ${test.albanianName && normalize(test.albanianName) !== normalize(test.formName) ? `<small>${esc(test.albanianName)}</small>` : ''}
           </div>
 
           ${entry.reasons.length ? `
             <div class="lab-test-rationales">
               ${entry.reasons.map(reason => `
                 <div class="lab-rationale">
+                  <p>${esc(reason.rationale || 'E përfshirë në panelin klinik.')}</p>
+                  ${reason.contextNote ? `<p class="lab-test-context">${esc(reason.contextNote)}</p>` : ''}
                   <span>${esc(reason.disease)}</span>
-                  <div>
-                    <p>${esc(reason.rationale || 'E përfshirë në panelin klinik.')}</p>
-                    ${reason.contextNote ? `<p class="lab-test-context">${esc(reason.contextNote)}</p>` : ''}
-                  </div>
                 </div>`).join('')}
             </div>
           ` : '<p class="lab-test-context">Shtuar manualisht nga katalogu i analizave.</p>'}
@@ -805,11 +786,11 @@
           ${detailLines ? `
             <details class="lab-test-details" ${openDetails?.has(test.id) ? 'open' : ''}>
               <summary>${contextual.length ? 'Si interpretohet rezultati?' : 'Detajet e analizës'}</summary>
-              <div class="lab-test-detail-body">${detailLines}${/^https:\/\//.test(test.sourceUrl || '') ? `<a href="${esc(test.sourceUrl)}" target="_blank" rel="noopener noreferrer">Burimi klinik ↗</a>` : ''}</div>
+              <div class="lab-test-detail-body">${category?.title || test.category ? `<p class="lab-test-context">${esc(category?.title || test.category)}</p>` : ''}${detailLines}${/^https:\/\//.test(test.sourceUrl || '') ? `<a href="${esc(test.sourceUrl)}" target="_blank" rel="noopener noreferrer">Burimi klinik ↗</a>` : ''}</div>
             </details>
           ` : ''}
         </div>
-        ${entry.manual ? `<button class="lab-test-remove" type="button" data-remove-manual="${esc(test.id)}">Hiq manualen</button>` : '<span></span>'}
+        ${entry.manual ? `<button class="lab-test-remove" type="button" data-remove-manual="${esc(test.id)}" aria-label="Hiq shtimin manual të analizës ${esc(test.formName)}">Hiq shtimin</button>` : ''}
       </article>`;
   }
 
@@ -821,19 +802,23 @@
     const selectedEntries = entries.filter(isEntrySelected);
     const dxCount = state.selectedIndicationIds.size;
 
-    $('#labSelectedTestCount').textContent = String(selectedEntries.length);
-    $('#labCopyPlan').disabled = selectedEntries.length === 0;
+    const selectionCount = selectedEntries.length;
+    const countLabel = selectionCount === 1 ? '1 analizë e zgjedhur' : `${selectionCount} analiza të zgjedhura`;
+    const count = $('#labSelectedTestCount');
+    count.textContent = String(selectionCount);
+    $('#labCopyPlan').disabled = !selectionCount;
+    $('#labClearPlan').hidden = !dxCount && !state.manualTestIds.size;
+
+    const selectedList = $('#labSelectionList');
+    selectedList.hidden = !selectionCount;
+    selectedList.innerHTML = selectedEntries.map(entry => `<li>${esc(entry.test.formName)}</li>`).join('');
+    $('#labSelectionEmpty').hidden = Boolean(selectionCount);
 
     const status = $('#labPlanStatus');
-    if (status) {
-      if (!entries.length) {
-        status.textContent = dxCount
-          ? 'Nuk ka analiza laboratorike rutinë për këtë përzgjedhje.'
-          : 'Zgjidh një diagnozë ose shto analizë manualisht.';
-      } else {
-        status.textContent = `${dxCount} profile · ${entries.length} analiza të mundshme · ${selectedEntries.length} të zgjedhura`;
-        if(!selectedEntries.length) status.textContent += ' · Zgjidh vetëm ato që indikohen.';
-      }
+    if (entries.length) {
+      status.textContent = selectionCount ? countLabel : 'Shëno analizat që dëshiron të përfshish.';
+    } else {
+      status.textContent = dxCount ? 'Nuk ka analiza laboratorike rutinë për këtë përzgjedhje.' : '';
     }
 
     if (!entries.length) {
@@ -842,8 +827,8 @@
           <span class="lab-empty-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.5 16h9"/></svg>
           </span>
-          <strong>${dxCount ? 'Ky profil zakonisht vlerësohet me ekzaminim klinik.' : 'Zgjidh simptomën ose diagnozën sipër.'}</strong>
-          <span>${dxCount ? 'Hap “Shih ekzaminimet shtesë” te profili i zgjedhur.' : 'DRx i bashkon analizat e mundshme dhe shpjegon kur indikohet secila.'}</span>
+          <strong>${dxCount ? 'Lista e analizave është bosh.' : 'Me çfarë dëshiron të fillosh?'}</strong>
+          <span>${dxCount ? 'Nëse të duhet një analizë, mund ta shtosh nga kërkimi sipër.' : 'Zgjidh një simptomë ose diagnozë, ose kërko një analizë me emër.'}</span>
         </div>`;
       return;
     }
@@ -878,16 +863,14 @@
     }
 
     const gaps = [...merged.values()];
-    $('#labGapCount').textContent = String(gaps.length);
+    $('#labGapSection').hidden = !gaps.length;
 
-    root.innerHTML = gaps.length
-      ? gaps.map(gap => `
-        <div class="lab-gap-item">
-          <strong>${esc(gap.name)}</strong>
-          ${gap.notes.length ? `<p>${esc(gap.notes.join(' '))}</p>` : ''}
-          <small>${esc(gap.diseases.join(' · '))}</small>
-        </div>`).join('')
-      : '<p>Nuk ka boshllëqe të identifikuara për diagnozat e zgjedhura.</p>';
+    root.innerHTML = gaps.map(gap => `
+      <div class="lab-gap-item">
+        <strong>${esc(gap.name)}</strong>
+        ${gap.notes.length ? `<p>${esc(gap.notes.join(' '))}</p>` : ''}
+        <small>${esc(gap.diseases.join(' · '))}</small>
+      </div>`).join('');
   }
 
   function renderAll() {
@@ -966,6 +949,7 @@
   }
 
   async function copyPlan() {
+    if ($('#labCopyPlan').disabled) return;
     const value = copyPlanText();
     try {
       await navigator.clipboard.writeText(value);
@@ -976,10 +960,18 @@
       textarea.setAttribute('readonly', '');
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
+      const active = document.activeElement;
       document.body.appendChild(textarea);
-      textarea.select();
-      const copied = document.execCommand('copy');
-      textarea.remove();
+      let copied = false;
+      try {
+        textarea.select();
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      } finally {
+        textarea.remove();
+        active?.focus({ preventScroll:true });
+      }
       showToast(copied ? 'Lista e analizave u kopjua.' : 'Kopjimi nuk u krye.');
     }
   }
@@ -1068,20 +1060,21 @@
 
     $('#labSelectedDiseases')?.addEventListener('click', event => {
       const button = event.target.closest('[data-remove-disease]');
-      if (button) removeIndication(button.dataset.removeDisease);
+      if (!button) return;
+      removeIndication(button.dataset.removeDisease);
+      $('#labDiseaseTrigger')?.focus({ preventScroll:true });
     });
 
     $('#labManualSearch')?.addEventListener('input', event => {
       state.manualTerm = event.target.value || '';
-      clearTimeout(state.searchTimer);
-      state.searchTimer = setTimeout(() => {
-        state.searchTimer = 0;
-        renderManualResults();
-      }, 70);
+      renderManualResults();
     });
     $('#labManualSearch')?.addEventListener('keydown', event => {
       if (!['ArrowDown', 'Enter'].includes(event.key)) return;
-      const first = $('#labManualResults')?.querySelector('[data-add-test]');
+      const results = $('#labManualResults');
+      if (results.hidden && event.key === 'ArrowDown') renderManualResults();
+      if (results.hidden) return;
+      const first = results.querySelector('[data-add-test]');
       if (!first) return;
       event.preventDefault();
       if (event.key === 'Enter') first.click();
@@ -1090,7 +1083,9 @@
 
     $('#labManualResults')?.addEventListener('click', event => {
       const button = event.target.closest('[data-add-test]');
-      if (button) addManualTest(button.dataset.addTest);
+      if (!button) return;
+      addManualTest(button.dataset.addTest);
+      $('#labManualSearch')?.focus({ preventScroll:true });
     });
     $('#labManualResults')?.addEventListener('keydown', event => {
       if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
@@ -1106,15 +1101,23 @@
 
     $('#labPlanSections')?.addEventListener('change', event => {
       const input = event.target.closest('[data-plan-toggle]');
-      if (input) togglePlannedTest(input.dataset.planToggle, input.checked);
+      if (!input) return;
+      togglePlannedTest(input.dataset.planToggle, input.checked);
+      [...event.currentTarget.querySelectorAll('[data-plan-toggle]')]
+        .find(control => control.dataset.planToggle === input.dataset.planToggle)?.focus({ preventScroll:true });
     });
 
     $('#labPlanSections')?.addEventListener('click', event => {
       const button = event.target.closest('[data-remove-manual]');
-      if (button) removeManualTest(button.dataset.removeManual);
+      if (!button) return;
+      removeManualTest(button.dataset.removeManual);
+      $('#labPlanTitle')?.focus({ preventScroll:true });
     });
 
-    $('#labClearPlan')?.addEventListener('click', clearPlan);
+    $('#labClearPlan')?.addEventListener('click', () => {
+      clearPlan();
+      $('#labDiseaseTrigger')?.focus();
+    });
     $('#labCopyPlan')?.addEventListener('click', copyPlan);
 
     document.addEventListener('click', event => {
@@ -1144,6 +1147,9 @@
       state.datasetLoading = false;
       renderCatalog();
       $('#syncText').textContent = 'Gabim';
+      $('#sourceStatus').textContent = 'Katalogu i analizave nuk u ngarkua.';
+      $('#labDiseaseTrigger').disabled = true;
+      $('#labManualSearch').disabled = true;
       $('#labTestTotal').textContent = '—';
       $('#labIndicationTotal').textContent = '—';
       $('#labPlanSections').innerHTML = `
@@ -1152,7 +1158,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4.5 3.5 19.5h17L12 4.5Z"/><path d="M12 9v4M12 16.5h.01"/></svg>
           </span>
           <strong>Analizat nuk u ngarkuan.</strong>
-          <span>Kontrollo lidhjen me Supabase dhe provo përsëri.</span>
+          <span>Kontrollo lidhjen me internetin dhe provo përsëri.</span>
           <button class="lab-clear-plan" type="button" data-lab-retry>Provo përsëri</button>
         </div>`;
       $('#labPlanSections')?.querySelector('[data-lab-retry]')?.addEventListener('click', () => window.location.reload());

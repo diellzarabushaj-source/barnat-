@@ -69,6 +69,47 @@ test('Keyboard selection keeps focus after rerender and Escape returns to the tr
   await page.keyboard.press('Escape');await expect(page.locator('#labDiseasePopover')).toBeHidden();await expect(page.locator('#labDiseaseTrigger')).toBeFocused();
 });
 
+test('The selection preview and clipboard follow deliberate test choices',async({page})=>{
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator,'clipboard',{value:{
+      async writeText(text) { window.copiedLabPlan = text; },
+    }});
+  });
+  await page.goto(baseURL+'/analizat.html?dx=simptoma-lodhja');
+  const copy=page.locator('#labCopyPlan');
+  const selection=page.locator('#labSelectionList');
+  const ferritin=page.locator('[data-test-id="lab-ref-ferritin"] input');
+  await expect(selection.locator('li')).toHaveCount(1);
+  await expect(ferritin).not.toBeChecked();
+  await expect(page.locator('#labGapSection')).toBeHidden();
+
+  await ferritin.focus();
+  await page.keyboard.press('Space');
+  await expect(ferritin).toBeFocused();
+  await expect(selection.locator('li')).toHaveText(['Hemogrami komplet (CBC)','Ferritina']);
+  await copy.click();
+  const clipboard=await page.evaluate(()=>window.copiedLabPlan);
+  expect(clipboard).toContain('Analizat:\n- Hemogrami komplet (CBC)\n- Ferritina');
+  expect(clipboard).not.toContain('TSH');
+
+  await ferritin.uncheck();
+  await expect(selection.locator('li')).toHaveText(['Hemogrami komplet (CBC)']);
+});
+
+test('Manual search can add a test by keyboard and returns focus after a reset',async({page})=>{
+  await page.goto(baseURL+'/analizat.html');
+  const search=page.locator('#labManualSearch');
+  await expect(page.locator('#labCopyPlan')).toBeDisabled();
+  await search.fill('klirensi i kreatinines');
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await expect(page.locator('#labSelectionList li')).toHaveText('Klirensi i kreatininës');
+  await page.locator('#labClearPlan').click();
+  await expect(page.locator('#labDiseaseTrigger')).toBeFocused();
+  await expect(page.locator('#labSelectionList')).toBeHidden();
+  await expect(page.locator('#labCopyPlan')).toBeDisabled();
+});
+
 test('Typical headache does not silently order blood tests',async({page})=>{
   await page.goto(baseURL+'/analizat.html?dx=simptoma-cefaleja');
   await expect(page.locator('#labClinicalGuide')).toContainText('papritur');
