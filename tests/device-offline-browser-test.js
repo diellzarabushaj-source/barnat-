@@ -25,19 +25,35 @@ async function offlineState(page) {
 const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json','.json':'application/json'};
 const row={id:'11111111-1111-4111-8111-111111111111',registryNumber:'1',pdid:'1001',tradeName:'BAR TESTUES PËR RUAJTJEN LOKALE',activeSubstance:'Substancë testuese',atc:'N02BE01',strength:'500 mg',form:'Tabletë',drugClass:'Produkt testues',use:'Vetëm për verifikimin e ndërfaqes',productStatus:'Gjenerik',retailPrice:2.45};
 const reads=new Map();let authStatus=200,owner='account-a',delay=0,networkAvailable=true,workspaceRelease='previous';
+const chapter={code:'IX',level:'chapter',displayTitle:'Sëmundjet e sistemit të qarkullimit',childCount:1};
+const diagnosis={code:'I10',level:'category',chapter:'IX',displayTitle:'Hipertensioni esencial',childCount:0};
+let authDelay=0,doseGate=null,failIcdSearch=false;
 const session=()=>({authenticated:true,hardened:true,sessionVersion:3,sessionHours:8,supabaseAuthenticated:true,authUser:{id:owner},user:{name:'Mjeku testues',email:`${owner}@example.test`}});
 const server=http.createServer(async(req,res)=>{
  if (!networkAvailable) {req.socket.destroy();return;}
  const url=new URL(req.url,'http://localhost');
  reads.set(url.pathname+url.search,(reads.get(url.pathname+url.search)||0)+1);
  const json=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
- if(url.pathname==='/api/auth') return json(req.method==='DELETE'?200:authStatus,req.method==='DELETE'?{ok:true}:authStatus===200?session():{authenticated:false});
+ if(url.pathname==='/api/auth') {
+  if(authDelay && req.headers['x-drx-workspace-auth'])await new Promise(resolve=>setTimeout(resolve,authDelay));
+  return json(req.method==='DELETE'?200:authStatus,req.method==='DELETE'?{ok:true}:authStatus===200?session():{authenticated:false});
+ }
  if(delay&&url.pathname==='/api/drug-search')await new Promise(resolve=>setTimeout(resolve,delay));
  if(url.pathname==='/api/drug-search'){
   if(url.searchParams.get('view')==='registry-detail')return json(200,{ok:true,row});
   return json(200,{ok:true,rows:[row],results:[],pagination:{page:1,pageSize:Number(url.searchParams.get('pageSize') || 50),total:1,totalPages:1}});
  }
- if(url.pathname==='/api/dosage')return json(200,{ok:true,cards:[],forms:[],adult:[],pediatric:[]});
+ if(url.pathname==='/api/dosage') {
+  if(doseGate && url.searchParams.get('view')==='card')await doseGate;
+  return json(200,{ok:true,cards:[],forms:[],adult:[],pediatric:[]});
+ }
+ if(url.pathname==='/api/icd') {
+  const view=url.searchParams.get('view');
+  if(view==='nav')return json(200,{ok:true,data:{chapters:[chapter],blocks:[],meta:{}}});
+  if(view==='suggest' && failIcdSearch)return json(503,{ok:false,error:'Kërkimi është përkohësisht i paarritshëm.'});
+  const rows=view==='suggest' && url.searchParams.get('q')!=='I10' ? [] : [diagnosis];
+  return json(200,{ok:true,data:{rows,items:[]}});
+ }
  if(url.pathname==='/api/user-library')return json(200,{ok:true,items:[],favorites:[],notes:[],counts:{favorites:0,notes:0}});
  if(url.pathname==='/api/profile')return json(200,{ok:true,profile:{fullName:'Mjeku testues'}});
  if(url.pathname.startsWith('/api/'))return json(200,{ok:true,data:{meta:{},chapters:[],blocks:[],rows:[]}});
@@ -96,8 +112,14 @@ const server=http.createServer(async(req,res)=>{
 
   await page.locator('#refreshButton').click();
   await expect.poll(()=>registryReads()).toBeGreaterThan(before);
-  await page.locator('#registryList [data-open-row]').first().click();
-  await expect(page.locator('#detailDrawer')).toHaveClass(/is-open/);
+  let releaseDose;
+  doseGate=new Promise(resolve=>{releaseDose=resolve;});
+  try {
+   await page.locator('#registryList [data-open-row]').first().click();
+   await expect(page.locator('#drawerBody .detail-hero')).toContainText(row.tradeName);
+   await expect(page.locator('#drawerPrescriptionButton')).toBeEnabled();
+   await expect(page.locator('#drawerBody')).toContainText('Duke ngarkuar dozologjinë');
+  } finally { releaseDose();doseGate=null; }
   await expect.poll(()=>page.evaluate(async()=>{const c=await caches.open('medindex-private-device-v1');return(await c.keys()).some(key=>key.url.includes('view=registry-detail'));})).toBe(true);
   await page.locator('#drawerClose').click();
   await expect(page.locator('#drxDeviceStatus')).toContainText('Ruajtur');
@@ -112,6 +134,39 @@ const server=http.createServer(async(req,res)=>{
   if(engine===chromium)assert.equal(reloaded.fromServiceWorker(),true,'Normal reload uses the installed service worker');
   await expect(page.locator('meta[name="test-workspace-release"]')).toHaveAttribute('content','current');
   await expect.poll(savedRelease).toContain('name="test-workspace-release" content="current"');
+  await expect(page.locator('#registryList')).toContainText(row.tradeName);
+
+  phase='slow-auth';authDelay=5000;
+  try {
+   await page.reload({waitUntil:'domcontentloaded'});
+   await expect(page.locator('#registryList')).toContainText(row.tradeName,{timeout:3500});
+   await expect(page.locator('#drxDeviceStatus')).toContainText('Ruajtur',{timeout:7500});
+  } finally { authDelay=0; }
+
+  phase='icd-mobile';
+  await page.setViewportSize({width:320,height:720});
+  await page.goto(base+'/icd.html');
+  await expect(page.locator('#nodeList')).toContainText(diagnosis.displayTitle);
+  failIcdSearch=true;
+  await page.locator('#icdSearch').fill('term testues pa rezultat');
+  await expect(page.locator('#icdSuggestions [data-search-retry]')).toBeVisible();
+  failIcdSearch=false;
+  await page.locator('#icdSuggestions [data-search-retry]').click();
+  await expect(page.locator('#icdSuggestions')).toContainText('Nuk gjeta përputhje të sigurt');
+  await page.locator('#icdSearch').fill('I10');
+  await expect.poll(()=>page.evaluate(async()=>{
+   const cache=await caches.open('medindex-private-device-v1');
+   return (await cache.keys()).some(key=>key.url.includes('view=suggest')&&key.url.includes('q=I10'));
+  })).toBe(true);
+  await page.locator('#icdSuggestions [data-suggestion-index]').first().click();
+  await expect(page.locator('#nodeHero')).toContainText(diagnosis.displayTitle);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  phase='icd-offline';networkAvailable=false;
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#nodeHero')).toContainText(diagnosis.displayTitle);
+  networkAvailable=true;
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(base+'/index.html');
   await expect(page.locator('#registryList')).toContainText(row.tradeName);
   const beforeOffline=await offlineState(page);phase='offline-reload';
   networkAvailable=false;if(engine===chromium)await context.setOffline(true);await page.reload();

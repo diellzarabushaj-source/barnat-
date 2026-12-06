@@ -1530,3 +1530,11 @@ html[data-drx-app="registry-v2"] body .crumb-sep{color:#53677b}
 .registry-note-undo>div{display:flex;align-items:center;gap:12px;background:#173653;color:#fff;border-radius:12px;padding:8px 16px;box-shadow:0 6px 24px #10243b24;font-size:14px}
 .registry-note-undo button{min-width:64px;min-height:44px;border:1px solid #fff8;border-radius:8px;background:transparent;color:#fff;font:inherit;cursor:pointer}
 .registry-note-undo button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+@media(max-width:760px){
+  .detail-drawer .drawer-head h2{min-width:0;overflow-wrap:anywhere}
+  .detail-drawer .drawer-head .icon-button{flex:none;width:44px;height:44px}
+  .detail-drawer .drawer-body{min-height:0;overscroll-behavior:contain}
+  .detail-drawer .drawer-foot .button{min-width:0;white-space:normal}
+  .drawer-backdrop{backdrop-filter:none}
+}

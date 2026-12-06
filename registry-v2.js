@@ -81,7 +81,8 @@
   // state.view, which selects the workspace (registry, favorites, notes).
   const ROW_VIEW_STORAGE_KEY = 'drx_registry_v2_row_view';
   const ROW_VIEWS = ['table', 'list'];
-  const SEARCH_DEBOUNCE_MS = 120;
+  const SEARCH_DEBOUNCE_MS = 220;
+  let registryAuth = null;
   const SEARCH_CACHE_TTL_MS = 30 * 1000;
   const DEFAULT_PAGE_SIZE = window.matchMedia?.('(max-width:760px)').matches ? 25 : 50;
 
@@ -1130,12 +1131,17 @@
       return;
     }
 
+    if (state.rowsQueryKey !== queryUrl()) {
+      state.rows = [];
+      renderSkeleton();
+      setBusy(true);
+    }
     state.searchTimer = setTimeout(() => {
-      void loadPage({ preserveRows: Boolean(nextQuery) });
+      void loadPage();
     }, nextQuery ? SEARCH_DEBOUNCE_MS : 0);
   }
 
-  async function fetchJson(url, options = {}, timeoutMs = 9000) {
+  async function fetchJson(url, options = {}, timeoutMs = 13000) {
     const controller = new AbortController();
     const abort = () => controller.abort();
     if (options.signal?.aborted) abort();
@@ -1153,7 +1159,9 @@
         if (controller.signal.aborted) throw controller.signal.reason || error;
         throw new Error('Shërbimi nuk ktheu një përgjigje të vlefshme. Provo përsëri.');
       }
-      if (!response.ok || payload?.ok === false) throw new Error(payload?.error || `Gabim ${response.status}`);
+      if (!response.ok || payload?.ok === false) {
+        throw Object.assign(new Error(payload?.error || `Gabim ${response.status}`), {offline:payload?.offline === true});
+      }
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Përgjigjja e shërbimit është e paplotë. Provo përsëri.');
       return { payload, response };
     } catch (error) {
@@ -1171,8 +1179,11 @@
 
   async function ensureAuth() {
     try {
-      const { payload } = await fetchJson('/api/auth', {}, 4200);
-      if (!payload.authenticated) return redirectToLogin();
+      const { payload } = await fetchJson('/api/auth', {headers:{'X-DRx-Workspace-Auth':'1'}}, 18000);
+      if (!payload.authenticated) {
+        redirectToLogin();
+        throw new Error('Sesioni nuk është aktiv.');
+      }
       const name = clean(payload.user?.name || payload.authUser?.name || payload.user?.email || 'DR');
       const initials = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('') || 'DR';
       el.avatarInitials.textContent = initials;
@@ -1181,6 +1192,11 @@
       if (error?.name === 'AbortError') showToast('Verifikimi i sesionit zgjati tepër.');
       throw error;
     }
+  }
+
+  function getRegistryAuth() {
+    if (!registryAuth) registryAuth = ensureAuth().catch(error => { registryAuth = null; throw error; });
+    return registryAuth;
   }
 
   function queryUrl() {
@@ -1273,12 +1289,13 @@
     state.pageController?.abort();
 
     const cacheKey = queryUrl();
+    preserveRows = preserveRows && state.rowsQueryKey === cacheKey;
     const url = cacheKey + (forceRefresh ? '&refresh=true' : '');
     const rankedSearch = url.includes('view=registry-search');
     if (forceRefresh) state.searchCache.clear();
     const cacheHit = rankedSearch ? state.searchCache.get(cacheKey) : null;
     if (!forceRefresh && cacheHit && Date.now() - cacheHit.savedAt < SEARCH_CACHE_TTL_MS) {
-      state.pageController = null;
+      state.pageController = new AbortController();
       applyPageResult(cacheHit.payload, cacheHit.source, 0, requestId, preserveScroll);
       setBusy(false);
       return;
@@ -1290,6 +1307,7 @@
     const startedAt = performance.now();
 
     if (!preserveRows || !state.rows.length) {
+      state.rows = [];
       renderSkeleton();
     } else {
       el.resultSummary.textContent = `Duke kërkuar “${state.q}”…`;
@@ -1298,8 +1316,9 @@
     setBusy(true);
 
     try {
-      const columnQuery = Object.keys(state.columnFilters).length || ['prescription','adultDose','pediatricDose','updateStatus'].includes(state.sort);
-      const { payload, response } = await fetchJson(url, { signal:controller.signal, headers:forceRefresh ? {'Cache-Control':'no-cache'} : {} }, columnQuery ? 20000 : 9000);
+      await getRegistryAuth();
+      if (requestId !== state.requestId) return;
+      const { payload, response } = await fetchJson(url, { signal:controller.signal, headers:forceRefresh ? {'Cache-Control':'no-cache'} : {} });
       if (requestId !== state.requestId) return;
       if (!Array.isArray(payload.rows)) throw new Error('Lista e barnave nuk u ngarkua plotësisht. Provo përsëri.');
       const local = response.headers.get('X-MedIndex-Cache')?.includes('hit');
@@ -1310,6 +1329,9 @@
         while (state.searchCache.size > 24) state.searchCache.delete(state.searchCache.keys().next().value);
       }
       applyPageResult(payload, source, Math.round(performance.now() - startedAt), requestId, preserveScroll);
+      if (forceRefresh && response.headers.get('X-MedIndex-Cache') === 'query-offline-hit') {
+        showToast('Rifreskimi s’u krye. Po shfaqet kopja e ruajtur.');
+      }
     } catch (error) {
       if (requestId !== state.requestId) return;
       if (forceRefresh && preserveRows && state.rows.length && state.rowsQueryKey === queryUrl()) {
@@ -1321,7 +1343,6 @@
       else renderError(error?.message || 'Regjistri nuk u ngarkua.');
     } finally {
       if (requestId === state.requestId) {
-        if (state.pageController === controller) state.pageController = null;
         setBusy(false);
       }
     }
@@ -1390,7 +1411,7 @@
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (requestId !== state.requestId) return;
       try {
-        const { payload } = await fetchJson(url, {}, 14000);
+        const { payload } = await fetchJson(url, {signal:state.pageController?.signal}, 14000);
         if (requestId !== state.requestId) return;
 
         const cards = Array.isArray(payload.cards) ? payload.cards : [];
@@ -1410,6 +1431,7 @@
       } catch (error) {
         if (requestId !== state.requestId) return;
         lastError = error;
+        if (error.offline || !navigator.onLine) break;
         if (attempt < maxAttempts) {
           setDoseLoadMessage('Duke ringarkuar dozën…');
           await clearLegacySharedDosageCache();
@@ -1953,16 +1975,22 @@
     el.drawerPrescriptionButton.disabled = true;
     openDrawer(trigger);
     el.drawerTitle.textContent = row.tradeName || 'Detajet';
-    el.drawerBody.innerHTML = '<div class="drawer-loading">Duke ngarkuar kartelën klinike…</div>';
+    el.drawerBody.scrollTop = 0;
+    el.drawerBody.innerHTML = detailMarkup(row, {}, 'Duke ngarkuar kartelën klinike…');
     try {
-      const [detailResult, cardResult] = await Promise.all([
-        fetchJson(`/api/drug-search?view=registry-detail&id=${encodeURIComponent(row.id)}`, {signal:controller.signal}),
-        fetchJson(`/api/dosage?view=card&id=${encodeURIComponent(row.id)}`, {signal:controller.signal}).catch(() => ({ payload:{ ok:false } })),
-      ]);
+      const cardRequest = fetchJson(`/api/dosage?view=card&id=${encodeURIComponent(row.id)}`, {signal:controller.signal}).catch(() => null);
+      const {payload} = await fetchJson(`/api/drug-search?view=registry-detail&id=${encodeURIComponent(row.id)}`, {signal:controller.signal});
       if (!current()) return;
-      const detail = Substances.normalizeRow(detailResult.payload.row || row);
+      const detail = Substances.normalizeRow(payload.row || row);
       if (clean(detail.id) !== clean(row.id)) throw new Error('Identiteti i kartelës nuk përputhet. Provo përsëri.');
-      let card = cardResult.payload || {};
+      state.currentDetail = detail;
+      el.drawerPrescriptionButton.disabled = false;
+      el.drawerBody.innerHTML = detailMarkup(detail, {}, 'Duke ngarkuar dozologjinë…');
+
+      const cardResult = await cardRequest;
+      if (!current()) return;
+      let card = cardResult?.payload || {};
+      let doseAvailable = Boolean(cardResult);
 
       const hasAdult = clean(normalizeDetailDose(card?.adult).dose);
       const hasPediatric = clean(normalizeDetailDose(card?.pediatric).dose);
@@ -1976,6 +2004,7 @@
           ? batch.payload.cards.find(item => clean(item.registryNumber) === clean(detail.registryNumber))
           : null;
         if (fallback) {
+          doseAvailable = true;
           card = {
             ...card,
             adult:hasAdult ? card.adult : {
@@ -1995,12 +2024,11 @@
       }
 
       if (!current()) return;
-      state.currentDetail = detail;
-      el.drawerBody.innerHTML = detailMarkup(detail, card);
-      el.drawerPrescriptionButton.disabled = false;
+      el.drawerBody.innerHTML = detailMarkup(detail, card, doseAvailable ? '' : 'Dozologjia nuk u ngarkua. Provo përsëri kur të rikthehet lidhja.');
     } catch (error) {
       if (!current()) return;
-      el.drawerBody.innerHTML = `<div class="drawer-loading">${escapeHtml(error?.message || 'Detajet nuk u ngarkuan.')}</div>`;
+      controller.abort();
+      el.drawerBody.innerHTML = detailMarkup(row, {}, error?.message || 'Kartela e plotë nuk u ngarkua.');
     }
   }
 
@@ -2084,7 +2112,7 @@
     };
   }
 
-  function detailMarkup(detail, card) {
+  function detailMarkup(detail, card, pendingMessage = '') {
     const profile = card.profile || {};
     const sourceFields = Array.isArray(detail.sourceFields)
       ? detail.sourceFields.filter(item => clean(item?.label) && clean(item?.value))
@@ -2128,9 +2156,10 @@
       <section class="detail-section"><h4>Identiteti</h4><dl class="detail-grid">${info.map(([label,value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl></section>
       ${detail.drugClass ? `<section class="detail-section"><h4>Klasa / Çka është</h4><p class="clinical-copy">${escapeHtml(detail.drugClass)}</p></section>` : ''}
       ${detail.use ? `<section class="detail-section"><h4>Për çka përdoret</h4><p class="clinical-copy">${escapeHtml(detail.use)}</p></section>` : ''}
-      <section class="detail-section"><div class="detail-section-head"><h4>Dozologjia</h4><span>${Number(card?.meta?.regimenRows || 0)} skema</span></div>
-        ${doseCard('Të rritur', adult, card.adultRegimens)}
-        ${doseCard('Pediatrike', pediatric, card.pediatricRegimens)}
+      <section class="detail-section"><div class="detail-section-head"><h4>Dozologjia</h4>${pendingMessage ? '' : `<span>${Number(card?.meta?.regimenRows || 0)} skema</span>`}</div>
+        ${pendingMessage ? `<p class="clinical-copy" role="status">${escapeHtml(pendingMessage)}</p>` : ''}
+        ${!pendingMessage || adult.dose ? doseCard('Të rritur', adult, card.adultRegimens) : ''}
+        ${!pendingMessage || pediatric.dose ? doseCard('Pediatrike', pediatric, card.pediatricRegimens) : ''}
       </section>
       ${clinicalBlocks.map(([title,value]) => `<section class="detail-section"><h4>${escapeHtml(title)}</h4><p class="clinical-copy">${escapeHtml(value)}</p></section>`).join('')}
       ${sources.length ? `<section class="detail-section"><h4>Burimet</h4>${sources.map(url => `<a class="source-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`).join('')}</section>` : ''}`;
@@ -2440,18 +2469,13 @@
     loadPage();
   }
 
-  async function refreshRegistryServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  try {
-    const registrations = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(registrations.map(registration => registration.update().catch(() => null)));
-  } catch (error) {
-    console.debug('Registry service worker refresh skipped:', error);
-  }
-}
-
-async function init() {
-  void refreshRegistryServiceWorker();
+  async function init() {
+    navigator.serviceWorker?.addEventListener('message', event => {
+      if (event.data?.type === 'MEDINDEX_WORKSPACE_SESSION_ENDED') redirectToLogin();
+      if (event.data?.type !== 'MEDINDEX_AUTH_RESTORED') return;
+      window.DRxDeviceReachable = true;
+      window.dispatchEvent(new CustomEvent('drx:device-network', {detail:{online:true}}));
+    });
     loadSharedSidebarTaxonomy();
     readRegistryUrl();
     readColumnFilterUrl();
@@ -2504,7 +2528,7 @@ async function init() {
     updateSelectedCount();
     updateFilterUi();
     try {
-      const authPayload = await ensureAuth();
+      const authPayload = await getRegistryAuth();
 
       // The registry is the primary clinical surface: start its bounded request
       // immediately after authentication instead of waiting for profile chrome

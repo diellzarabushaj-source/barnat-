@@ -1,7 +1,7 @@
 {
   "index.html": {
-    "registry-v2.css": "20261128-registry-polish",
-    "registry-v2.js": "20261128-registry-polish",
+    "registry-v2.css": "20261206-mobile-recovery",
+    "registry-v2.js": "20261206-mobile-recovery",
     "registry-column-filter.css": "registry-smooth-20261103",
     "registry-column-filter.js": "registry-smooth-20261103",
     "drx-modal-focus.js": "p1-20261008",
@@ -28,8 +28,8 @@
   "icd.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
     "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "icd-v2.css": "20261128-sticky-topbar",
-    "icd-v2.js": "icd-resilience-20261103",
+    "icd-v2.css": "20261206-mobile-recovery",
+    "icd-v2.js": "20261206-mobile-recovery",
     "icd-search-lexical.js": "icd-resilience-20261103",
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
   },

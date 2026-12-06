@@ -94,7 +94,7 @@ assert.doesNotMatch(js, /window\.MedIndexSanity/);
 assert.doesNotMatch(js, /ensureSanity\(/);
 assert.doesNotThrow(() => new Function(js));
 assert.match(icdRuntime, /async function openHashCode\(code\)/);
-assert.match(icdRuntime, /const opened = hash \? await openHashCode\(hash\) : false/);
+assert.match(icdRuntime, /if \(hash\) await openHashCode\(hash\);\s*else if \(state\.chapters\.length\) selectChapter/);
 assert.match(icdRuntime, /kodi i zgjedhur/);
 assert.doesNotThrow(() => new Function(icdRuntime));
 

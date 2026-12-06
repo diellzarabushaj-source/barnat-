@@ -31,6 +31,14 @@ and their scroll position intact. Modified shared CSS, sidebar and registry asse
 have new version parameters. Install requests persistent storage where supported.
 The browser or device can still evict storage or the user can clear it.
 
+Barnat and ICD give an already saved page or verified offline session a
+1.5-second fallback when the origin stalls. Live session verification continues
+after the screen opens. A denied session or changed account closes the cached
+workspace. An explicit registry refresh reuses the same saved query if the
+origin fails. The medicine card shows the registry identity while clinical
+details and dosage load. ICD preserves local matches while waiting for the
+server and offers a retry when the search fails.
+
 ## Account boundaries
 
 Offline boot uses a sanitized last-verified session for at most eight hours. It
