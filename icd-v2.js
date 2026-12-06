@@ -8,6 +8,7 @@
 
   const API = '/api/icd';
   let Lexical = window.DRxIcdLexical;
+  let workspaceReady = false;
   async function ensureLexical(){
     if(Lexical)return;
     await new Promise((resolve,reject)=>{
@@ -95,10 +96,10 @@
     suggestions: [],
     suggestionMeta: null,
     suggestionLoading: false,
+    suggestionError: '',
     suggestionOpen: false,
     activeSuggestion: -1,
     searchSeed: [],
-    searchSeedReady: false,
     hotQuick: [],
     hotSymptoms: [],
     hotSearchReady: false,
@@ -156,29 +157,34 @@
       'appShell','sidebar','sidebarBackdrop','menuButton','sidebarClose','logoutButton','avatarInitials','sourceStatus','syncText',
       'metricNodes','metricChapters','metricCategories','metricCoverage','metricCoverageNote',
       'icdPath','icdPathItems','icdPathReset','icdSearch','icdSearchBox','icdSearchClear','icdSuggestions','icdStatusText',
-      'icdFilterChapter','icdFilterBlock','icdFilterLevel','icdFilterReset','chapterList','chapterCount','clinicalQuickHub','nodeHero','clinicalActionPanel','nodeList','nodeSectionTitle','nodeCount','nodeKicker','toast',
+      'icdRetryButton','icdFilterChapter','icdFilterBlock','icdFilterLevel','icdFilterReset','chapterList','chapterCount','clinicalQuickHub','nodeHero','clinicalActionPanel','nodeList','nodeSectionTitle','nodeCount','nodeKicker','toast',
     ].forEach(id => { el[id] = document.getElementById(id); });
   }
 
   // --- rrjeti ---------------------------------------------------------------
 
-  async function fetchJson(url, timeoutMs = 9000, externalSignal = null, cacheMode = 'no-store') {
+  async function fetchJson(url, timeoutMs = 13000, externalSignal = null, cacheMode = 'no-store', headers = {}) {
     const controller = new AbortController();
     const abortFromExternal = () => controller.abort();
     if (externalSignal) {
       if (externalSignal.aborted) controller.abort();
       else externalSignal.addEventListener('abort', abortFromExternal, { once:true });
     }
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const response = await fetch(url, {
         credentials:'same-origin', cache:cacheMode, signal:controller.signal,
-        headers:{ Accept:'application/json' },
+        headers:{ Accept:'application/json', ...headers },
       });
-      const payload = await response.json().catch(() => ({}));
       if (response.status === 401 || response.status === 403) { redirectToLogin(); throw new Error('Sesioni nuk është aktiv.'); }
+      const payload = await response.json().catch(() => null);
       if (!response.ok || payload?.ok === false) throw new Error(payload?.error || payload?.detail || `Gabim ${response.status}`);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('Përgjigjja e shërbimit është e paplotë. Provo përsëri.');
       return { payload, response };
+    } catch (error) {
+      if (timedOut && !externalSignal?.aborted) throw new Error('Lidhja po vonon. Provo përsëri.');
+      throw error;
     } finally {
       clearTimeout(timer);
       externalSignal?.removeEventListener?.('abort', abortFromExternal);
@@ -200,8 +206,11 @@
   }
 
   async function ensureAuth() {
-    const { payload } = await fetchJson('/api/auth', 4200);
-    if (!payload.authenticated) return redirectToLogin();
+    const { payload } = await fetchJson('/api/auth', 18000, null, 'no-store', {'X-DRx-Workspace-Auth':'1'});
+    if (!payload.authenticated) {
+      redirectToLogin();
+      throw new Error('Sesioni nuk është aktiv.');
+    }
     const name = clean(payload.user?.fullName || payload.user?.name || payload.user?.email || 'DR');
     el.avatarInitials.textContent = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2)
       .map(part => part[0]?.toUpperCase()).join('') || 'DR';
@@ -755,7 +764,7 @@
   const HOT_SEARCH_STORAGE_KEY = 'medindex.icd.qkmf-hot.v1';
   const HOT_SEARCH_STORAGE_VERSION = 2;
   const HOT_SEARCH_TTL_MS = 24 * 60 * 60 * 1000;
-  const SEARCH_NETWORK_DELAY_MS = 14;
+  const SEARCH_NETWORK_DELAY_MS = 220;
 
   function cacheSuggestions(query, data) {
     const key = [searchNormalize(query),state.filterChapter,state.filterBlock,state.filterLevel].join('|');
@@ -779,17 +788,10 @@
   }
 
   function prepareSeedRows(rows) {
-    return (Array.isArray(rows) ? rows : []).map(node => {
-      const normalizedFields = [
-        clean(node?.code),
-        clean(node?.displayTitle),
-        clean(node?.albanianDraft),
-        clean(node?.englishTitle),
-        clean(node?.latinTitle),
-      ].map(searchNormalize).filter(Boolean);
-      const tokens = [...new Set(normalizedFields.join(' ').split(' ').filter(Boolean))];
-      return { ...node, _search:normalizedFields.join(' '), _tokens:tokens };
-    });
+    return rows.map(node => ({
+      ...node,
+      _fields:[node.displayTitle, node.albanianDraft, node.englishTitle, node.latinTitle].map(searchNormalize).filter(Boolean),
+    }));
   }
 
   function loadStoredSearchSeed() {
@@ -797,7 +799,6 @@
       const stored = JSON.parse(localStorage.getItem(SEARCH_SEED_STORAGE_KEY) || 'null');
       if (stored?.version !== SEARCH_SEED_STORAGE_VERSION || !Array.isArray(stored.rows) || !stored.rows.length) return false;
       state.searchSeed = prepareSeedRows(stored.rows);
-      state.searchSeedReady = true;
       return true;
     } catch {
       return false;
@@ -806,12 +807,11 @@
 
   function storeSearchSeed(rows, revision = '') {
     try {
-      const compactRows = (rows || []).map(({ _search, _tokens, ...node }) => node);
       localStorage.setItem(SEARCH_SEED_STORAGE_KEY, JSON.stringify({
         version:SEARCH_SEED_STORAGE_VERSION,
         revision:clean(revision),
         savedAt:Date.now(),
-        rows:compactRows,
+        rows,
       }));
     } catch {
       // Search still works from memory/server when storage is unavailable or full.
@@ -844,29 +844,22 @@
     return rows[left.length][right.length];
   }
 
-  function tokenSimilarity(left,right){return Lexical.similarity(left,right);}
+  function tokenSimilarity(left,right){return Lexical?.similarity(left,right) ?? 0;}
 
   function localCategoryPreview(query, limit = 8) {
     const q = searchNormalize(query);
     if (!q || !state.searchSeed.length) return [];
-    const lexicalQuery=Lexical.prepareQuery(q);
-    const qTokens = q.split(' ').filter(Boolean);
+    const lexicalQuery=Lexical?.prepareQuery(q);
     const codeQuery = clean(query).toUpperCase().replace(/\s+/g, '');
     const rows = [];
 
     for (const node of state.searchSeed) {
       const code = clean(node.code).toUpperCase();
-      const fields = [
-        searchNormalize(node.displayTitle),
-        searchNormalize(node.albanianDraft),
-        searchNormalize(node.englishTitle),
-        searchNormalize(node.latinTitle),
-      ].filter(Boolean);
       let score = 0;
 
       if (code === codeQuery) score = 5000;
       else if (codeQuery.length >= 2 && code.startsWith(codeQuery)) score = 4700 - Math.min(100, code.length - codeQuery.length);
-      else score=Lexical.scoreNode(lexicalQuery,node,fields);
+      else if (lexicalQuery) score=Lexical.scoreNode(lexicalQuery,node,node._fields);
 
       if (!score) continue;
       rows.push({
@@ -888,14 +881,12 @@
   }
 
   async function warmSearchSeed() {
-    loadStoredSearchSeed();
     try {
-      const { payload, response } = await fetchJson(endpoint('seed'), 7000, null, 'default');
+      const { payload, response } = await fetchJson(endpoint('seed'), 13000, null, 'default');
       const data = payload.data || {};
       const rows = Array.isArray(data.rows) ? data.rows : [];
       if (!rows.length) return;
       state.searchSeed = prepareSeedRows(rows);
-      state.searchSeedReady = true;
       storeSearchSeed(rows, response.headers.get('X-MedIndex-ICD-Revision') || data?.meta?.source?.revision || '');
     } catch {
       // Non-blocking optimization only; authoritative server search remains available.
@@ -1003,9 +994,8 @@
   }
 
   async function warmHotSearch() {
-    if (!state.hotSearchReady) loadStoredHotSearch();
     try {
-      const { payload } = await fetchJson(endpoint('hot'), 7000, null, 'default');
+      const { payload } = await fetchJson(endpoint('hot'), 13000, null, 'default');
       const data = payload.data || {};
       if (!Array.isArray(data.quick) && !Array.isArray(data.symptoms)) return;
       applyHotPayload(data);
@@ -1091,7 +1081,7 @@
   function hotQuickPreview(query, limit = 8) {
     const q = searchNormalize(query);
     if (!q || !state.hotQuick.length) return [];
-    const lexicalQuery=Lexical.prepareQuery(q);
+    const lexicalQuery=Lexical?.prepareQuery(q);
     const qTokens = q.split(' ').filter(Boolean);
     const codeQuery = clean(query).toUpperCase().replace(/\s+/g, '');
     const ranked = [];
@@ -1105,7 +1095,7 @@
       else {
         const phrase = phraseHotScore(q, item._aliases);
         if (phrase) score = 5000 + Math.round(phrase * 500);
-        else score=Lexical.scoreNode(lexicalQuery,node,item._aliases);
+        else if (lexicalQuery) score=Lexical.scoreNode(lexicalQuery,node,item._aliases);
       }
       if (!score) continue;
       ranked.push({
@@ -1171,7 +1161,7 @@
       best = value.rows;
       break;
     }
-    const source = best || state.suggestions;
+    const source = best;
     if (!Array.isArray(source) || !source.length) return { rows:[], meta:null };
     const tokens = normalized.split(' ').filter(Boolean);
     return {
@@ -1341,6 +1331,10 @@
       : '';
 
     if (!state.suggestions.length) {
+      if (state.suggestionError) {
+        el.icdSuggestions.innerHTML = `<div class="icd-suggestion-empty"><strong>${escapeHtml(state.suggestionError)}</strong><button type="button" class="button button-secondary icd-retry" data-search-retry>Provo përsëri</button></div>`;
+        return;
+      }
       el.icdSuggestions.innerHTML = head + symptomBanner + `<div class="icd-suggestion-empty"><strong>${state.suggestionLoading ? 'Po kërkoj…' : analysis ? 'Shto një sqarim' : 'Nuk gjeta përputhje të sigurt'}</strong><span>${analysis?'Plotëso përshkrimin në kërkim dhe provo përsëri.':'Provo kod, Shqip, English ose Latin — edhe me një typo tjetër.'}</span></div>`;
       return;
     }
@@ -1430,15 +1424,19 @@
 
   async function loadNav() {
     setStatus('Duke ngarkuar hierarkinë ICD-10…', 'busy');
+    const requestId = state.requestId;
     const { payload, response } = await fetchJson(endpoint('nav'));
-    const data = payload.data || {};
+    const data = payload.data;
+    if (!Array.isArray(data?.chapters) || !Array.isArray(data?.blocks)) throw new Error('Hierarkia nuk u ngarkua plotësisht.');
     state.chapters = Array.isArray(data.chapters) ? data.chapters : [];
     state.blocks = Array.isArray(data.blocks) ? data.blocks : [];
     state.meta = data.meta || null;
-    const source = response.headers.get('X-MedIndex-Data-Source') || 'Supabase';
+    const local = response.headers.get('X-MedIndex-Cache')?.includes('hit');
+    const savedAt = Number(response.headers.get('X-DRx-Saved-At') || 0);
+    const source = local ? `Kopje lokale${savedAt ? ' · ' + new Date(savedAt).toLocaleDateString('sq-AL') : ''}` : response.headers.get('X-MedIndex-Data-Source') || 'Supabase';
     el.sourceStatus.textContent = `${source} · aktiv`;
     el.syncText.textContent = source;
-    setStatus(`${formatNumber(state.chapters.length)} kapituj të ngarkuar`);
+    if (requestId === state.requestId) setStatus(`${formatNumber(state.chapters.length)} kapituj të ngarkuar`);
   }
 
   const childrenCache = new Map();
@@ -1461,7 +1459,7 @@
     if (cached) return cached;
     if (childrenPending.has(key)) return childrenPending.get(key);
 
-    const pending = fetchJson(endpoint('children', { parent:key }), 6000, null, 'default')
+    const pending = fetchJson(endpoint('children', { parent:key }), 13000, null, 'default')
       .then(({ payload }) => {
         const rows = Array.isArray(payload?.data?.rows) ? payload.data.rows : [];
         childrenCache.set(key, { rows, at:Date.now() });
@@ -1473,6 +1471,9 @@
   }
 
   function prefetchChildren(node) {
+    const connection = navigator.connection;
+    if (!navigator.onLine || window.DRxDeviceReachable === false || connection?.saveData
+      || /2g/.test(connection?.effectiveType || '') || Number(connection?.rtt || 0) > 700) return;
     const code = clean(node?.code);
     if (!code || Number(node?.childCount || 0) <= 0 || cachedChildren(code) || childrenPending.has(code)) return;
     void fetchChildrenRows(code).catch(() => {});
@@ -1614,7 +1615,7 @@
       try {
         const payload=await postTerminology({action:action==='resolve'?'interpret':'remember',expression,code:clean(target.value).toUpperCase(),termOnly:true,groqFallback:action==='resolve',globalProposal:action==='propose',...(turns.length?{clarifications:turns}:{})},request?.controller.signal);
         if(request&&activeAi!==request)return;
-        if(expression!==clean(el.icdSearch.value)||requestId!==state.requestId)return;
+        if(expression!==clean(el.icdSearch.value)||(request&&requestId!==state.requestId))return;
         if(action==='resolve'){
           // A degraded follow-up can show grounded catalog matches while keeping
           // the unanswered draft available for retry, without duplicating a turn.
@@ -1622,7 +1623,7 @@
           descriptionConversation=keepDraft?previous:{query:expression,turns,question:clean(payload.descriptionAnalysis?.clarification)||'Shto shenjat, vendndodhjen ose kohëzgjatjen.',draft:''};
           const analysis=keepDraft?{clarification:previous.question}:payload.descriptionAnalysis||null;
           const data={rows:payload.rows||[],descriptionAnalysis:analysis,ambiguity:payload.ambiguous};
-          applySuggestionData(expression,data);state.suggestionLoading=false;
+          state.suggestionOpen=true;state.suggestionLoading=false;applySuggestionData(expression,data);
           if(payload.ambiguous||data.rows.some(node=>node.memoryVerification==='pending'))state.activeSuggestion=-1;
           renderSuggestions();
           const elapsed=((performance.now()-startedAt)/1000).toLocaleString('sq-AL',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1631,11 +1632,11 @@
           const detail=payload.degraded?payload.clarification:data.rows.length?(payload.clarification||'Kontrollo përputhjen përpara përdorimit.'):(payload.descriptionAnalysis?.clarification||'Shkruaj më qartë simptomën ose diagnozën që kërkon.');
           status.textContent=`${source} · ${elapsed} s · ${detail}`;
         } else {
-          suggestionCache.clear();await warmTerminologyMemory(true);
+          suggestionCache.clear();void warmTerminologyMemory(true);
           status.textContent=action==='propose'?'Propozimi pret verifikim nga administratori.':'Shprehja u ruajt vetëm në fjalorin tënd.';
         }
       }catch(error){
-        if((!request||activeAi===request)&&expression===clean(el.icdSearch.value)&&requestId===state.requestId){
+        if((!request||(activeAi===request&&requestId===state.requestId))&&expression===clean(el.icdSearch.value)){
           const message=request?.timedOut?'AI po vonon. Kërkimi ICD mbetet në dispozicion.':error.name==='AbortError'?'Lidhja nuk u përgjigj. Provo përsëri.':error.message;
           if(action==='resolve'&&!followUp&&(request?.timedOut||!error.status||error.status===429||error.status>=500)){
             await runSearch(expression);
@@ -1703,7 +1704,6 @@
     state.query = query;
     state.suggestions = Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.suggestions) ? data.suggestions : []);
     state.suggestionMeta = data || null;
-    state.suggestionOpen = true;
     state.activeSuggestion = state.suggestions.length ? 0 : -1;
     renderSuggestions();
 
@@ -1714,9 +1714,12 @@
     setStatus(`${formatNumber(state.suggestions.length)} sugjerime për «${query}»${suffix}`);
   }
 
-  async function runSearch(query) {
+  async function runSearch(query, localPreview) {
     const value = clean(query);
-    if (value.length < 2) return;
+    if (!workspaceReady || value.length < 2 || (localPreview && !state.suggestionOpen)) return;
+    clearTimeout(searchTimer);
+    state.suggestionError = '';
+    state.suggestionOpen = true;
 
     searchAbortController?.abort();
     searchAbortController = null;
@@ -1735,36 +1738,40 @@
     state.query = value;
     state.suggestionOpen = true;
     state.suggestionLoading = true;
-    state.suggestionMeta = null;
 
-    const preview = immediatePreview(value);
+    const preview = localPreview || immediatePreview(value);
     // A failed request for a new expression must not retain a different query's
     // diagnoses while the network or AI is unavailable.
-    state.suggestions = preview.rows;
-    state.activeSuggestion = preview.rows.length ? 0 : -1;
-    if (preview.rows.length) {
+    if (!localPreview) {
       state.suggestions = preview.rows;
       state.suggestionMeta = preview.meta;
-      state.activeSuggestion = 0;
+      state.activeSuggestion = preview.rows.length ? 0 : -1;
+      renderSuggestions();
+    }
+    if (preview.rows.length) {
       setStatus(`${formatNumber(preview.rows.length)} rezultate instant · duke rafinuar…`, 'busy');
     } else {
       setStatus(`Duke kërkuar «${value}»…`, 'busy');
     }
-    renderSuggestions();
-
     try {
-      const { payload } = await fetchJson(endpoint('suggest', { q:value }), 6000, controller.signal, 'default');
+      const { payload } = await fetchJson(endpoint('suggest', { q:value }), 13000, controller.signal, 'default');
       if (requestId !== state.requestId) return;
-      const data = payload.data || {};
+      const data = payload.data;
+      if (!Array.isArray(data?.rows) && !Array.isArray(data?.suggestions)) throw new Error('Kërkimi nuk u ngarkua plotësisht.');
       cacheSuggestions(value, data);
+      state.suggestionLoading = false;
       applySuggestionData(value, data);
     } catch (error) {
-      if (error?.name === 'AbortError') return;
-      if (requestId !== state.requestId) return;
-      if (!state.suggestions.length) setStatus(error?.message || 'Kërkimi dështoi.', 'error');
+      if (controller.signal.aborted || requestId !== state.requestId) return;
+      if (state.suggestions.length) {
+        setStatus(`${formatNumber(state.suggestions.length)} rezultate nga kopja në pajisje`);
+      } else {
+        state.suggestionError = error?.message || 'Kërkimi dështoi.';
+        setStatus(state.suggestionError, 'error');
+      }
     } finally {
       if (searchAbortController === controller) searchAbortController = null;
-      if (requestId === state.requestId) {
+      if (requestId === state.requestId && state.suggestionLoading) {
         state.suggestionLoading = false;
         renderSuggestions();
       }
@@ -1804,6 +1811,7 @@
     state.suggestions = [];
     state.suggestionMeta = null;
     state.suggestionLoading = false;
+    state.suggestionError = '';
     state.suggestionOpen = false;
     state.activeSuggestion = -1;
     if (!preserveInput && el.icdSearch?.value) el.icdSearch.value = '';
@@ -1884,7 +1892,10 @@
       return true;
     }
 
-    await runSearch(value);
+    const request = runSearch(value);
+    const requestId = state.requestId;
+    await request;
+    if (requestId !== state.requestId) return false;
     const exact = state.suggestions.find(row => clean(row.code).toUpperCase() === value)
       || state.rows.find(row => clean(row.code).toUpperCase() === value);
     if (exact) return openNode(clean(exact.code));
@@ -1911,7 +1922,8 @@
   }
 
   function readHash() {
-    return clean(decodeURIComponent(location.hash.slice(1) || '')).toUpperCase();
+    try { return clean(decodeURIComponent(location.hash.slice(1))).toUpperCase(); }
+    catch { return ''; }
   }
 
   let toastTimer = 0;
@@ -2006,7 +2018,7 @@
     el.icdSearch.addEventListener('input', () => {
       clearTimeout(searchTimer);
       searchAbortController?.abort();searchAbortController=null;
-      ++state.requestId;state.suggestionLoading=false;
+      ++state.requestId;state.suggestionLoading=false;state.suggestionError='';
       const value = clean(el.icdSearch.value);
       if (value.length < 2) {
         clearSearch({ preserveInput:true });
@@ -2017,21 +2029,17 @@
       state.searching = true;
       state.query = value;
       state.suggestionOpen = true;
+      state.suggestionLoading = true;
       const preview = immediatePreview(value);
       state.suggestionMeta = preview.meta;
       state.suggestions = preview.rows;
       state.activeSuggestion = preview.rows.length ? 0 : -1;
-      if (preview.rows.length) {
-        prefetchChildren(preview.rows[0]);
-      }
       renderSuggestions();
       updateSearchClear();
-      searchTimer = setTimeout(() => void runSearch(value), SEARCH_NETWORK_DELAY_MS);
+      searchTimer = setTimeout(() => void runSearch(value, preview), SEARCH_NETWORK_DELAY_MS);
     });
 
     el.icdSearch.addEventListener('focus', () => {
-      if (!state.hotSearchReady) void warmHotSearch();
-      if (!state.searchSeedReady) void warmSearchSeed();
       if (clean(el.icdSearch.value).length >= 2) {
         state.suggestionOpen = true;
         renderSuggestions();
@@ -2078,13 +2086,21 @@
       setStatus(`${formatNumber(state.chapters.length)} kapituj të ngarkuar`);
     });
 
-    el.icdSuggestions?.addEventListener('mousedown', event => event.preventDefault());
+    el.icdSuggestions?.addEventListener('mousedown', event => {
+      if (event.target.closest('[data-suggestion-index]')) event.preventDefault();
+    });
     el.icdSuggestions?.addEventListener('pointerover', event => {
+      if (event.pointerType !== 'mouse') return;
       const button = event.target.closest('[data-suggestion-index]');
       if (!button) return;
       prefetchChildren(state.suggestions[Number(button.dataset.suggestionIndex)]);
     });
     el.icdSuggestions?.addEventListener('click', event => {
+      if (event.target.closest('[data-search-retry]')) {
+        el.icdSearch.focus({preventScroll:true});
+        void runSearch(el.icdSearch.value);
+        return;
+      }
       const button = event.target.closest('[data-suggestion-index]');
       if (!button) return;
       const node = state.suggestions[Number(button.dataset.suggestionIndex)];
@@ -2177,33 +2193,55 @@
     });
   }
 
-  async function boot() {
-    loadSharedSidebarTaxonomy();
-    bindElements();
+  async function loadWorkspace() {
+    el.icdRetryButton.hidden = true;
+    const requestId = state.requestId;
+    const hash = readHash();
     try {
-      await ensureLexical();
-      bindEvents();
-      bootstrapDomHotQuick();
-      loadStoredHotSearch();
+      if (!workspaceReady) {
+        const authPayload = await ensureAuth();
+        workspaceReady = true;
+        el.icdSearch.disabled = false;
+        loadStoredSearchSeed();
+        loadStoredHotSearch();
+        installTerminologyTools();
+        void syncProfileChrome(authPayload).catch(() => {});
+      }
+
+      await loadNav();
       render();
-      const authPayload = await ensureAuth();
-      installTerminologyTools();
+      if (state.requestId === requestId) {
+        if (hash) await openHashCode(hash);
+        else if (state.chapters.length) selectChapter(clean(state.chapters[0].code));
+      }
+      void loadClinicalIndex();
       void warmTerminologyMemory();
       void warmHotSearch();
-      await syncProfileChrome(authPayload);
-      await loadNav();
-      void loadClinicalIndex();
       scheduleSearchSeedWarmup();
-      render();
-      const hash = readHash();
-      const opened = hash ? await openHashCode(hash) : false;
-      if (!opened && state.chapters.length) selectChapter(clean(state.chapters[0].code));
     } catch (error) {
       setStatus(error?.message || 'ICD-10 nuk u ngarkua.', 'error');
       el.sourceStatus.textContent = 'I palidhur';
+      el.icdRetryButton.hidden = false;
     } finally {
       el.appShell.setAttribute('aria-busy', 'false');
     }
+  }
+
+  function boot() {
+    loadSharedSidebarTaxonomy();
+    bindElements();
+    bindEvents();
+    bootstrapDomHotQuick();
+    render();
+    el.icdRetryButton.addEventListener('click', () => void loadWorkspace());
+    navigator.serviceWorker?.addEventListener('message', event => {
+      if (event.data?.type === 'MEDINDEX_WORKSPACE_SESSION_ENDED') redirectToLogin();
+      if (event.data?.type !== 'MEDINDEX_AUTH_RESTORED') return;
+      window.DRxDeviceReachable = true;
+      window.dispatchEvent(new CustomEvent('drx:device-network', {detail:{online:true}}));
+    });
+    void ensureLexical().catch(() => {});
+    void loadWorkspace();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once:true });

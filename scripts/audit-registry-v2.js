@@ -66,7 +66,7 @@ assert(scriptSources.length === registryScripts.length, `Registry v2 script inve
 registryStyles.forEach((asset,index) => assert(stylesheetLinks[index].split('?')[0] === asset, `Registry stylesheet order differs at ${asset}.`));
 registryScripts.forEach((asset,index) => assert(scriptSources[index].split('?')[0] === asset, `Registry script order differs at ${asset}.`));
 assert(stylesheetLinks.at(-1) === '/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-section-search-20261203', 'Shared Stripe shell v8 must load last.');
-assert(scriptSources[4] === '/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-section-search-20261203', 'Shared sidebar taxonomy must load before registry filters.');
+assert(scriptSources[4].startsWith('/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-'), 'Shared sidebar taxonomy must load before registry filters.');
 assert(/<script type="module" src="\/drx-runtime-telemetry\.js\?v=20261009-rum-v1"><\/script>/.test(html), 'The bounded telemetry observer must use its own module entry.');
 
 for (const asset of legacyAssets) {
@@ -101,7 +101,7 @@ assert(js.includes("response.status === 401 || response.status === 403"), 'Regis
 assert(js.includes('escapeHtml'), 'Registry v2 must escape rendered text.');
 assert(js.includes('AbortController'), 'Registry v2 requests must have bounded timeouts.');
 assert(js.includes('requestId'), 'Registry v2 must discard stale concurrent responses.');
-assert(js.includes('const SEARCH_DEBOUNCE_MS = 120'), 'Registry v2 search must use the audited 120 ms mobile debounce.');
+assert(js.includes('const SEARCH_DEBOUNCE_MS = 220'), 'Registry v2 search must use a short debounce before network dispatch.');
 assert(js.includes('SEARCH_CACHE_TTL_MS = 30 * 1000'), 'Registry v2 repeated searches must keep a short client cache.');
 assert(js.includes("DEFAULT_PAGE_SIZE = window.matchMedia?.('(max-width:760px)').matches ? 25 : 50"), 'Phone registry pages must remain bounded at 25 rows.');
 
@@ -130,7 +130,7 @@ assert(js.includes("const LEGACY_DOSAGE_CACHE = 'medindex-private-resilient-v2'"
 assert(js.includes('async function clearLegacySharedDosageCache()'), 'Registry must evict the old bare dosage cache entry before hydration.');
 assert(js.includes('navigator.serviceWorker.getRegistration()'), 'Registry must request a service-worker update after the cache fix deploys.');
 assert(js.includes('const maxAttempts = 3;'), 'Visible dosage hydration must retry automatically after a transient failure.');
-assert(js.includes('fetchJson(url, {}, 14000)'), 'Visible dosage hydration needs a bounded but generous clinical deadline.');
+assert(js.includes('fetchJson(url, {signal:state.pageController?.signal}, 14000)'), 'Visible dosage hydration needs a bounded but generous clinical deadline.');
 assert(js.includes('Stale dosage cache returned cards from another registry page'), 'Registry must reject dosage cards that belong to another page.');
 assert(js.includes("setDoseLoadMessage('Duke ringarkuar dozën…')"), 'Transient dosage failures must stay in an automatic retry state.');
 assert(js.includes("setDoseLoadMessage('Doza s’u ngarkua', 'error')"), 'Transport/cache failure must not be mislabeled as an unpublished dose.');

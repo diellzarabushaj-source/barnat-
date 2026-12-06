@@ -8,12 +8,12 @@
   <title>DRx | ICD-10</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/icd-v2.css?v=20261128-sticky-topbar">
+  <link rel="stylesheet" href="/icd-v2.css?v=20261206-mobile-recovery">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-section-search-20261203">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
-  <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-section-search-20261203" data-drx-sidebar-taxonomy="1" defer></script>
+  <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-section-search-20261203&amp;download=20261206" data-drx-sidebar-taxonomy="1" defer></script>
 <script src="/icd-search-lexical.js?v=icd-resilience-20261103" defer></script>
-  <script src="/icd-v2.js?v=icd-resilience-20261103" defer></script>
+  <script src="/icd-v2.js?v=20261206-mobile-recovery-2" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell" aria-busy="true">
@@ -115,7 +115,7 @@
           <div class="icd-search-command">
             <div class="search-box search-box-primary" id="icdSearchBox" role="combobox" aria-haspopup="listbox" aria-owns="icdSuggestions" aria-expanded="false">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-              <input id="icdSearch" type="search" autocomplete="off" autocapitalize="off" spellcheck="false"
+              <input id="icdSearch" type="search" disabled autocomplete="off" autocapitalize="off" spellcheck="false"
                 placeholder="Kërko ICD ose përshkruaj simptomat…" maxlength="600"
                 aria-label="Kërko ICD-10"
                 aria-autocomplete="list"
@@ -308,6 +308,7 @@
             </div>
             </details>
             <p class="icd-status" id="icdStatusText" role="status" aria-live="polite">Duke ngarkuar ICD-10…</p>
+            <button type="button" class="button button-secondary icd-retry" id="icdRetryButton" hidden>Provo përsëri</button>
           </div>
         </section>
 

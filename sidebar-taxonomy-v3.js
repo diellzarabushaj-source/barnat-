@@ -28,6 +28,8 @@
     window.fetch = async function drxFirstDownload(input, options) {
       const target = new URL(typeof input === 'string' ? input : input?.url || input?.href || '', location.href);
       const method = String(options?.method || input?.method || 'GET').toUpperCase();
+      const startedUncontrolled = !navigator.serviceWorker.controller;
+      const owner = firstReadOwner;
       const response = await firstFetch(input, options);
       if (target.origin !== location.origin || method !== 'GET' || !response.ok) return response;
       if (target.pathname === '/api/auth' && !target.searchParams.has('scope')) {
@@ -39,8 +41,7 @@
           firstReadOwner = auth.authenticated ? String(auth.authUser?.id || auth.user?.email || '') : '';
         }
       }
-      if (!navigator.serviceWorker.controller && firstReadOwner && ['/api/drug-search','/api/icd','/api/dosage','/api/medical-hub','/data/protocols.json'].includes(target.pathname)) {
-        const owner = firstReadOwner;
+      if (startedUncontrolled && owner && owner === firstReadOwner && ['/api/drug-search','/api/icd','/api/dosage','/api/medical-hub','/data/protocols.json'].includes(target.pathname)) {
         void response.clone().text().then(body => navigator.serviceWorker.ready.then(registration => {
           if (body.length <= 8 * 1024 * 1024) (navigator.serviceWorker.controller || registration.active)?.postMessage({type:'REMEMBER_FIRST_READ',url:target.href,body,owner});
         })).catch(() => null);

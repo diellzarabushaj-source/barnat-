@@ -57,7 +57,7 @@ assert.match(css, /@media\(max-width:760px\)/);
 
 assert.match(js, /const suggestionCache = new Map\(\)/);
 assert.match(js, /SUGGESTION_CACHE_LIMIT = 120/);
-assert.match(js, /SEARCH_NETWORK_DELAY_MS = 14/);
+assert.match(js, /SEARCH_NETWORK_DELAY_MS = 220/);
 assert.match(js, /aria-activedescendant/);
 assert.match(js, /event\.key === 'ArrowDown'/);
 assert.match(js, /event\.key === 'Enter'/);

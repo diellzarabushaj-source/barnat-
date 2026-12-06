@@ -3,7 +3,7 @@
 'use strict';
 
 const VERSION = 'workspace-coherence-v9-app-cache';
-const CACHE_EPOCH = '20261128-fresh-navigation';
+const CACHE_EPOCH = '20261206-mobile-recovery';
 const CACHE_NAMESPACE = `${VERSION}-${CACHE_EPOCH}`;
 const STATIC_CACHE = 'medindex-static-device-v1';
 const PAGE_CACHE = 'medindex-pages-device-v1';
@@ -27,6 +27,10 @@ const DOCUMENT_CACHE = 'medindex-documents-device-v1';
 const ALL_CACHES = [STATIC_CACHE, PAGE_CACHE, PRIVATE_CACHE, DOCUMENT_CACHE, AUTH_CACHE];
 const NETWORK_TIMEOUT_MS = 4500;
 const STATIC_NETWORK_TIMEOUT_MS = 3200;
+const SAVED_WORKSPACE_WAIT_MS = 1500;
+const WORKSPACE_NETWORK_TIMEOUT_MS = 12000;
+const PRIORITY_WORKSPACES = new Set(['/', '/index.html', '/icd.html']);
+const WORKSPACE_AUTH_HEADER = 'X-DRx-Workspace-Auth';
 const AUTH_ENTRY_PAGES = new Set(['/landing.html', '/login.html', '/admin-login.html', '/session-resume.html']);
 const MAX_DOCUMENTS = 16;
 const MAX_QUERY_RESPONSES = 400;
@@ -83,10 +87,16 @@ function sameOrigin(url) {
   return url.origin === self.location.origin;
 }
 
-function timeoutFetch(request, timeoutMs = NETWORK_TIMEOUT_MS) {
+async function timeoutFetch(request, timeoutMs = NETWORK_TIMEOUT_MS, buffer = false) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  return fetch(request, { signal:controller.signal }).finally(() => clearTimeout(timer));
+  try {
+    const response = await fetch(request, {signal:controller.signal});
+    if (buffer && response.ok && !response.redirected) await response.clone().arrayBuffer();
+    return response;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function requestFor(pathOrUrl, options = {}) {
@@ -117,6 +127,9 @@ function queryKey(url) {
   const normalized = new URL(url.href);
   normalized.hash = '';
   normalized.searchParams.delete('__drx_worker');
+  if (normalized.pathname === '/api/drug-search' && ['registry-page','registry-search'].includes(normalized.searchParams.get('view'))) {
+    normalized.searchParams.delete('refresh');
+  }
   normalized.searchParams.sort();
   return requestFor(normalized.href, { headers:{ Accept:'application/json' } });
 }
@@ -140,6 +153,7 @@ async function putIfCacheable(cacheName, request, response, options = {}) {
   if (!response?.ok || response.status === 206) return response;
   if (!['basic', 'default'].includes(response.type)) return response;
   const cache = await caches.open(cacheName);
+  if (options.generation !== undefined && options.generation !== dataGeneration) return response;
   const headers = new Headers(response.headers);
   headers.set('X-DRx-Saved-At', String(Date.now()));
   try {
@@ -194,11 +208,11 @@ async function authResponse(request) {
   }
   const generation = dataGeneration;
   const localSession = await authSnapshot();
-  if (localSession && !deviceOnline) return offlineAuthResponse(localSession);
+  if (localSession && !deviceOnline && !request.headers.has(WORKSPACE_AUTH_HEADER)) return offlineAuthResponse(localSession);
   try {
     // Refreshing a remembered device also verifies its live profile. Cancelling
     // that request after 1.2s can discard the rotated refresh cookie on a phone.
-    const response = await timeoutFetch(request, 45000);
+    const response = await timeoutFetch(request, 45000, true);
     if (generation !== dataGeneration) return response;
     if ([401,403].includes(response.status)) await clearPrivateData();
     if (response.ok) {
@@ -233,12 +247,49 @@ async function authResponse(request) {
   }
 }
 
-async function privateCacheStatus() {
+function workspaceAuthResponse(event) {
+  const generation = dataGeneration;
+  const savedSession = authSnapshot().catch(() => null);
+  const verification = queuedAuthResponse(event.request);
+  let usedSavedSession = false;
+  event.waitUntil(verification.then(async response => {
+    if (!usedSavedSession) return;
+    const prior = await savedSession;
+    const client = event.clientId ? await self.clients.get(event.clientId) : null;
+    if ([401,403].includes(response.status)) {
+      client?.postMessage({type:'MEDINDEX_WORKSPACE_SESSION_ENDED'});
+      return;
+    }
+    if (!response.ok || response.headers.get('X-MedIndex-Cache') === 'auth-offline') return;
+    const current = await authSnapshot();
+    if (!current || current.owner !== prior.owner) {
+      client?.postMessage({type:'MEDINDEX_WORKSPACE_SESSION_ENDED'});
+      return;
+    }
+    deviceOnline = true;
+    client?.postMessage({type:'MEDINDEX_AUTH_RESTORED'});
+  }).catch(() => null));
+
+  return savedSession.then(saved => {
+    if (!saved) return verification;
+    let timer;
+    const deadline = new Promise(resolve => {
+      timer = setTimeout(() => {
+        if (generation !== dataGeneration || saved.expiresAt <= Date.now()) return resolve(verification);
+        usedSavedSession = true;
+        resolve(offlineAuthResponse(saved));
+      }, SAVED_WORKSPACE_WAIT_MS);
+    });
+    return Promise.race([verification, deadline]).finally(() => clearTimeout(timer));
+  });
+}
+
+async function privateCacheStatus(recentSave = 0) {
   const cache = await caches.open(PRIVATE_CACHE);
   const keys = await cache.keys();
   const pages = await (await caches.open(PAGE_CACHE)).keys();
-  const responses = await Promise.all(keys.map(key => cache.match(key)));
-  const savedAt = Math.max(0, ...responses.map(response => Number(response?.headers.get('X-DRx-Saved-At') || 0)));
+  const responses = recentSave ? [] : await Promise.all(keys.map(key => cache.match(key)));
+  const savedAt = keys.length ? Math.max(recentSave, ...responses.map(response => Number(response?.headers.get('X-DRx-Saved-At') || 0))) : 0;
   return {state:keys.length ? 'ready' : 'limited', cached:keys.length, pages:pages.length, savedAt, preparing:WORKSPACE_INFLIGHT.size > 0, required:0};
 }
 
@@ -250,6 +301,7 @@ async function warmPrivateData() {
 
 async function clearPrivateData() {
   dataGeneration += 1;
+  QUERY_INFLIGHT.clear();
   await Promise.all([caches.delete(PRIVATE_CACHE), caches.delete(DOCUMENT_CACHE), caches.delete(AUTH_CACHE), caches.delete(PAGE_CACHE)]);
   await broadcast({ type:'MEDINDEX_CACHE_STATUS', state:'cleared' });
 }
@@ -272,10 +324,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names.filter(name => name.startsWith('medindex-') && !ALL_CACHES.includes(name)).map(name => caches.delete(name)));
-    try { await authResponse(requestFor('/api/auth')); } catch {}
     await self.clients.claim();
-    const windows = await self.clients.matchAll({type:'window'});
-    await Promise.allSettled(windows.map(client => cacheWorkspace(new URL(client.url))));
     await broadcast({ type:'MEDINDEX_SHELL_UPDATED', cacheEpoch:CACHE_EPOCH });
     // Keep active workspaces and scroll position intact during an update.
   })());
@@ -294,11 +343,16 @@ async function cacheWorkspace(url, observed = []) {
 async function cacheWorkspaceFiles(url, observed = []) {
   if (!sameOrigin(url) || !/\.html$/.test(url.pathname) && url.pathname !== '/') return;
   const generation = dataGeneration;
-  const response = await timeoutFetch(new Request(requestFor(url.href), {cache:'no-cache'}));
+  const key = navigationKey(url);
+  const saved = await (await caches.open(PAGE_CACHE)).match(key);
+  const response = saved || await timeoutFetch(new Request(requestFor(url.href), {cache:'no-cache'}), WORKSPACE_NETWORK_TIMEOUT_MS, true);
   if (!response.ok || response.redirected) return;
-  const html = await response.clone().text();
+  if (!await authSnapshot()) {
+    try { await queuedAuthResponse(requestFor('/api/auth')); } catch {}
+  }
   if (!await authSnapshot() || generation !== dataGeneration) return;
-  await putIfCacheable(PAGE_CACHE, navigationKey(url), response);
+  const html = await response.clone().text();
+  if (!saved) await putIfCacheable(PAGE_CACHE, key, response, {generation});
   const assets = [...html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)]
     .map(match => new URL(match[1].replace(/&amp;/g,'&'), url))
     .concat(observed.slice(0,80).map(value => new URL(value, url)))
@@ -309,7 +363,7 @@ async function cacheWorkspaceFiles(url, observed = []) {
     const request = requestFor(asset.href);
     const cache = await caches.open(STATIC_CACHE);
     if (await cache.match(request)) return;
-    const result = await fetch(new Request(request,{cache:'force-cache'}));
+    const result = await timeoutFetch(new Request(request,{cache:'force-cache'}), WORKSPACE_NETWORK_TIMEOUT_MS);
     if (result.ok && !result.redirected) {
       await putIfCacheable(STATIC_CACHE, request, result);
       // Include explicit dynamic script dependencies (the shared core, profile
@@ -333,14 +387,15 @@ async function cacheWorkspaceFiles(url, observed = []) {
 async function rememberFirstRead(message) {
   const url = new URL(message.url);
   if (!sameOrigin(url)) return;
+  const generation = dataGeneration;
   let snapshot = await authSnapshot();
-  if (!snapshot) { try { await authResponse(requestFor('/api/auth')); snapshot = await authSnapshot(); } catch {} }
-  if (!snapshot || snapshot.owner !== message.owner) return;
+  if (!snapshot) { try { await queuedAuthResponse(requestFor('/api/auth')); snapshot = await authSnapshot(); } catch {} }
+  if (!snapshot || snapshot.owner !== message.owner || generation !== dataGeneration) return;
   if (!QUERY_DATA_PATHS.has(url.pathname) && !PRIVATE_DATA_PATHS.has(url.pathname) && url.pathname !== '/data/protocols.json') return;
   if (typeof message.body !== 'string' || message.body.length > 8 * 1024 * 1024) return;
   const key = url.pathname === '/data/protocols.json' ? manifestKey() : PRIVATE_DATA_PATHS.has(url.pathname) ? normalizedPrivateKey(url) : queryKey(url);
-  await putIfCacheable(PRIVATE_CACHE, key, new Response(message.body, {headers:{'Content-Type':'application/json'}}), {key,limit:MAX_QUERY_RESPONSES});
-  await broadcast({type:'MEDINDEX_CACHE_STATUS', ...await privateCacheStatus()});
+  await putIfCacheable(PRIVATE_CACHE, key, new Response(message.body, {headers:{'Content-Type':'application/json'}}), {key,limit:MAX_QUERY_RESPONSES,generation});
+  await broadcast({type:'MEDINDEX_CACHE_STATUS', ...await privateCacheStatus(Date.now())});
 }
 
 self.addEventListener('message', event => {
@@ -363,20 +418,24 @@ async function navigationResponse({ request }) {
   const key = navigationKey(url);
   const generation = dataGeneration;
   const cacheMode = AUTH_ENTRY_PAGES.has(url.pathname) ? 'no-store' : 'no-cache';
-  const response = await timeoutFetch(new Request(request, {cache:cacheMode})).catch(() => null);
-  if (response) {
+  const priority = PRIORITY_WORKSPACES.has(url.pathname);
+  const cache = await caches.open(PAGE_CACHE);
+  const saved = priority && await authSnapshot() ? await cache.match(key) : null;
+  const timeout = priority ? (saved ? SAVED_WORKSPACE_WAIT_MS : WORKSPACE_NETWORK_TIMEOUT_MS) : NETWORK_TIMEOUT_MS;
+  const response = await timeoutFetch(new Request(request, {cache:cacheMode}), timeout, priority).catch(() => null);
+  if (response && (response.status < 500 || !saved)) {
     const finalPath = new URL(response.url || request.url).pathname;
     if (response.ok && !response.redirected && finalPath === url.pathname) {
       try {
-        if (await authSnapshot() && generation === dataGeneration) await putIfCacheable(PAGE_CACHE, key, response, {key});
+        if (await authSnapshot()) await putIfCacheable(PAGE_CACHE, key, response, {key,generation});
       } catch { /* Storage failure must not hide the live page. */ }
     }
     return response;
   }
 
-  const cache = await caches.open(PAGE_CACHE);
-  const cached = await cache.match(key);
-  if (cached) return cloneWithHeader(cached, 'page-hit');
+  const cached = await authSnapshot() && generation === dataGeneration ? saved || await cache.match(key) : null;
+  if (cached) return cloneWithHeader(cached, 'X-MedIndex-Cache', 'page-hit');
+  if (response) return response;
   return new Response('<!doctype html><html lang="sq"><meta name="viewport" content="width=device-width"><title>DRx · Pa lidhje</title><body style="font:16px system-ui;padding:24px;color:#1c1e54"><h1>Kjo faqe ende nuk është ruajtur</h1><p>Hape një herë me internet për ta përdorur më vonë pa lidhje.</p><a href="/index.html">Kthehu te Barnat</a></body></html>', {status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});
 }
 
@@ -384,7 +443,10 @@ async function staticResponse(event) {
   const request = event.request;
   const cache = await caches.open(STATIC_CACHE);
   const cached = await cache.match(request);
-  if (deviceOnline && ['/remembered-accounts.js', '/entry-resume.js', '/session-resume.js', '/login.js', '/auth-client.js', '/sidebar-taxonomy-v3.js', '/sidebar-taxonomy-core-v3.js'].includes(new URL(request.url).pathname)) {
+  const url = new URL(request.url);
+  const sessionAsset = ['/remembered-accounts.js', '/entry-resume.js', '/session-resume.js', '/login.js', '/auth-client.js'].includes(url.pathname);
+  const unversionedSidebar = !url.search && ['/sidebar-taxonomy-v3.js', '/sidebar-taxonomy-core-v3.js'].includes(url.pathname);
+  if (deviceOnline && (sessionAsset || unversionedSidebar)) {
     try {
       const response = await timeoutFetch(new Request(request, { cache:'no-store' }), STATIC_NETWORK_TIMEOUT_MS);
       if (response.ok && !response.redirected) {
@@ -395,7 +457,7 @@ async function staticResponse(event) {
   }
   if (cached) return cloneWithHeader(cached, 'X-MedIndex-Cache', 'static-hit');
   try {
-    const response = await timeoutFetch(new Request(request, {cache:'no-cache'}), STATIC_NETWORK_TIMEOUT_MS);
+    const response = await timeoutFetch(new Request(request, {cache:'no-cache'}), WORKSPACE_NETWORK_TIMEOUT_MS);
     if (response.ok && !response.redirected) await putIfCacheable(STATIC_CACHE, request, response);
     return response;
   } catch {
@@ -436,11 +498,12 @@ function privateFallback(url) {
   });
 }
 
-async function queryNetworkOnce(request, key) {
+async function queryNetworkOnce(event, key) {
+  const request = event.request;
   let pending = QUERY_INFLIGHT.get(key.url);
   if (!pending) {
     const generation = dataGeneration;
-    pending = (async () => {
+    const network = (async () => {
       const cache = await caches.open(PRIVATE_CACHE);
       const previous = await cache.match(key);
       const headers = new Headers(request.headers);
@@ -448,23 +511,32 @@ async function queryNetworkOnce(request, key) {
       const modified = previous?.headers.get('Last-Modified');
       if (etag) headers.set('If-None-Match', etag);
       else if (modified) headers.set('If-Modified-Since', modified);
-      let response = await timeoutFetch(new Request(request, {headers}));
+      const priority = ['/api/drug-search','/api/icd'].includes(new URL(request.url).pathname);
+      let response = await timeoutFetch(new Request(request, {headers}), priority ? WORKSPACE_NETWORK_TIMEOUT_MS : NETWORK_TIMEOUT_MS, priority);
       if (response.status === 304 && previous) response = cloneWithHeader(previous, 'X-MedIndex-Cache', 'query-revalidated');
       if ([401,403].includes(response.status)) {
         await clearPrivateData();
         await broadcast({type:'MEDINDEX_AUTH_INVALID'});
-      } else if (response.ok && generation === dataGeneration && await authSnapshot()) {
-        await putIfCacheable(PRIVATE_CACHE, key, response, {key,limit:MAX_QUERY_RESPONSES});
-        await broadcast({type:'MEDINDEX_CACHE_STATUS', ...await privateCacheStatus()});
       }
       return response;
-    })().finally(() => QUERY_INFLIGHT.delete(key.url));
+    })();
+    const stored = network.then(async response => {
+      if (response.ok && generation === dataGeneration && await authSnapshot()) {
+        await putIfCacheable(PRIVATE_CACHE, key, response, {key,limit:MAX_QUERY_RESPONSES,generation});
+        await broadcast({type:'MEDINDEX_CACHE_STATUS', ...await privateCacheStatus(Date.now())});
+      }
+    }).catch(() => null).finally(() => {
+      if (QUERY_INFLIGHT.get(key.url) === pending) QUERY_INFLIGHT.delete(key.url);
+    });
+    pending = {network, stored};
     QUERY_INFLIGHT.set(key.url, pending);
   }
-  return (await pending).clone();
+  event.waitUntil(pending.stored);
+  return (await pending.network).clone();
 }
 
 async function savedDataResponse(event, key) {
+  const generation = dataGeneration;
   const cache = await caches.open(PRIVATE_CACHE);
   const cached = await cache.match(key);
   const snapshot = await authSnapshot();
@@ -472,15 +544,17 @@ async function savedDataResponse(event, key) {
   if (cached && snapshot && !force) {
     const savedAt = Number(cached.headers.get('X-DRx-Saved-At') || 0);
     if (deviceOnline && Date.now() - savedAt >= REVALIDATE_MS)
-      event.waitUntil(queryNetworkOnce(event.request, key).catch(() => null));
+      event.waitUntil(queryNetworkOnce(event, key).catch(() => null));
     return cloneWithHeader(cached, 'X-MedIndex-Cache', 'query-local-hit');
   }
-  try { return await queryNetworkOnce(event.request, key); }
-  catch {
-    if (cached && snapshot) return cloneWithHeader(cached, 'X-MedIndex-Cache', 'query-offline-hit');
-    return new Response(JSON.stringify({error:'Këto të dhëna ende nuk janë ruajtur në këtë pajisje. Hapi një herë me internet.',rows:[],results:[],offline:true}),
-      {status:503,headers:{'Content-Type':'application/json','X-MedIndex-Offline':'1'}});
+  const response = await queryNetworkOnce(event, key).catch(() => null);
+  if (response && (response.status < 500 || !cached)) return response;
+  if (cached && snapshot && generation === dataGeneration && snapshot.expiresAt > Date.now()) {
+    return cloneWithHeader(cached, 'X-MedIndex-Cache', 'query-offline-hit');
   }
+  if (response) return response;
+  return new Response(JSON.stringify({error:'Këto të dhëna ende nuk janë ruajtur në këtë pajisje. Hapi një herë me internet.',rows:[],results:[],offline:true}),
+    {status:503,headers:{'Content-Type':'application/json','X-MedIndex-Offline':'1'}});
 }
 
 async function privateDataResponse(event, url) { return savedDataResponse(event, normalizedPrivateKey(url)); }
@@ -564,7 +638,12 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (!sameOrigin(url)) return;
 
-  if (url.pathname === '/api/auth') return event.respondWith(queuedAuthResponse(request));
+  if (url.pathname === '/api/auth') {
+    if (request.method === 'GET' && !url.search && request.headers.has(WORKSPACE_AUTH_HEADER)) {
+      return event.respondWith(workspaceAuthResponse(event));
+    }
+    return event.respondWith(queuedAuthResponse(request));
+  }
   if (url.pathname === '/api/gemini-prescription') return event.respondWith(geminiResponse(request));
   if (request.method !== 'GET') return;
 
