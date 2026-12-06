@@ -3581,8 +3581,8 @@ html.drx-unified-sidebar .sidebar .nav-stack :is(a,summary):focus-visible {outli
     min-width:44px;
     gap:0;
     padding:0;
-    font-size:0;
   }
+  .drx-device-status:is([data-state="online"],[data-state="saved"]) .drx-device-status-label {display:none}
   html.drx-unified-sidebar[data-drx-app] .topbar .drx-device-status:is([data-state="online"],[data-state="saved"])::before {
     width:9px;
     height:9px;

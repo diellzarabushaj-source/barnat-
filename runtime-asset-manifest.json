@@ -6,81 +6,81 @@
     "registry-column-filter.js": "registry-smooth-20261103",
     "drx-modal-focus.js": "p1-20261008",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "recetat.html": {
     "recetat-v2.css": "42-direct-prescription-20261103",
     "recetat-v2.js": "42-direct-prescription-20261103",
     "drx-modal-focus.js": "p1-20261008",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "klasifikimi.html": {
     "classification-v2.css": "20261128-atc-explorer",
     "atc-drugs.js": "20261128-atc-explorer",
     "classification-v2.js": "20261128-atc-explorer",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "icd.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
     "icd-v2.css": "20261206-mobile-recovery",
     "icd-v2.js": "20261206-mobile-recovery-2",
     "icd-search-lexical.js": "icd-resilience-20261103",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "dozologjia.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
     "phase9-personal-entities-client.js": "drx-phase9-personal-v4",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
     "dozologjia-v2.css": "67-market-dose-clarity-20261017",
     "dozologjia-v2.js": "67-market-dose-clarity-20261017",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "antibiotiket.html": {
     "phase9-personal-entities-client.js": "drx-phase9-personal-v4",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "protokollet.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "urgjencat.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "analizat.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "medical-hub.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "sistemi.html": {
     "drx-runtime-telemetry.js": "20261009-rum-v1",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
     "sistemi-v2.css": "2-admin-20261014",
     "sistemi-v2.js": "2-admin-20261014",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "medlex.html": {
     "medlex.css": "20261128-workspace-polish",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "librat-mjekesore.html": {
     "librat-mjekesore.css": "20261128-library-polish",
-    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-section-search-20261203",
-    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-section-search-20261203"
+    "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
+    "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   }
 }

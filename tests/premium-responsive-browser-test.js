@@ -110,8 +110,14 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
     assert.equal((await status.boundingBox()).height, (await profile.boundingBox()).height, `${name}/${width}: matching header controls`);
     if (width === 320 || width === 1440) {
      const panel = page.locator('#drxDevicePanel');
+     const statusLabel = status.locator('.drx-device-status-label');
+     await expect(status).toHaveAttribute('data-state', 'online');
+     await expect(status).toHaveAccessibleName('Me internet · Hap statusin e ruajtjes');
+     if (width === 320) await expect(statusLabel).toBeHidden();
+     else await expect(statusLabel).toBeVisible();
      await status.click();
      await expect(panel).toBeVisible();
+     await expect(panel.locator('[data-device-count]')).toContainText('Me internet');
      await expect(panel.locator('[data-device-close]')).toBeFocused();
      if (await page.locator('#syncText').count()) await expect(panel.locator('#syncText')).toBeVisible();
      await page.keyboard.press('Escape');
