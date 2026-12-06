@@ -1615,7 +1615,7 @@
       try {
         const payload=await postTerminology({action:action==='resolve'?'interpret':'remember',expression,code:clean(target.value).toUpperCase(),termOnly:true,groqFallback:action==='resolve',globalProposal:action==='propose',...(turns.length?{clarifications:turns}:{})},request?.controller.signal);
         if(request&&activeAi!==request)return;
-        if(expression!==clean(el.icdSearch.value)||requestId!==state.requestId)return;
+        if(expression!==clean(el.icdSearch.value)||(request&&requestId!==state.requestId))return;
         if(action==='resolve'){
           // A degraded follow-up can show grounded catalog matches while keeping
           // the unanswered draft available for retry, without duplicating a turn.
@@ -1623,7 +1623,7 @@
           descriptionConversation=keepDraft?previous:{query:expression,turns,question:clean(payload.descriptionAnalysis?.clarification)||'Shto shenjat, vendndodhjen ose kohëzgjatjen.',draft:''};
           const analysis=keepDraft?{clarification:previous.question}:payload.descriptionAnalysis||null;
           const data={rows:payload.rows||[],descriptionAnalysis:analysis,ambiguity:payload.ambiguous};
-          applySuggestionData(expression,data);state.suggestionLoading=false;
+          state.suggestionOpen=true;state.suggestionLoading=false;applySuggestionData(expression,data);
           if(payload.ambiguous||data.rows.some(node=>node.memoryVerification==='pending'))state.activeSuggestion=-1;
           renderSuggestions();
           const elapsed=((performance.now()-startedAt)/1000).toLocaleString('sq-AL',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -1632,11 +1632,11 @@
           const detail=payload.degraded?payload.clarification:data.rows.length?(payload.clarification||'Kontrollo përputhjen përpara përdorimit.'):(payload.descriptionAnalysis?.clarification||'Shkruaj më qartë simptomën ose diagnozën që kërkon.');
           status.textContent=`${source} · ${elapsed} s · ${detail}`;
         } else {
-          suggestionCache.clear();await warmTerminologyMemory(true);
+          suggestionCache.clear();void warmTerminologyMemory(true);
           status.textContent=action==='propose'?'Propozimi pret verifikim nga administratori.':'Shprehja u ruajt vetëm në fjalorin tënd.';
         }
       }catch(error){
-        if((!request||activeAi===request)&&expression===clean(el.icdSearch.value)&&requestId===state.requestId){
+        if((!request||(activeAi===request&&requestId===state.requestId))&&expression===clean(el.icdSearch.value)){
           const message=request?.timedOut?'AI po vonon. Kërkimi ICD mbetet në dispozicion.':error.name==='AbortError'?'Lidhja nuk u përgjigj. Provo përsëri.':error.message;
           if(action==='resolve'&&!followUp&&(request?.timedOut||!error.status||error.status===429||error.status>=500)){
             await runSearch(expression);
@@ -1716,7 +1716,7 @@
 
   async function runSearch(query, localPreview) {
     const value = clean(query);
-    if (!workspaceReady || value.length < 2) return;
+    if (!workspaceReady || value.length < 2 || (localPreview && !state.suggestionOpen)) return;
     clearTimeout(searchTimer);
     state.suggestionError = '';
     state.suggestionOpen = true;
@@ -1738,28 +1738,28 @@
     state.query = value;
     state.suggestionOpen = true;
     state.suggestionLoading = true;
-    state.suggestionMeta = null;
 
     const preview = localPreview || immediatePreview(value);
     // A failed request for a new expression must not retain a different query's
     // diagnoses while the network or AI is unavailable.
-    state.suggestions = preview.rows;
-    state.activeSuggestion = preview.rows.length ? 0 : -1;
-    if (preview.rows.length) {
+    if (!localPreview) {
+      state.suggestions = preview.rows;
       state.suggestionMeta = preview.meta;
-      state.activeSuggestion = 0;
+      state.activeSuggestion = preview.rows.length ? 0 : -1;
+      renderSuggestions();
+    }
+    if (preview.rows.length) {
       setStatus(`${formatNumber(preview.rows.length)} rezultate instant · duke rafinuar…`, 'busy');
     } else {
       setStatus(`Duke kërkuar «${value}»…`, 'busy');
     }
-    renderSuggestions();
-
     try {
       const { payload } = await fetchJson(endpoint('suggest', { q:value }), 13000, controller.signal, 'default');
       if (requestId !== state.requestId) return;
       const data = payload.data;
       if (!Array.isArray(data?.rows) && !Array.isArray(data?.suggestions)) throw new Error('Kërkimi nuk u ngarkua plotësisht.');
       cacheSuggestions(value, data);
+      state.suggestionLoading = false;
       applySuggestionData(value, data);
     } catch (error) {
       if (controller.signal.aborted || requestId !== state.requestId) return;
@@ -1771,7 +1771,7 @@
       }
     } finally {
       if (searchAbortController === controller) searchAbortController = null;
-      if (requestId === state.requestId) {
+      if (requestId === state.requestId && state.suggestionLoading) {
         state.suggestionLoading = false;
         renderSuggestions();
       }
@@ -2029,6 +2029,7 @@
       state.searching = true;
       state.query = value;
       state.suggestionOpen = true;
+      state.suggestionLoading = true;
       const preview = immediatePreview(value);
       state.suggestionMeta = preview.meta;
       state.suggestions = preview.rows;
