@@ -5,7 +5,9 @@ manifest and install icons. `sw.js` owns caching; no new UI/runtime dependency i
 loaded. Clinical values, warnings and calculations are unchanged.
 The shared top bar shows the current workspace, one storage button and the
 account. Open the storage button for the current page’s source, the saved date
-and any available offline update action.
+and any available offline update action. At 350 px and below, the online and
+saved states use a compact indicator. The button keeps its accessible name and
+the panel spells out the current status. Offline and storage warnings stay visible.
 
 ## What is saved
 

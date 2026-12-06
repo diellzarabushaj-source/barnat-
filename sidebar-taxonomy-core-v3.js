@@ -987,6 +987,9 @@
     if (!host || !main || document.getElementById('drxDeviceStatus')) return;
     const status = document.createElement('button');
     status.id = 'drxDeviceStatus'; status.type = 'button'; status.className = 'drx-device-status';
+    const statusLabel = document.createElement('span');
+    statusLabel.className = 'drx-device-status-label';
+    status.append(statusLabel);
     const panel = document.createElement('section');
     panel.id = 'drxDevicePanel'; panel.className = 'drx-device-panel'; panel.hidden = true;
     panel.setAttribute('aria-labelledby', 'drxDeviceTitle');
@@ -1030,14 +1033,15 @@
       const online = navigator.onLine && reachable;
       navigator.serviceWorker?.controller?.postMessage({type:'SET_DEVICE_ONLINE',online});
       const state = !online ? 'offline' : storageFull ? 'limited' : preparing ? 'saving' : (count || pages) ? 'saved' : 'online';
-      status.textContent = stateLabels[state];
+      const label = stateLabels[state];
+      statusLabel.textContent = label;
       status.dataset.state = state;
       status.dataset.offline = String(!online);
-      status.setAttribute('aria-label', status.textContent + ' · Hap statusin e ruajtjes');
+      status.setAttribute('aria-label', label + ' · Hap statusin e ruajtjes');
       if (count || pages) {
         const total = `${count} përgjigje dhe ${pages} faqe të ruajtura`;
-        countCopy.textContent = savedAt ? `${total} · ${new Date(savedAt).toLocaleString('sq-AL')}` : total;
-      } else countCopy.textContent = 'Faqet dhe rezultatet ruhen pasi i hap me internet.';
+        countCopy.textContent = savedAt ? `${label} · ${total} · ${new Date(savedAt).toLocaleString('sq-AL')}` : `${label} · ${total}`;
+      } else countCopy.textContent = `${label}. Faqet dhe rezultatet ruhen pasi i hap me internet.`;
     }
     function close() { panel.hidden = true; status.setAttribute('aria-expanded','false'); status.focus(); }
     status.addEventListener('click', () => {
