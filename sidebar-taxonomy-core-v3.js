@@ -14,6 +14,8 @@
   const SIDEBAR_COLLAPSE_KEY = 'drx_sidebar_collapsed_v2';
   const SIDEBAR_DESKTOP_QUERY = '(min-width:1024px)';
   const SIDEBAR_MARK_SRC = '/brand/drx-mark-on-dark.svg';
+  // Temporarily hide the medical books section; its page and data stay intact.
+  const MEDICAL_BOOKS_ENABLED = false;
   const desktopSidebarQuery = window.matchMedia(SIDEBAR_DESKTOP_QUERY);
 
   const clean = value => String(value ?? '').trim();
@@ -128,6 +130,10 @@
 
   function ensureMedicalBooksLink(nav) {
     const href = '/librat-mjekesore.html';
+    if (!MEDICAL_BOOKS_ENABLED) {
+      nav.querySelectorAll('a[href="/librat-mjekesore.html"], a[href="librat-mjekesore.html"]').forEach(link => link.remove());
+      return null;
+    }
     let link = nav.querySelector(`a.nav-item[href="${href}"]`);
     if (!link) {
       link = document.createElement('a');
