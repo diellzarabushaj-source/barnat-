@@ -454,9 +454,34 @@ test('review is separate, explicit and escapes proposal text',async({page})=>{
 });
 
 test('keyboard, copying and the existing prescription context stay functional',async({page})=>{
- await setup(page);await page.locator('#icdSearch').fill('I10');await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');await page.locator('#icdSearch').press('ArrowDown');await page.locator('#icdSearch').press('ArrowUp');await page.locator('#icdSearch').press('Enter');
+ await setup(page);await page.locator('#icdSearch').fill('I10');await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');await page.locator('#icdSearch').press('ArrowDown');await page.locator('#icdSearch').press('ArrowUp');await expect(page.locator('.icd-suggestion-row.is-active')).toHaveAttribute('data-code','I10');await page.locator('#icdSearch').press('Enter');
  await expect(page.locator('#icdCopyDiagnosis')).toBeVisible();await page.locator('#icdCopyDiagnosis').click();expect(await page.evaluate(()=>window.__qaCopied)).toContain('I10');
  await expect(page.locator('a[href="/index.html#favorites"]')).toHaveCount(1);
  await page.locator('#icdUseInPrescription').click();await expect(page).toHaveURL(/recetat\.html#ndertimi/);await expect(page.locator('#appShell')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('#rxDiagnosis')).toHaveValue(/I10|Hipertension/);await expect(page.locator('#rxSave')).toBeDisabled();
+});
+
+// Deliberately deliver refinement while keyboard navigation is in progress.
+test('remote ICD refinement preserves the keyboard-selected code and visible order',async({page})=>{
+ await setup(page);
+ await expect.poll(()=>page.evaluate(()=>Boolean(JSON.parse(localStorage.getItem('medindex.icd.category-seed.v1')||'null')?.rows?.some(n=>n.code==='I10')))).toBe(true);
+ let release, pending=false;
+ await page.route('**/api/icd?**',async route=>{
+  const url=new URL(route.request().url());if(url.searchParams.get('view')!=='suggest')return route.fallback();
+  pending=true;await new Promise(resolve=>{release=resolve;});
+  const data=Advanced.suggestionPayload(dataset,Object.fromEntries(url.searchParams),loaded);
+  const exact=Advanced.compactNode(Memory.codeNode(dataset,'I10'),dataset);
+  const other=Advanced.compactNode(Memory.codeNode(dataset,'I11'),dataset);
+  return route.fulfill({json:{ok:true,data:{...data,rows:[other,exact]}}});
+ });
+ const search=page.locator('#icdSearch');await search.fill('I10');
+ await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');
+ await search.press('ArrowDown');await search.press('ArrowUp');
+ await expect(page.locator('.icd-suggestion-row.is-active')).toHaveAttribute('data-code','I10');
+ await expect.poll(()=>pending).toBe(true);release();
+ await expect(page.locator('.icd-suggestion-head')).not.toContainText('Duke rafinuar');
+ await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');
+ await expect(page.locator('.icd-suggestion-row.is-active')).toHaveAttribute('data-code','I10');
+ await search.press('Enter');await expect(page.locator('#nodeHero')).toContainText('I10');
+ await expect(page.locator('#icdCopyDiagnosis')).toBeVisible();
 });
