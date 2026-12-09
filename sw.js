@@ -3,7 +3,7 @@
 'use strict';
 
 const VERSION = 'workspace-coherence-v9-app-cache';
-const CACHE_EPOCH = '20261209-feature-visibility';
+const CACHE_EPOCH = '20261206-mobile-recovery';
 const CACHE_NAMESPACE = `${VERSION}-${CACHE_EPOCH}`;
 const STATIC_CACHE = 'medindex-static-device-v1';
 const PAGE_CACHE = 'medindex-pages-device-v1';
