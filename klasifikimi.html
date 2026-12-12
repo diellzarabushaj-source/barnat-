@@ -8,13 +8,13 @@
   <title>DRx | Klasifikimi ATC</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/classification-v2.css?v=20261128-atc-explorer">
+  <link rel="stylesheet" href="/classification-v2.css?v=20261212-atc-polish">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/classification-data.js?v=atc-catalog-v2" defer></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
-  <script src="/atc-drugs.js?v=20261128-atc-explorer" defer></script>
-  <script src="/classification-v2.js?v=20261128-atc-explorer" defer></script>
+  <script src="/atc-drugs.js?v=20261212-atc-polish" defer></script>
+  <script src="/classification-v2.js?v=20261212-atc-polish" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell" aria-busy="true">
@@ -96,52 +96,55 @@
       </header>
 
       <section class="page-wrap atc-page" aria-labelledby="pageTitle">
-        <header class="atc-intro">
-          <div class="atc-intro-copy">
-            <h1 id="pageTitle">Klasifikimi ATC</h1>
-            <p>Zgjidh një grup ose kërko me kod, emër kategorie apo term klinik.</p>
-          </div>
-          <a class="atc-registry-link" id="atcPathRegistry" href="/index.html">
-            Hap në regjistër
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-          </a>
-        </header>
-
+        <h1 id="pageTitle" class="sr-only">Klasifikimi ATC</h1>
         <section class="atc-card">
           <div class="atc-toolbar">
             <div class="atc-toolbar-field">
               <label for="atcSearch">Kërko në klasifikim</label>
               <div class="search-box">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
-                <input id="atcSearch" type="search" autocomplete="off" spellcheck="false" placeholder="P.sh. N02 ose diabet">
-                <kbd id="searchShortcut">Ctrl K</kbd>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+                <input id="atcSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Kod, kategori ose term klinik…" aria-keyshortcuts="Control+K Meta+K" aria-controls="searchResultsView">
+                <kbd id="searchShortcut" aria-hidden="true">Ctrl K</kbd>
+                <button id="clearSearchButton" type="button" hidden aria-label="Pastro kërkimin">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                </button>
               </div>
             </div>
             <div class="atc-toolbar-field">
               <label for="atcGroupSelect">Grupi anatomik</label>
-              <select id="atcGroupSelect"></select>
+              <div class="atc-select-box">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                <select id="atcGroupSelect"></select>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </div>
             </div>
-            <button class="button button-secondary" id="clearSearchButton" type="button" hidden>Pastro kërkimin</button>
           </div>
 
-          <nav class="atc-path" id="atcPath" aria-label="Rruga aktive e klasifikimit ATC">
-            <span class="atc-path-label">Rruga ATC</span>
-            <div class="atc-path-items" id="atcPathItems"></div>
-          </nav>
           <p class="sr-only" id="atcStatusText" role="status">Duke ngarkuar klasifikimin…</p>
 
           <div class="atc-workspace" id="atcWorkspace">
             <div class="category-panel">
               <div id="categoryView">
-                <div class="category-hero" id="categoryHero"></div>
+                <nav class="atc-path" id="atcPath" aria-label="Rruga aktive e klasifikimit ATC" hidden>
+                  <span class="atc-path-label">Rruga ATC</span>
+                  <div class="atc-path-items" id="atcPathItems"></div>
+                </nav>
+                <header class="category-hero" id="categoryHero">
+                  <div id="atcSelection"></div>
+                  <a class="atc-registry-link" id="atcPathRegistry" href="/index.html" aria-label="Hap në regjistër" title="Hap në regjistër">
+                    <span>Hap në regjistër</span>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>
+                  </a>
+                </header>
                 <div class="atc-browse-grid">
                   <section class="atc-medicines" id="atcMedicines" aria-labelledby="atcMedicinesTitle" data-state="loading">
                     <div class="atc-medicines-head">
+                      <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7M14 7l1-1"/></svg>
                       <div>
                         <h2 id="atcMedicinesTitle" tabindex="-1">Barnat</h2>
                         <p id="atcMedicinesStatus" role="status">Duke ngarkuar barnat…</p>
                       </div>
-                      <button id="atcShowCategories" class="button button-secondary" type="button">Kategoritë</button>
+                      <button aria-controls="categoryList" id="atcShowCategories" class="button button-secondary" type="button">Kategoritë</button>
                     </div>
                     <ul class="atc-medicine-list" id="atcMedicineList" aria-labelledby="atcMedicinesTitle"></ul>
                     <button class="button button-secondary atc-medicine-retry" id="atcMedicineRetry" type="button" hidden>Provo përsëri</button>
@@ -153,11 +156,12 @@
                   </section>
                   <section class="atc-category-browser" aria-labelledby="categoryPanelTitle">
                     <div class="category-section-head">
+                      <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="5" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1.5"/><rect x="16" y="16" width="6" height="5" rx="1.5"/></svg>
                       <div>
                         <h2 id="categoryPanelTitle" tabindex="-1">Kategoritë</h2>
                         <p id="atcCategoryContext"></p>
                       </div>
-                      <button id="atcShowMedicines" class="button button-secondary" type="button">Shiko barnat</button>
+                      <button aria-controls="atcMedicineList" id="atcShowMedicines" class="button button-secondary" type="button">Shiko barnat</button>
                     </div>
                     <div class="category-list" id="categoryList"></div>
                   </section>

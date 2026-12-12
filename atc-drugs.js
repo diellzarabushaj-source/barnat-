@@ -11,6 +11,25 @@
     return element;
   }
 
+  // Decorative form symbols only. Unknown forms use the registry document.
+  const formSymbols = [
+    [/tablet|tableta|tabletë/i, '<circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/>'],
+    [/capsule|kapsul/i, '<rect x="2" y="7" width="20" height="10" rx="5" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7"/>'],
+    [/injection|infusion|ampoul|injeksion|infuzion/i, '<rect x="7" y="2" width="10" height="4" rx="1"/><path d="M9 6v2l-3 3v8q0 3 3 3h6q3 0 3-3v-8l-3-3V6M6 13h12M6 18h12"/>'],
+    [/drops|pika|pikë/i, '<path d="M12 2S5 10 5 14a7 7 0 0 0 14 0C19 10 12 2 12 2Z"/><path d="M9 14q0 3 3 3"/>'],
+    [/syrup|sirup|shurup|oral solution|oral suspension/i, '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 6v2c0 2-4 2-4 5v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7c0-3-4-3-4-5V6M5 13h10v5H5"/>'],
+    [/cream|krem|ointment|pomadë|gel|xhel/i, '<path d="M5 3h14l-3 14H8ZM5.5 6h13M9 17v4h6v-4"/>'],
+  ];
+  const documentSymbol = '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 9h6m-3-3v6m-4 5h8"/>';
+
+  function formSymbol(form) {
+    const symbol = node('span', undefined, 'atc-form-symbol');
+    symbol.setAttribute('aria-hidden', 'true');
+    const path = formSymbols.find(([match]) => match.test(form))?.[1] || documentSymbol;
+    symbol.innerHTML = `<svg viewBox="0 0 24 24">${path}</svg>`;
+    return symbol;
+  }
+
   function definitionList(fields) {
     const list = node('dl', undefined, 'atc-drug-fields');
     for (const [label, value] of fields) {
@@ -143,7 +162,10 @@
 
     function reveal() {
       title.focus({ preventScroll:true });
-      title.scrollIntoView({ block:'start' });
+      // Keep the selected ATC level above the products when changing branches.
+      const header = get('categoryHero');
+      if (header.getBoundingClientRect().top < 58) header.scrollIntoView({ block:'start' });
+      else title.scrollIntoView({ block:'nearest' });
     }
 
     function renderRow(row) {
@@ -152,12 +174,15 @@
       button.type = 'button';
       button.setAttribute('aria-haspopup', 'dialog');
       const copy = node('span', undefined, 'atc-medicine-copy');
-      copy.append(node('strong', row.tradeName));
-      const description = [row.activeSubstance, row.strength, row.form].map(clean).filter(Boolean).join(' · ');
+      const identity = node('span', undefined, 'atc-product-name');
+      identity.append(node('strong', row.tradeName));
+      if (clean(row.strength)) identity.append(node('span', clean(row.strength), 'atc-strength'));
+      copy.append(identity);
+      const description = [row.activeSubstance, row.form].map(clean).filter(Boolean).join(' · ');
       if (description) copy.append(node('small', description));
-      const arrow = node('span', '›', 'atc-medicine-arrow');
+      const arrow = node('span', undefined, 'atc-medicine-arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      button.append(copy, node('span', clean(row.atc), 'atc-medicine-code'), arrow);
+      button.append(formSymbol(clean(row.form)), copy, node('span', clean(row.atc), 'atc-medicine-code'), arrow);
       button.addEventListener('click', () => void openDetail(row, button));
       item.append(button);
       return item;
@@ -169,7 +194,7 @@
       listController = controller;
       const selectedCode = code;
       page = targetPage;
-      title.textContent = `Barnat · ${selectedCode}`;
+      title.replaceChildren('Barnat ', node('span', selectedCode, 'atc-scope-code'));
       list.replaceChildren();
       list.setAttribute('aria-busy', 'true');
       medicines.dataset.state = 'loading';

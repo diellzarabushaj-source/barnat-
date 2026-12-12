@@ -39,3 +39,21 @@ Ta bëjë seksionin e kategorive më të thjeshtë në telefon dhe ta izolojë r
 - Nuk krijohet serverless function i ri.
 - Nuk krijohet faqe ose tabelë tjetër.
 - Nuk ndryshohet struktura e kolonave të Barnave.
+
+## Pamja e klasifikimit ATC · dhjetor 2026
+
+Në `klasifikimi.html`, emri i grupit dhe kodi aktiv shfaqen pranë lidhjes për
+regjistrin. Në nivelin e grupit nuk ka rrugë të përsëritur. Në nivelet e tjera
+butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
+
+- Në ekranet prej 1120 px, barnat dhe kategoritë shfaqen krah për krah. Në
+  ekranet më të ngushta, “Kategoritë” dhe “Shiko barnat” lëvizin fokusin
+  ndërmjet listave.
+- Fortësia që vjen nga regjistri shfaqet pranë emrit. Ikonat e formës janë
+  vetëm për orientim. Teksti i formës mbetet i plotë.
+- Gjatësia e vijës poshtë secilës kategori krahason numrin e barnave me
+  numrin më të madh në atë grup. Kur numri mungon, shfaqen nënndarjet.
+  Përditësimi i numrave ruan fokusin gjatë kërkimit me tastierë.
+- Me serverin lokal të testeve në portën 4173, kontrolli
+  `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js --project=chromium`
+  mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
