@@ -119,7 +119,8 @@
     rowsQueryKey: '',
     rowView: storedRowView(),
     dosageByRegistry: new Map(),
-    dosageIdentityRequired: false,
+    doseFailed: false,
+    revalidateDoses: false,
     selected: new Map(),
     currentDetail: null,
     requestId: 0,
@@ -151,10 +152,10 @@
     logoutButton: $('logoutButton'), sourceStatus: $('sourceStatus'), syncText: $('syncText'), avatarInitials: $('avatarInitials'),
     refreshButton: $('refreshButton'), openPrescriptionButton: $('openPrescriptionButton'), selectedCount: $('selectedCount'),
     metricTotal: $('metricTotal'), metricPage: $('metricPage'), metricPageSize: $('metricPageSize'), metricFilters: $('metricFilters'),
-    searchInput: $('searchInput'), filterToggle: $('filterToggle'), filterPanel: $('filterPanel'), filterCountBadge: $('filterCountBadge'),
+    searchInput: $('searchInput'), clearSearch: $('clearSearch'), retryDosage: $('retryDosage'), filterToggle: $('filterToggle'), filterPanel: $('filterPanel'), filterCountBadge: $('filterCountBadge'),
     columnPicker: $('columnPicker'), columnPickerButton: $('columnPickerButton'), columnPickerPanel: $('columnPickerPanel'), columnPickerList: $('columnPickerList'), columnPickerSummary: $('columnPickerSummary'), columnSaveStatus: $('columnSaveStatus'), resetColumnsButton: $('resetColumnsButton'),
     formPicker: $('formPicker'), formPickerButton: $('formPickerButton'), formPickerPanel: $('formPickerPanel'), formPickerSearch: $('formPickerSearch'), formPickerList: $('formPickerList'), formPickerValue: $('formPickerValue'), formPickerHint: $('formPickerHint'), sortSelect: $('sortSelect'), clearFiltersButton: $('clearFiltersButton'),
-    pageSizeSelect: $('pageSizeSelect'), resultSummary: $('resultSummary'), requestTiming: $('requestTiming'), registryRows: $('registryRows'), registryTable: $('registryTable'), tableScroll: $('tableScroll'),
+    doseJump: $('doseJump'), pageSizeSelect: $('pageSizeSelect'), resultSummary: $('resultSummary'), requestTiming: $('requestTiming'), registryRows: $('registryRows'), registryTable: $('registryTable'), tableScroll: $('tableScroll'),
     registryList: $('registryList'), viewToggle: $('viewToggle'),
     emptyState: $('emptyState'), emptyClearButton: $('emptyClearButton'), emptyRetryButton: $('emptyRetryButton'), selectPageCheckbox: $('selectPageCheckbox'), paginationSummary: $('paginationSummary'), pageIndicator: $('pageIndicator'), prevPageButton: $('prevPageButton'), nextPageButton: $('nextPageButton'),
     drawerBackdrop: $('drawerBackdrop'), detailDrawer: $('detailDrawer'), drawerClose: $('drawerClose'), drawerCloseButton: $('drawerCloseButton'), drawerTitle: $('drawerTitle'), drawerBody: $('drawerBody'), drawerPrescriptionButton: $('drawerPrescriptionButton'),
@@ -284,6 +285,15 @@
       });
     }
 
+    const hasDetails = COLUMN_DEFS.some(item => state.visibleColumns.has(item.id)
+      && !['name','substance','strength','form','population'].includes(item.id));
+    const hasDoseColumns = state.visibleColumns.has('adultDose') || state.visibleColumns.has('pediatricDose');
+    el.registryList.querySelectorAll('.registry-list-details').forEach(details => {
+      details.hidden = !hasDetails;
+      const label = hasDoseColumns ? 'Dozat dhe të dhënat e barit' : 'Të dhënat e barit';
+      if (details.firstElementChild.textContent !== label) details.firstElementChild.textContent = label;
+    });
+
     // The drug name remains the stable clinical anchor. When "Nr. regjistri"
     // is hidden, move that frozen name column next to the selection checkbox
     // instead of leaving a 68px blank gutter.
@@ -311,6 +321,36 @@
     // of focus loss, scroll jumps and checkmarks that appeared to undo themselves.
     if (el.columnPickerPanel && !el.columnPickerPanel.hidden) syncColumnPickerState();
     else updateColumnPickerSummary();
+    if (state.rowView === 'table' && state.rows.length && state.dosageByRegistry.size) requestAnimationFrame(syncDoseToggles);
+    scheduleDoseJump();
+  }
+
+  // Follow the real column edges, including the frozen product name, after
+  // changing preferences, resizing the sidebar or scrolling the table.
+  let jumpFrame = 0;
+  function scheduleDoseJump() {
+    if (jumpFrame) return;
+    jumpFrame = requestAnimationFrame(() => {
+      jumpFrame = 0;
+      const scroller = el.tableScroll;
+      if (scroller.hidden || !state.rows.length || scroller.scrollWidth <= scroller.clientWidth + 1) {
+        el.doseJump.hidden = true;
+        return;
+      }
+      const headers = el.registryTable.tHead;
+      const doses = headers.querySelectorAll('th:is([data-col="adultDose"],[data-col="pediatricDose"]):not([hidden])');
+      if (!doses.length) { el.doseJump.hidden = true; return; }
+      const left = headers.querySelector('[data-col="name"]').getBoundingClientRect().right;
+      const right = headers.querySelector('.actions-col').getBoundingClientRect().left;
+      const start = doses[0].getBoundingClientRect().left;
+      const end = doses[doses.length - 1].getBoundingClientRect().right;
+      el.doseJump.hidden = end + scroller.scrollLeft <= right + 1;
+      const atDoses = start >= left - 1 && (end <= right + 1 || start <= left + 1);
+      const target = atDoses ? 0 : Math.max(0, scroller.scrollLeft + start - left);
+      el.doseJump.dataset.left = String(Math.round(target));
+      const label = atDoses ? '← Në fillim' : 'Te dozat →';
+      if (el.doseJump.textContent !== label) el.doseJump.textContent = label;
+    });
   }
 
   function setColumnSaveStatus(text, tone = '') {
@@ -1034,7 +1074,9 @@
   }
 
   function viewFromLocation() {
-    const hash = clean(decodeURIComponent(location.hash.slice(1))).toLowerCase();
+    let hash;
+    try { hash = clean(decodeURIComponent(location.hash.slice(1))).toLowerCase(); }
+    catch { return 'registry'; }
     return hash === 'favorites' || hash === 'notes' ? hash : 'registry';
   }
 
@@ -1108,37 +1150,57 @@
     setBusy(false);
   }
 
-  function debounceSearch() {
-    clearTimeout(state.searchTimer);
-    const nextQuery = clean(el.searchInput.value);
+  function incompleteQuery() {
+    return state.q.length === 1 && !/^\d$/.test(state.q);
+  }
 
-    // Invalidate work for the previous keystroke immediately. This prevents a
-    // slow mobile response from repainting stale results while the next query
-    // is already visible in the search field.
+  function showSearchHint() {
+    state.rows = [];
+    state.rowsQueryKey = '';
+    state.total = state.totalPages = null;
+    state.hasPrevious = state.hasNext = false;
+    state.dosageByRegistry.clear();
+    el.retryDosage.hidden = true;
+    renderRows();
+    updateSummary(0);
+    el.emptyState.dataset.state = 'hint';
+    el.emptyState.querySelector('h2').textContent = 'Vazhdo kërkimin';
+    el.emptyState.querySelector('p').textContent = 'Shkruaj të paktën 2 shkronja ose numrin e regjistrit.';
+    el.resultSummary.textContent = 'Shkruaj të paktën 2 shkronja për kërkim.';
+    el.paginationSummary.textContent = '';
+  }
+
+  function debounceSearch() {
+    const nextQuery = clean(el.searchInput.value).slice(0, 200);
+    if (nextQuery === state.q) {
+      el.clearSearch.hidden = !el.searchInput.value;
+      return;
+    }
+    clearTimeout(state.searchTimer);
+    state.searchTimer = 0;
     cancelActivePageRequest();
     state.q = nextQuery;
     state.page = 1;
-    updateFilterUi();
-
-    if (nextQuery && nextQuery.length < 2 && !/^\d+$/.test(nextQuery)) {
-      state.rows = []; state.total = null; state.totalPages = null;
-      state.hasPrevious = false; state.hasNext = false;
-      state.dosageByRegistry.clear(); renderRows(); updateSummary(0);
-      el.emptyState.querySelector('h2').textContent = 'Vazhdo kërkimin';
-      el.emptyState.querySelector('p').textContent = 'Shkruaj të paktën 2 shkronja ose numrin e regjistrit.';
-      el.resultSummary.textContent = 'Shkruaj të paktën 2 shkronja për kërkim.';
-      el.requestTiming.textContent = '';
+    if (!nextQuery || incompleteQuery()) {
+      void loadPage();
       return;
     }
 
-    if (state.rowsQueryKey !== queryUrl()) {
+    // Remove selectable old products immediately, but keep the same placeholders
+    // through a burst of input and the ensuing network request.
+    updateFilterUi();
+    if (state.rows.length || !el.emptyState.hidden || (el.registryList.hidden && el.tableScroll.hidden)) {
       state.rows = [];
       renderSkeleton();
-      setBusy(true);
     }
-    state.searchTimer = setTimeout(() => {
-      void loadPage();
-    }, nextQuery ? SEARCH_DEBOUNCE_MS : 0);
+    setBusy(true);
+    state.searchTimer = setTimeout(() => { void loadPage(); }, SEARCH_DEBOUNCE_MS);
+  }
+
+  function clearSearch() {
+    el.searchInput.value = '';
+    el.searchInput.focus({preventScroll:true});
+    debounceSearch();
   }
 
   async function fetchJson(url, options = {}, timeoutMs = 13000) {
@@ -1227,6 +1289,12 @@
 
   function renderSkeleton() {
     el.emptyState.hidden = true;
+    el.retryDosage.hidden = true;
+    el.metricTotal.textContent = '—';
+    el.metricPage.textContent = String(state.page);
+    el.paginationSummary.textContent = '';
+    state.rowsQueryKey = '';
+    syncPageSelection();
     const list = state.rowView === 'list';
     document.documentElement.dataset.registryRowView = state.rowView;
     el.tableScroll.hidden = list;
@@ -1271,7 +1339,8 @@
     el.sourceStatus.textContent = `${source || 'Supabase'} · aktiv`;
     el.syncText.textContent = source || 'Supabase';
     state.dosageByRegistry.clear();
-    state.dosageIdentityRequired = payload.meta?.doseHydrationRequired === true;
+    state.doseFailed = false;
+    el.retryDosage.hidden = true;
     renderRows();
     updateSummary(durationMs);
     updateSortHeaders();
@@ -1282,16 +1351,26 @@
   }
 
   async function loadPage({ preserveScroll = false, preserveRows = false, forceRefresh = false } = {}) {
+    const hasPlaceholders = state.loading && !state.rows.length && el.emptyState.hidden
+      && !(el.registryList.hidden && el.tableScroll.hidden);
     clearTimeout(state.searchTimer); state.searchTimer = 0;
     updateFilterUi();
     syncRegistryUrl();
     const requestId = ++state.requestId;
     state.pageController?.abort();
 
+    // Recheck at every entry point, including refresh, history, sort and filter changes.
+    if (incompleteQuery()) {
+      state.page = 1;
+      showSearchHint();
+      setBusy(false);
+      return;
+    }
     const cacheKey = queryUrl();
     preserveRows = preserveRows && state.rowsQueryKey === cacheKey;
     const url = cacheKey + (forceRefresh ? '&refresh=true' : '');
     const rankedSearch = url.includes('view=registry-search');
+    state.revalidateDoses = forceRefresh;
     if (forceRefresh) state.searchCache.clear();
     const cacheHit = rankedSearch ? state.searchCache.get(cacheKey) : null;
     if (!forceRefresh && cacheHit && Date.now() - cacheHit.savedAt < SEARCH_CACHE_TTL_MS) {
@@ -1308,9 +1387,10 @@
 
     if (!preserveRows || !state.rows.length) {
       state.rows = [];
-      renderSkeleton();
+      if (!hasPlaceholders) renderSkeleton();
     } else {
-      el.resultSummary.textContent = `Duke kërkuar “${state.q}”…`;
+      el.retryDosage.hidden = true;
+      el.resultSummary.textContent = 'Duke rifreskuar regjistrin…';
       el.requestTiming.textContent = '';
     }
     setBusy(true);
@@ -1320,7 +1400,7 @@
       if (requestId !== state.requestId) return;
       const { payload, response } = await fetchJson(url, { signal:controller.signal, headers:forceRefresh ? {'Cache-Control':'no-cache'} : {} });
       if (requestId !== state.requestId) return;
-      if (!Array.isArray(payload.rows)) throw new Error('Lista e barnave nuk u ngarkua plotësisht. Provo përsëri.');
+      if (!Array.isArray(payload.rows) || payload.rows.some(row => !row || typeof row !== 'object' || !rowKey(row))) throw new Error('Lista e barnave nuk u ngarkua plotësisht. Provo përsëri.');
       const local = response.headers.get('X-MedIndex-Cache')?.includes('hit');
       const saved = Number(response.headers.get('X-DRx-Saved-At') || 0);
       const source = local ? `Kopje lokale${saved ? ' · ' + new Date(saved).toLocaleDateString('sq-AL') : ''}` : response.headers.get('X-MedIndex-Data-Source') || 'Supabase';
@@ -1336,6 +1416,10 @@
       if (requestId !== state.requestId) return;
       if (forceRefresh && preserveRows && state.rows.length && state.rowsQueryKey === queryUrl()) {
         el.resultSummary.textContent = 'Rifreskimi dështoi · po shfaqen të dhënat e ngarkuara më parë.';
+        // Refresh cancelled the old page's pending dose request. Resume it
+        // against the retained rows, without replacing a completed batch.
+        if (state.doseFailed) el.retryDosage.hidden = false;
+        else if (state.dosageByRegistry.size < state.rows.length) void loadDosageForVisibleRows(requestId);
         showToast('Kopja e hapur u ruajt. Provo rifreskimin kur të rikthehet lidhja.');
         return;
       }
@@ -1355,6 +1439,8 @@
   const waitForDoseRetry = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   function setDoseLoadMessage(text, status = 'loading') {
+    state.doseFailed = status === 'error';
+    el.retryDosage.hidden = !state.doseFailed;
     document.querySelectorAll('[data-dose-status="loading"]').forEach(node => {
       node.innerHTML = `<span class="dose-missing">${escapeHtml(text)}</span>`;
       node.dataset.doseStatus = status;
@@ -1391,7 +1477,11 @@
 
   async function loadDosageForVisibleRows(requestId) {
     const numbers = [...new Set(state.rows.map(row => clean(row.registryNumber)).filter(value => /^\d{1,6}$/.test(value)))];
-    if (!numbers.length) return;
+    if (!state.rows.length) return;
+    if (!numbers.length) {
+      setDoseLoadMessage('Doza s’u ngarkua', 'error');
+      return;
+    }
 
     // Older service workers cached every /api/dosage request under the same bare
     // pathname. That could return page 2 dosage cards while page 3 was visible.
@@ -1402,8 +1492,15 @@
     if (requestId !== state.requestId) return;
 
     const requested = new Set(numbers);
-    const productIds = new Map(state.rows.map(row => [clean(row.registryNumber),clean(row.id)]));
-    const requireProductIdentity = state.dosageIdentityRequired;
+    const productIds = new Map();
+    // A registry number alone is insufficient to identify a product.
+    // Reject ambiguous numbers even on ordinary and ranked page responses.
+    const ambiguous = new Set();
+    for (const row of state.rows) {
+      const nr = clean(row.registryNumber);
+      if (productIds.has(nr)) ambiguous.add(nr);
+      productIds.set(nr, clean(row.id));
+    }
     const url = `/api/dosage?view=cards&nrs=${encodeURIComponent(numbers.join(','))}`;
     const maxAttempts = 3;
     let lastError = null;
@@ -1411,21 +1508,36 @@
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       if (requestId !== state.requestId) return;
       try {
-        const { payload } = await fetchJson(url, {signal:state.pageController?.signal}, 14000);
+        // A failed identity check can come from a saved response. Ask the
+        // worker to revalidate the same cache key on retry or explicit refresh.
+        const { payload } = state.revalidateDoses || attempt > 1
+          ? await fetchJson(url, {signal:state.pageController?.signal, headers:{'Cache-Control':'no-cache'}}, 14000)
+          : await fetchJson(url, {signal:state.pageController?.signal}, 14000);
         if (requestId !== state.requestId) return;
 
         const cards = Array.isArray(payload.cards) ? payload.cards : [];
         if (!cards.length) throw new Error('Dosage batch returned no cards');
-        const foreignCards = cards.filter(card => !requested.has(clean(card.registryNumber)));
-        if (foreignCards.length) throw new Error('Stale dosage cache returned cards from another registry page');
-        if (requireProductIdentity && (cards.length !== requested.size
-          || new Set(cards.map(card => clean(card.registryNumber))).size !== requested.size
-          || cards.some(card => !clean(card.drugId) || productIds.get(clean(card.registryNumber)) !== clean(card.drugId)))) {
+        const matches = new Map();
+        const returned = new Set();
+        for (const card of cards) {
+          const nr = clean(card?.registryNumber);
+          if (!requested.has(nr)) throw new Error('Stale dosage cache returned cards from another registry page');
+          if (returned.has(nr)) throw new Error('Duplicate registry dosage card');
+          returned.add(nr);
+          if (!ambiguous.has(nr) && productIds.get(nr) && clean(card.drugId) === productIds.get(nr)) {
+            matches.set(nr, card);
+          }
+        }
+        if (matches.size !== state.rows.length && attempt < maxAttempts) {
           throw new Error('Dosage batch did not match the visible product identities');
         }
-
-        state.dosageByRegistry.clear();
-        for (const card of cards) state.dosageByRegistry.set(clean(card.registryNumber), card);
+        if (matches.size !== state.rows.length) {
+          for (const [nr, previous] of state.dosageByRegistry) {
+            if (!matches.has(nr) && !returned.has(nr) && clean(previous.drugId) === productIds.get(nr)) matches.set(nr, previous);
+          }
+        }
+        state.dosageByRegistry = matches;
+        state.doseFailed = matches.size !== state.rows.length;
         patchDosageCells();
         return;
       } catch (error) {
@@ -1451,16 +1563,16 @@
     return `<div class="dose-cell"><span class="dose-text">${escapeHtml(dose)}</span><button class="dose-toggle" type="button" data-dose-toggle aria-expanded="false" hidden>Më shumë</button>${clean(route) ? `<span class="route-chip">${escapeHtml(route)}</span>` : ''}</div>`;
   }
 
-  function syncDoseToggle(cell) {
-    const text = cell?.querySelector('.dose-text');
-    const toggle = cell?.querySelector('[data-dose-toggle]');
-    if (!text || !toggle) return;
-    if (cell.classList.contains('is-expanded')) { toggle.hidden = false; return; }
-    toggle.hidden = text.scrollHeight <= text.clientHeight + 1;
-  }
-
-  function syncAllDoseToggles() {
-    document.querySelectorAll('.dose-cell').forEach(syncDoseToggle);
+  // Read all heights before changing any button visibility. List fields
+  // expand as a group and display their full text, including on first open.
+  function syncDoseToggles() {
+    const changes = [];
+    for (const cell of el.registryRows.querySelectorAll('.dose-cell')) {
+      const text = cell.querySelector('.dose-text');
+      const toggle = cell.querySelector('[data-dose-toggle]');
+      if (text && toggle) changes.push([toggle, !cell.classList.contains('is-expanded') && text.scrollHeight <= text.clientHeight + 1]);
+    }
+    for (const [toggle, hidden] of changes) toggle.hidden = hidden;
   }
 
   function toggleDose(button) {
@@ -1471,22 +1583,32 @@
     cell.classList.toggle('is-expanded', expanded);
     button.setAttribute('aria-expanded', String(expanded));
     button.textContent = expanded ? 'Më pak' : 'Më shumë';
-    if (!expanded) syncDoseToggle(cell);
+    if (!expanded) requestAnimationFrame(syncDoseToggles);
   }
 
   function patchDosageCells() {
-    for (const row of state.rows) {
-      const number = clean(row.registryNumber);
-      const card = state.dosageByRegistry.get(number);
-      // Changing between table/list while the batch is pending must retain its
-      // loading state. Only an identified returned card can declare no dose.
-      if (!card) continue;
-      const adults = document.querySelectorAll(`[data-dose-adult="${CSS.escape(number)}"]`);
-      const pediatrics = document.querySelectorAll(`[data-dose-pediatric="${CSS.escape(number)}"]`);
-      for (const adult of adults) { adult.innerHTML = doseMarkup(card?.adultDose, card?.adultRoute); adult.dataset.doseStatus = 'ready'; }
-      for (const pediatric of pediatrics) { pediatric.innerHTML = doseMarkup(card?.pediatricDose, card?.pediatricRoute); pediatric.dataset.doseStatus = 'ready'; }
+    const container = state.rowView === 'list' ? el.registryList : el.registryRows;
+    for (const cell of container.querySelectorAll('[data-dose-adult],[data-dose-pediatric]')) {
+      const adult = cell.hasAttribute('data-dose-adult');
+      const card = state.dosageByRegistry.get(adult ? cell.dataset.doseAdult : cell.dataset.dosePediatric);
+      if (!card) {
+        cell.dataset.doseStatus = 'loading';
+        continue;
+      }
+      cell.innerHTML = adult ? doseMarkup(card.adultDose, card.adultRoute) : doseMarkup(card.pediatricDose, card.pediatricRoute);
+      cell.dataset.doseStatus = 'ready';
     }
-    requestAnimationFrame(syncAllDoseToggles);
+    if (state.doseFailed) setDoseLoadMessage('Doza s’u ngarkua', 'error');
+    else el.retryDosage.hidden = true;
+    if (state.rowView === 'table') requestAnimationFrame(syncDoseToggles);
+  }
+
+  function retryDosage() {
+    if (state.loading || !state.doseFailed || !state.rows.length) return;
+    for (const cell of document.querySelectorAll('[data-dose-status="error"]')) cell.dataset.doseStatus = 'loading';
+    state.revalidateDoses = true;
+    setDoseLoadMessage('Duke ringarkuar dozën…');
+    void loadDosageForVisibleRows(state.requestId);
   }
 
   function populationMeta(value) {
@@ -1546,7 +1668,11 @@
     if (!ROW_VIEWS.includes(view) || state.rowView === view) return;
     state.rowView = view;
     try { localStorage.setItem(ROW_VIEW_STORAGE_KEY, view); } catch {}
-    if (state.loading) { applyRowView(); renderSkeleton(); return; }
+    applyRowView();
+    if (!state.rows.length) {
+      if (state.loading) renderSkeleton();
+      return;
+    }
     renderRows();
     // The doses were fetched for the rows on screen; the new shape needs them
     // written into its own cells.
@@ -1570,6 +1696,7 @@
       return `<article class="${classes}" data-row-id="${escapeHtml(key)}" data-population="${escapeHtml(population.key)}" tabindex="0" aria-selected="${selected ? 'true' : 'false'}">
         <div class="registry-list-head">
           <input class="row-check" type="checkbox" data-select-row="${escapeHtml(key)}" aria-label="Zgjidh ${escapeHtml(row.tradeName)}" ${selected ? 'checked' : ''}>
+          <div class="registry-list-tags registry-list-population"><span data-col="population">${populationBadge(row.approvedPopulation)}</span></div>
           <div class="registry-list-title">
             <strong class="drug-name">${escapeHtml(row.tradeName || 'Pa emër')}</strong>
             <span class="registry-list-sub"><span data-col="substance" title="${escapeHtml(row.sourceActiveSubstance || row.activeSubstance)}">${escapeHtml(row.activeSubstance || '—')}</span><b data-col="strength">${escapeHtml(row.strength || '—')}</b><span data-col="form">${escapeHtml(row.form || '—')}</span></span>
@@ -1579,8 +1706,7 @@
             <button class="row-action" type="button" data-open-row="${escapeHtml(key)}" aria-label="Hap detajet e ${escapeHtml(row.tradeName)}">${CHEVRON_RIGHT}</button>
           </div>
         </div>
-        <div class="registry-list-tags"><span data-col="population">${populationBadge(row.approvedPopulation)}</span></div>
-        <details class="registry-list-details"><summary>Fushat e tjera</summary>
+        <details class="registry-list-details"><summary>Dozat dhe të dhënat e barit</summary>
         <div class="registry-list-tags">
           <span data-col="updateStatus">${escapeHtml(row.updateStatus || '—')}</span>
           <span data-col="status">${statusBadge(row.productStatus)}</span>
@@ -1697,7 +1823,10 @@
     const first = state.rows.length ? (state.page - 1) * state.pageSize + 1 : 0;
     const last = state.rows.length ? first + state.rows.length - 1 : 0;
     const totalText = Number.isFinite(state.total) ? state.total.toLocaleString('sq-XK') : '—';
-    el.resultSummary.textContent = state.rows.length ? `${state.atc ? `ATC ${state.atc} · ` : ''}${first.toLocaleString('sq-XK')}–${last.toLocaleString('sq-XK')} nga ${totalText} rezultate` : `${state.atc ? `ATC ${state.atc} · ` : ''}0 rezultate`;
+    const summary = state.total === 1 && state.rows.length === 1 ? '1 rezultat'
+      : state.rows.length ? `${first.toLocaleString('sq-XK')}–${last.toLocaleString('sq-XK')}${Number.isFinite(state.total) ? ' nga ' + totalText : ''} rezultate`
+      : '0 rezultate';
+    el.resultSummary.textContent = (state.atc ? `ATC ${state.atc} · ` : '') + summary;
     el.requestTiming.textContent = '';
     el.requestTiming.dataset.durationMs = String(durationMs);
     el.metricTotal.textContent = totalText;
@@ -1826,6 +1955,7 @@
 
   function updateFilterUi() {
     const count = activeFilterCount();
+    el.clearSearch.hidden = !state.q;
     el.metricFilters.textContent = String(count);
     el.filterCountBadge.textContent = String(count);
     el.filterCountBadge.hidden = count === 0;
@@ -1859,6 +1989,7 @@
   el.registryList.innerHTML = '';
   el.tableScroll.hidden = true;
   el.registryList.hidden = true;
+  el.retryDosage.hidden = true;
   el.emptyState.dataset.state = 'error';
   el.emptyClearButton.hidden = true;
   el.emptyRetryButton.hidden = false;
@@ -1879,20 +2010,31 @@
     state.loading = busy;
     updatePagination();
     el.appShell.setAttribute('aria-busy', busy ? 'true' : 'false');
-    el.refreshButton.disabled = busy;
+    el.refreshButton.disabled = busy || incompleteQuery();
+    el.selectPageCheckbox.disabled = busy || !state.rows.length;
+    el.retryDosage.disabled = busy;
+    if (!state.rows.length) el.doseJump.hidden = true;
     el.emptyRetryButton.disabled = busy;
   }
 
   function findRow(key) { return state.rows.find(row => rowKey(row) === key) || state.selected.get(key) || null; }
 
-  function toggleSelection(row, selected) {
+  function setRowSelected(row, selected) {
     if (!row) return;
     const key = rowKey(row);
     if (selected) state.selected.set(key, row); else state.selected.delete(key);
     const node = document.querySelector(`[data-row-id="${CSS.escape(key)}"]`);
     if (node) { node.classList.toggle('is-selected', selected); node.setAttribute('aria-selected', selected ? 'true' : 'false'); }
-    const checkbox = document.querySelector(`[data-select-row="${CSS.escape(key)}"]`);
+    const checkbox = node?.querySelector('[data-select-row]');
     if (checkbox) checkbox.checked = selected;
+  }
+
+  function toggleSelection(row, selected) {
+    setRowSelected(row, selected);
+    commitSelection();
+  }
+
+  function commitSelection() {
     updateSelectedCount();
     syncPageSelection();
     persistSelection();
@@ -1965,7 +2107,7 @@
     el.detailDrawer.inert = true;
   }
 
-  async function showDetail(row, trigger = document.activeElement) {
+  async function showDetail(row, trigger = document.activeElement, retry = false) {
     if (!row) return;
     detailController?.abort();
     const controller = new AbortController(), sequence = ++detailSequence;
@@ -1973,36 +2115,49 @@
     const current = () => sequence === detailSequence && !controller.signal.aborted;
     state.currentDetail = null;
     el.drawerPrescriptionButton.disabled = true;
-    openDrawer(trigger);
+    if (retry) el.drawerClose.focus({preventScroll:true});
+    else openDrawer(trigger);
+    const options = {signal:controller.signal, headers:retry ? {'Cache-Control':'no-cache'} : {}};
+    function enableRetry() {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button button-secondary detail-retry';
+      button.textContent = 'Ringarko kartelën';
+      button.addEventListener('click', () => void showDetail(row, trigger, true), {once:true});
+      el.drawerBody.querySelector('[role="status"]')?.after(button);
+    }
     el.drawerTitle.textContent = row.tradeName || 'Detajet';
     el.drawerBody.scrollTop = 0;
     el.drawerBody.innerHTML = detailMarkup(row, {}, 'Duke ngarkuar kartelën klinike…');
     try {
-      const cardRequest = fetchJson(`/api/dosage?view=card&id=${encodeURIComponent(row.id)}`, {signal:controller.signal}).catch(() => null);
-      const {payload} = await fetchJson(`/api/drug-search?view=registry-detail&id=${encodeURIComponent(row.id)}`, {signal:controller.signal});
+      const cardRequest = fetchJson(`/api/dosage?view=card&id=${encodeURIComponent(row.id)}`, options).catch(() => null);
+      const {payload} = await fetchJson(`/api/drug-search?view=registry-detail&id=${encodeURIComponent(row.id)}`, options);
       if (!current()) return;
-      const detail = Substances.normalizeRow(payload.row || row);
-      if (clean(detail.id) !== clean(row.id)) throw new Error('Identiteti i kartelës nuk përputhet. Provo përsëri.');
+      const detail = Substances.normalizeRow(payload.row);
+      if (!clean(row.id) || clean(detail?.id) !== clean(row.id)) throw new Error('Identiteti i kartelës nuk përputhet. Provo përsëri.');
       state.currentDetail = detail;
       el.drawerPrescriptionButton.disabled = false;
       el.drawerBody.innerHTML = detailMarkup(detail, {}, 'Duke ngarkuar dozologjinë…');
 
       const cardResult = await cardRequest;
       if (!current()) return;
-      let card = cardResult?.payload || {};
-      let doseAvailable = Boolean(cardResult);
+      const exactCard = clean(cardResult?.payload?.drugId) === clean(detail.id);
+      let card = exactCard ? cardResult.payload : {};
+      let doseAvailable = exactCard;
 
       const hasAdult = clean(normalizeDetailDose(card?.adult).dose);
       const hasPediatric = clean(normalizeDetailDose(card?.pediatric).dose);
       if ((!hasAdult || !hasPediatric) && /^\d{1,6}$/.test(clean(detail.registryNumber))) {
         const batch = await fetchJson(
           `/api/dosage?view=cards&nrs=${encodeURIComponent(clean(detail.registryNumber))}`,
-          {signal:controller.signal},
+          options,
           6500
         ).catch(() => ({ payload:{ cards:[] } }));
-        const fallback = Array.isArray(batch.payload?.cards)
-          ? batch.payload.cards.find(item => clean(item.registryNumber) === clean(detail.registryNumber))
-          : null;
+        if (!current()) return;
+        const cards = batch.payload?.cards;
+        const fallback = Array.isArray(cards) && cards.length === 1
+          && clean(cards[0]?.registryNumber) === clean(detail.registryNumber)
+          && clean(cards[0]?.drugId) === clean(detail.id) ? cards[0] : null;
         if (fallback) {
           doseAvailable = true;
           card = {
@@ -2024,11 +2179,16 @@
       }
 
       if (!current()) return;
-      el.drawerBody.innerHTML = detailMarkup(detail, card, doseAvailable ? '' : 'Dozologjia nuk u ngarkua. Provo përsëri kur të rikthehet lidhja.');
+      const notice = !doseAvailable ? 'Dozologjia nuk u ngarkua. Provo përsëri.'
+        : !exactCard || card.meta?.profileAvailable === false || card.meta?.regimenAvailable === false
+          ? 'Kartela klinike u ngarkua pjesërisht.' : '';
+      el.drawerBody.innerHTML = detailMarkup(detail, card, notice);
+      if (notice) enableRetry();
     } catch (error) {
       if (!current()) return;
       controller.abort();
       el.drawerBody.innerHTML = detailMarkup(row, {}, error?.message || 'Kartela e plotë nuk u ngarkua.');
+      enableRetry();
     }
   }
 
@@ -2121,7 +2281,7 @@
     const sources = [...new Set([
       ...(Array.isArray(card.sources) ? card.sources : []),
       ...sourceUrls,
-    ].map(clean).filter(Boolean))];
+    ].map(clean).filter(url => /^https:\/\/[^\s]+$/i.test(url)))];
     const adult = mergedDose(normalizeDetailDose(card.adult), sourceDose(detail, 'adult'));
     const pediatric = mergedDose(normalizeDetailDose(card.pediatric), sourceDose(detail, 'pediatric'));
     const info = [
@@ -2152,15 +2312,19 @@
     };
 
     return `
-      <section class="detail-hero"><h3>${escapeHtml(detail.tradeName || 'Pa emër')}</h3><p>${escapeHtml(detail.activeSubstance || '—')} · ${escapeHtml(detail.strength || '—')}</p><div class="detail-badges">${detail.atc ? `<span class="atc-chip">${escapeHtml(detail.atc)}</span>` : ''}${statusBadge(detail.productStatus)}</div></section>
-      <section class="detail-section"><h4>Identiteti</h4><dl class="detail-grid">${info.map(([label,value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl></section>
+      <section class="detail-hero">
+        <h3 class="sr-only">${escapeHtml(detail.tradeName || 'Pa emër')}</h3>
+        <p>${escapeHtml(detail.activeSubstance || '—')} · <strong>${escapeHtml(detail.strength || '—')}</strong>${detail.form ? ' · ' + escapeHtml(detail.form) : ''}</p>
+        <div class="detail-badges">${detail.atc ? `<span class="atc-chip">${escapeHtml(detail.atc)}</span>` : ''}${populationBadge(detail.approvedPopulation)}${statusBadge(detail.productStatus)}</div>
+      </section>
       ${detail.drugClass ? `<section class="detail-section"><h4>Klasa / Çka është</h4><p class="clinical-copy">${escapeHtml(detail.drugClass)}</p></section>` : ''}
       ${detail.use ? `<section class="detail-section"><h4>Për çka përdoret</h4><p class="clinical-copy">${escapeHtml(detail.use)}</p></section>` : ''}
-      <section class="detail-section"><div class="detail-section-head"><h4>Dozologjia</h4>${pendingMessage ? '' : `<span>${Number(card?.meta?.regimenRows || 0)} skema</span>`}</div>
+      <section class="detail-section"><div class="detail-section-head"><h4>Dozologjia</h4>${!pendingMessage && Number(card?.meta?.regimenRows) > 0 ? `<span>${Number(card.meta.regimenRows)} ${Number(card.meta.regimenRows) === 1 ? 'skemë' : 'skema'}</span>` : ''}</div>
         ${pendingMessage ? `<p class="clinical-copy" role="status">${escapeHtml(pendingMessage)}</p>` : ''}
         ${!pendingMessage || adult.dose ? doseCard('Të rritur', adult, card.adultRegimens) : ''}
         ${!pendingMessage || pediatric.dose ? doseCard('Pediatrike', pediatric, card.pediatricRegimens) : ''}
       </section>
+      <section class="detail-section"><h4>Identiteti</h4><dl class="detail-grid">${info.map(([label,value]) => `<dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd>`).join('')}</dl></section>
       ${clinicalBlocks.map(([title,value]) => `<section class="detail-section"><h4>${escapeHtml(title)}</h4><p class="clinical-copy">${escapeHtml(value)}</p></section>`).join('')}
       ${sources.length ? `<section class="detail-section"><h4>Burimet</h4>${sources.map(url => `<a class="source-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>`).join('')}</section>` : ''}`;
   }
@@ -2230,10 +2394,37 @@
   }
 
   function bindEvents() {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) el.searchInput.parentElement.querySelector('kbd').textContent = '⌘ K';
     el.searchInput.addEventListener('input', debounceSearch);
-    el.searchInput.addEventListener('keydown', event => { if (event.key === 'Escape' && el.searchInput.value) { clearTimeout(state.searchTimer); el.searchInput.value = ''; state.q = ''; state.page = 1; loadPage(); } });
+    el.searchInput.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape' && el.searchInput.value) {
+        event.preventDefault();
+        clearSearch();
+      } else if (event.key === 'Enter' && !incompleteQuery()) {
+        event.preventDefault();
+        if (state.searchTimer) void loadPage();
+        if (window.matchMedia('(max-width:760px)').matches) el.searchInput.blur();
+      }
+    });
+    el.clearSearch.addEventListener('click', clearSearch);
+    el.retryDosage.addEventListener('click', retryDosage);
+    el.doseJump.addEventListener('click', () => {
+      el.tableScroll.scrollLeft = Number(el.doseJump.dataset.left) || 0;
+    });
+    el.tableScroll.addEventListener('scroll', scheduleDoseJump, {passive:true});
+    if (window.ResizeObserver) {
+      const observer = new ResizeObserver(scheduleDoseJump);
+      observer.observe(el.tableScroll);
+      observer.observe(el.registryTable);
+    }
     window.addEventListener('keydown', event => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); el.searchInput.focus(); el.searchInput.select(); }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('[role="dialog"]:not([hidden]):not([aria-hidden="true"])')) {
+        const input = state.view === 'registry' ? el.searchInput : el.personalSearchInput;
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
       if (event.key === 'Escape') { closeDrawer(); closeSidebar(); closeFormPicker(); atcPicker?.close(); closeColumnPicker(); closeRowMenus(); closeNoteDialog(); }
     });
     el.filterToggle.addEventListener('click', () => {
@@ -2337,7 +2528,7 @@
     let doseResizeTimer = 0;
     window.addEventListener('resize', () => {
       clearTimeout(doseResizeTimer);
-      doseResizeTimer = setTimeout(syncAllDoseToggles, 160);
+      doseResizeTimer = setTimeout(syncDoseToggles, 160);
     });
     el.sortSelect.addEventListener('change', () => { state.sort = el.sortSelect.value; state.columnSort = true; state.page = 1; loadPage(); });
     el.pageSizeSelect.addEventListener('change', () => { state.pageSize = Number(el.pageSizeSelect.value) || 50; state.page = 1; loadPage(); });
@@ -2346,8 +2537,18 @@
     for (const button of [el.refreshButton, el.emptyRetryButton]) {
       button.addEventListener('click', () => loadPage({ preserveScroll:true, preserveRows:true, forceRefresh:true }));
     }
-    el.prevPageButton.addEventListener('click', () => { if (!state.loading && !el.prevPageButton.disabled && state.page > 1) { state.page -= 1; loadPage(); } });
-    el.nextPageButton.addEventListener('click', () => { if (!state.loading && !el.nextPageButton.disabled) { state.page += 1; loadPage(); } });
+    function changePage(delta) {
+      if (state.loading || state.page + delta < 1) return;
+      state.page += delta;
+      el.tableScroll.scrollTop = 0;
+      // On a long phone list the pager can be several screens below the
+      // first result. Keep the toolbar reachable when the next page arrives.
+      const card = el.searchInput.closest('.data-card');
+      if (card.getBoundingClientRect().top < 0) card.scrollIntoView({block:'start',behavior:'instant'});
+      void loadPage();
+    }
+    el.prevPageButton.addEventListener('click', () => changePage(-1));
+    el.nextPageButton.addEventListener('click', () => changePage(1));
     document.querySelectorAll('.sort-head[data-sort]').forEach(button => button.addEventListener('click', () => { const next = button.dataset.sort; if (state.sort === next) state.direction = state.direction === 'asc' ? 'desc' : 'asc'; else { state.sort = next; state.direction = 'asc'; } state.columnSort = true; state.page = 1; loadPage(); }));
     el.registryList.addEventListener('click', event => rowContainerClick(event));
     el.registryList.addEventListener('keydown', event => {
@@ -2381,7 +2582,11 @@
       if (rowNode) showDetail(findRow(rowNode.dataset.rowId), rowNode);
     }
     el.registryRows.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { const tr = event.target.closest('tr[data-row-id]'); if (tr && event.target === tr) { event.preventDefault(); showDetail(findRow(tr.dataset.rowId)); } } });
-    el.selectPageCheckbox.addEventListener('change', () => state.rows.forEach(row => toggleSelection(row, el.selectPageCheckbox.checked)));
+    el.selectPageCheckbox.addEventListener('change', () => {
+      const selected = el.selectPageCheckbox.checked;
+      for (const row of state.rows) setRowSelected(row, selected);
+      commitSelection();
+    });
     el.openPrescriptionButton.addEventListener('click', storePrescriptionSelection);
     el.drawerPrescriptionButton.addEventListener('click', () => { if (state.currentDetail) { toggleSelection(state.currentDetail, true); showToast('Bari u shtua në përzgjedhjen e recetës.'); } });
     el.drawerClose.addEventListener('click', closeDrawer); el.drawerCloseButton.addEventListener('click', closeDrawer); el.drawerBackdrop.addEventListener('click', closeDrawer);
@@ -2396,10 +2601,11 @@
 
   function readRegistryUrl() {
     const p = new URLSearchParams(location.search);
-    state.q = (p.get('q') || '').slice(0,200);
+    state.q = clean(p.get('q')).slice(0,200);
     state.atc = window.DrxRegistryAtc.normalizeCode(p.get('atc'));
     state.page = Math.max(1, Math.min(10000, parseInt(p.get('page'),10) || 1));
-    state.pageSize = [25,50,100,200].includes(Number(p.get('pageSize'))) ? Number(p.get('pageSize')) : DEFAULT_PAGE_SIZE;
+    if (incompleteQuery()) state.page = 1;
+    state.pageSize = [25,50].includes(Number(p.get('pageSize'))) ? Number(p.get('pageSize')) : DEFAULT_PAGE_SIZE;
     state.sort = [...COLUMN_DEFS.map(c => c.id),'class'].includes(p.get('sort')) ? p.get('sort') : 'registry';
     state.columnSort = p.get('columnSort') === '1';
     state.direction = p.get('direction') === 'desc' ? 'desc' : 'asc';
@@ -2427,7 +2633,8 @@
     const focusedId = root.contains(focused) ? focused.dataset.removeFilter : '';
     const focusIndex = focusedId ? [...root.querySelectorAll('[data-remove-filter]')].indexOf(focused) : -1;
     const items = [];
-    if (state.q) items.push(['query',`Kërkimi: ${state.q}`]);
+    // The search field has its own always-accessible clear action.
+    if (state.q && activeFilterCount() > 1) items.push(['query',`Kërkimi: ${state.q}`]);
     if (state.atc) items.push(['atc-scope',`ATC: ${state.atc}`]);
     if (state.formValue) items.push(['form-scope',`Forma: ${state.formValue}`]);
     for (const [id,f] of Object.entries(state.columnFilters)) {
@@ -2524,6 +2731,7 @@
     applyRegistryView();
     renderFormPicker();
     syncFormPickerTrigger();
+    applyRowView();
     restoreSelection();
     updateSelectedCount();
     updateFilterUi();
@@ -2533,7 +2741,9 @@
       // The registry is the primary clinical surface: start its bounded request
       // immediately after authentication instead of waiting for profile chrome
       // and preference synchronization.
-      const initialPage = loadPage();
+      // An input or filter action before authentication may already have
+      // a pending search. Let it finish instead of starting it a second time.
+      const initialPage = state.requestId ? null : loadPage();
 
       void syncProfileChrome(authPayload).catch(error => {
         console.debug('Profile chrome hydration skipped:', error);

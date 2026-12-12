@@ -36,3 +36,26 @@ The work changes frontend request/state handling and versioned assets. It does
 not change database schemas, publication status, medicine identities, source
 clinical text or dosage rules. Local tests use synthetic catalog fixtures; an
 authenticated production user journey is not claimed as locally verified.
+
+## Registry interaction and recovery, December 2026
+
+An unfinished one-letter search is represented in the URL and stays a hint
+through sorting, filtering and reload. Numeric single-character searches still
+run. Enter submits pending input immediately. The clear button retains other
+filters. A burst of edits reuses read-only placeholders, and a view change keeps
+the current empty, error or loading state. Page selection commits one snapshot
+and leaves products outside the visible page unchanged.
+
+Dose batches on all result paths require both the registry number and product
+ID returned by the cards endpoint. Repeated numbers are ambiguous. Unmatched
+cells show a retry after bounded recovery, while identified cards can render.
+Automatic retries and explicit refresh revalidate the same saved key. A failed
+refresh of retained results restarts interrupted hydration. Single cards and
+the one-number fallback in the detail drawer must also identify the current
+product. The drawer supports retry without losing its original focus target.
+
+On phones the controls sit above the full product name. Expanded list fields
+show the full dose text. On wider tables the dose shortcut accounts for the
+frozen name and action columns. The registry CSS and script share their version
+in runtime-asset-manifest.json. Browser cases live in tests/registry-v2-browser.spec.js
+and use simulated data and service failures.

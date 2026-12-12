@@ -128,6 +128,7 @@ async function installApiMocks(page, dataset = rows) {
         contentType:'application/json',
         body:JSON.stringify({
           ok:true,
+          drugId:url.searchParams.get('id'),
           adult:[{ doseMg:'500', practicalUnit:'1 tabletë', route:'Orale', frequency:'çdo 8 orë sipas nevojës', max24hMg:3000 }],
           pediatric:[{ dose:'15 mg/kg për dozë', route:'Orale', maximum:'60 mg/kg/ditë' }],
           sources:['https://example.test/source'],
@@ -589,7 +590,7 @@ for (const width of [320, 390, 430, 600, 760]) {
   test(`registry clinical fields stay readable at ${width}px with unpublished doses`, async ({ page }) => {
     await page.setViewportSize({ width, height:844 });
     await page.route('**/api/dosage**', route => route.fulfill({ json:{ ok:true,
-      cards:rows.map(row => ({ registryNumber:String(row.registryNumber), adultDose:'', pediatricDose:'' })) } }));
+      cards:rows.map(row => ({ registryNumber:String(row.registryNumber), drugId:row.id, adultDose:'', pediatricDose:'' })) } }));
     await page.goto('http://127.0.0.1:4173/index.html');
     await expect(page.locator('#registryRows [data-col="adultDose"]').first()).toHaveText('Pa dozë të publikuar');
     await expect(page.locator('#registryRows [data-col="adultDose"]').first()).toBeVisible();
@@ -632,3 +633,206 @@ for (const width of [320, 390, 430, 600, 760]) {
     await page.screenshot({ path:test.info().outputPath(`registry-clinical-fields-${width}.png`), fullPage:true });
   });
 }
+
+test('page selection commits every visible row once and leaves filtered-out products alone', async ({page}) => {
+  await page.goto('/index.html');
+  const all = page.locator('#selectPageCheckbox');
+  await all.check();
+  await expect(page.locator('[data-select-row]:checked')).toHaveCount(2);
+  await expect(page.locator('#selectedCount')).toHaveText('2');
+  await page.reload();
+  await expect(all).toBeChecked();
+  await page.locator('#searchInput').fill('amox');
+  await expect(page.locator('[data-select-row]')).toHaveCount(1);
+  await all.uncheck();
+  await expect(page.locator('#selectedCount')).toHaveText('1');
+  await page.locator('#clearSearch').click();
+  await expect(page.locator('#searchInput')).toBeFocused();
+  await expect(page.locator('[data-select-row]')).toHaveCount(2);
+  await expect(all).toHaveJSProperty('indeterminate', true);
+  await expect(page.locator('[data-select-row]:checked')).toHaveAttribute('data-select-row', rows[0].id);
+  await all.check();
+  await all.uncheck();
+  await expect(page.locator('#openPrescriptionButton')).toBeDisabled();
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('drx_registry_v2_selection')))).toEqual([]);
+});
+
+test('a one-letter query stays inert across reload, switching views and sort changes', async ({page}) => {
+  const requests = [];
+  page.on('request', req => {
+    const url = new URL(req.url());
+    if (url.pathname === '/api/drug-search' && ['registry-page','registry-search'].includes(url.searchParams.get('view'))) {
+      requests.push(url.searchParams.get('q'));
+    }
+  });
+  await page.goto('/index.html?q=amox');
+  await expect(page.locator('[data-row-id]')).toHaveCount(1);
+  const input = page.locator('#searchInput');
+  await input.fill('a');
+  await expect(page.locator('#refreshButton')).toBeDisabled();
+  await expect(page).toHaveURL(/[?&]q=a(&|$)/);
+  await page.reload();
+  await page.locator('[data-view="list"]').click();
+  await page.locator('#filterToggle').click();
+  await page.locator('#sortSelect').selectOption('name');
+  await expect(page.locator('#emptyState h2')).toHaveText('Vazhdo kërkimin');
+  await expect(page.locator('[data-row-id]')).toHaveCount(0);
+  await input.fill('7');
+  await input.press('Enter');
+  await expect(page.locator('#appShell')).toHaveAttribute('aria-busy','false');
+  expect(requests).toEqual(['amox','7']);
+});
+
+test('a failed search keeps retry available when switching to list', async ({page}) => {
+  let failed = true;
+  await page.route('**/api/drug-search**', route => failed
+    ? route.fulfill({status:503,json:{ok:false,error:'Temporary failure'}}) : route.fallback());
+  await page.goto('/index.html');
+  await expect(page.locator('#emptyRetryButton')).toBeVisible();
+  await page.locator('[data-view="list"]').click();
+  await expect(page.locator('#emptyRetryButton')).toBeVisible();
+  failed = false;
+  await page.locator('#emptyRetryButton').click();
+  await expect(page.locator('#registryList [data-row-id]')).toHaveCount(2);
+});
+
+test('partial batches isolate incorrect IDs on ordinary pages and retry without losing selection', async ({page}) => {
+  let recover = false;
+  let forced = false;
+  await page.route('**/api/dosage**', route => {
+    if (recover) {
+      forced = route.request().headers()['cache-control'] === 'no-cache';
+      return route.fallback();
+    }
+    return route.fulfill({json:{ok:true,cards:[
+      {registryNumber:'1',drugId:rows[1].id,adultDose:'WRONG PRODUCT'},
+      {registryNumber:'2',drugId:rows[1].id,adultDose:'MATCHED PRODUCT'},
+    ]}});
+  });
+  await page.goto('/index.html');
+  await page.locator('[data-select-row]').first().check();
+  await expect(page.locator('[data-dose-adult="1"]')).toHaveAttribute('data-dose-status','error');
+  await expect(page.locator('#registryRows')).not.toContainText('WRONG PRODUCT');
+  await expect(page.locator('[data-dose-adult="2"]')).toHaveText(/MATCHED PRODUCT/);
+  await page.locator('[data-view="list"]').click();
+  await expect(page.locator('[data-dose-adult="1"]')).toHaveAttribute('data-dose-status','error');
+  await expect(page.locator('[data-dose-adult="2"]')).toHaveText(/MATCHED PRODUCT/);
+  recover = true;
+  await page.locator('#retryDosage').click();
+  await expect(page.locator('[data-dose-status="ready"]')).toHaveCount(4);
+  await expect(page.locator('#retryDosage')).toBeHidden();
+  await expect(page.locator('[data-select-row]:checked')).toHaveCount(1);
+  expect(forced).toBe(true);
+});
+
+test('refresh failure restores retained rows and restarts an interrupted dose request', async ({page}) => {
+  let pendingBatch, pendingPage;
+  await page.route('**/api/dosage**', route => {
+    if (!pendingBatch) { pendingBatch = route; return; }
+    return route.fallback();
+  });
+  await page.route('**/api/drug-search**', route => {
+    if (new URL(route.request().url()).searchParams.has('refresh')) { pendingPage = route; return; }
+    return route.fallback();
+  });
+  await page.goto('/index.html');
+  await expect.poll(() => Boolean(pendingBatch)).toBe(true);
+  await page.locator('#refreshButton').click();
+  await expect.poll(() => Boolean(pendingPage)).toBe(true);
+  await page.locator('[data-view="list"]').click();
+  await pendingPage.fulfill({status:503,json:{ok:false,error:'Temporary failure'}});
+  await expect(page.locator('#resultSummary')).toContainText('Rifreskimi dështoi');
+  await expect(page.locator('#registryList [data-row-id]')).toHaveCount(2);
+  await expect(page.locator('[data-dose-status="ready"]')).toHaveCount(4);
+  await pendingBatch.fulfill({json:{ok:true,cards:[]}});
+  await expect(page.locator('[data-dose-status="ready"]')).toHaveCount(4);
+});
+
+test('detail rejects mismatched single and fallback cards and retries within the same drawer', async ({page}) => {
+  await page.goto('/index.html');
+  await expect(page.locator('[data-dose-status="ready"]')).toHaveCount(4);
+  let recover = false;
+  await page.route('**/api/dosage**', route => {
+    if (recover) return route.fallback();
+    const single = new URL(route.request().url()).searchParams.get('view') === 'card';
+    return route.fulfill({json:single
+      ? {ok:true,drugId:rows[1].id,adult:{dose:'WRONG SINGLE'},profile:{warnings:'WRONG PROFILE'}}
+      : {ok:true,cards:[{registryNumber:'1',drugId:rows[1].id,pediatricDose:'WRONG FALLBACK'}]}});
+  });
+  const opener = page.locator('[data-open-row]').first();
+  await opener.click();
+  await expect(page.locator('.detail-retry')).toBeVisible();
+  await expect(page.locator('#drawerBody')).not.toContainText('WRONG');
+  recover = true;
+  await page.locator('.detail-retry').click();
+  await expect(page.locator('#drawerBody')).toContainText('1 tabletë');
+  await expect(page.locator('.detail-retry')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('320 px list wraps unbroken names and shows full dose text after opening details', async ({page}) => {
+  await page.setViewportSize({width:320,height:720});
+  const longName = 'PRODUKT'.repeat(12);
+  const longText = 'Tekst i gjatë testues për hapjen e fushës. '.repeat(8);
+  await installApiMocks(page, [{...rows[0],tradeName:longName}]);
+  await page.route('**/api/dosage**', route => route.fulfill({json:{
+    ok:true,cards:[{drugId:rows[0].id,registryNumber:'1',adultDose:longText,pediatricDose:''}],
+  }}));
+  await page.goto('/index.html');
+  await page.locator('[data-view="list"]').click();
+  await page.locator('.registry-list-details summary').click();
+  await expect(page.locator('.dose-text')).toHaveText(longText.trim());
+  for (const selector of ['.drug-name','.dose-text']) {
+    const dimensions = await page.locator(selector).evaluate(node => ({
+      horizontal:node.scrollWidth - node.clientWidth, vertical:node.scrollHeight - node.clientHeight,
+      page:document.documentElement.scrollWidth - innerWidth,
+    }));
+    expect(Math.max(...Object.values(dimensions))).toBeLessThanOrEqual(1);
+  }
+  await expect(page.locator('#detailDrawer')).toHaveAttribute('aria-hidden','true');
+});
+
+test('desktop dose shortcut keeps the product name visible and returns to the first columns', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/index.html');
+  const button = page.locator('#doseJump');
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect(button).toContainText('Në fillim');
+  const edges = await page.locator('#registryTable thead').evaluate(head => {
+    const rect = selector => head.querySelector(selector).getBoundingClientRect();
+    return {
+      name:rect('[data-col="name"]').right, adult:rect('[data-col="adultDose"]').left,
+      pediatric:rect('[data-col="pediatricDose"]').right, actions:rect('.actions-col').left,
+    };
+  });
+  expect(edges.adult).toBeGreaterThanOrEqual(edges.name - 1);
+  expect(edges.pediatric).toBeLessThanOrEqual(edges.actions + 1);
+  await button.click();
+  await expect(page.locator('#tableScroll')).toHaveJSProperty('scrollLeft',0);
+  await page.locator('[data-view="list"]').click();
+  await expect(button).toBeHidden();
+});
+
+test('the phone pager brings the first new result above the navigation dock', async ({page}) => {
+  await page.setViewportSize({width:390,height:760});
+  const products = Array.from({length:50}, (_,i) => ({...rows[i%2],registryNumber:i+1,
+    id:String(i+1).padStart(8,'0')+'-1111-4111-8111-111111111111',tradeName:'PRODUKT ' + (i+1)}));
+  await installApiMocks(page,products);
+  await page.route('**/api/drug-search**',route => {
+    const number = Number(new URL(route.request().url()).searchParams.get('page') || 1);
+    return route.fulfill({json:{ok:true,rows:products.slice(25*(number-1),25*number),
+      pagination:{page:number,pageSize:25,total:50,totalPages:2,hasNext:number===1,hasPrevious:number===2}}});
+  });
+  await page.goto('/index.html');
+  await page.locator('[data-view="list"]').click();
+  await page.locator('#nextPageButton').click();
+  const first = page.locator('.registry-list-card .drug-name').first();
+  await expect(first).toHaveText('PRODUKT 26');
+  await expect(first).toBeInViewport({ratio:1});
+  const box = await first.boundingBox();
+  const toolbar = await page.locator('.data-card-head').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(toolbar.y + toolbar.height - 1);
+  expect(box.y + box.height).toBeLessThan(690);
+});
