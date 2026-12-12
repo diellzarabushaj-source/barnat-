@@ -14,6 +14,8 @@
   const SIDEBAR_COLLAPSE_KEY = 'drx_sidebar_collapsed_v2';
   const SIDEBAR_DESKTOP_QUERY = '(min-width:1024px)';
   const SIDEBAR_MARK_SRC = '/brand/drx-mark-on-dark.svg';
+  // Temporarily lock the medical books section; its page and data stay intact.
+  const MEDICAL_BOOKS_ENABLED = false;
   const desktopSidebarQuery = window.matchMedia(SIDEBAR_DESKTOP_QUERY);
 
   const clean = value => String(value ?? '').trim();
@@ -128,18 +130,39 @@
 
   function ensureMedicalBooksLink(nav) {
     const href = '/librat-mjekesore.html';
-    let link = nav.querySelector(`a.nav-item[href="${href}"]`);
+    let link = nav.querySelector(`a.nav-item[href="${href}"], a.nav-item[data-locked-href="${href}"]`);
     if (!link) {
       link = document.createElement('a');
       link.className = 'nav-item';
       link.href = href;
       link.innerHTML = '<span class="nav-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h13v16H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm-2 13a2 2 0 0 1 2-2h13M21 6v12M8 8h6"/></svg></span><span>Librat mjekësorë</span>';
     }
+    if (!MEDICAL_BOOKS_ENABLED) {
+      lockMedicalBooksLink(link, href);
+      return link;
+    }
     const active = currentPath() === href;
     link.classList.toggle('is-active', active);
     if (active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
     return link;
+  }
+
+  function lockMedicalBooksLink(link, href) {
+    link.removeAttribute('href');
+    link.dataset.lockedHref = href;
+    link.setAttribute('role', 'link');
+    link.setAttribute('aria-disabled', 'true');
+    link.tabIndex = -1;
+    link.removeAttribute('aria-current');
+    link.classList.remove('is-active');
+    link.title = 'Përkohësisht i kyçur';
+    link.style.opacity = '0.55';
+    link.style.cursor = 'not-allowed';
+    link.style.setProperty('background', 'transparent', 'important');
+    if (!link.querySelector('.drx-feature-lock')) {
+      link.insertAdjacentHTML('beforeend', '<svg class="drx-feature-lock" aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 15px;margin-inline-start:auto"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M12 15v2"/></svg>');
+    }
   }
 
   function readPersonalCountCache() {
@@ -855,7 +878,7 @@
       for (const entry of nav.children) {
         const groupHref = groups[entry.id];
         const source = groupHref ? entry.querySelector('summary') : entry;
-        const href = groupHref || (source?.matches('a.nav-item[href]') && source.getAttribute('href'));
+        const href = groupHref || (source?.matches('a.nav-item') && (source.getAttribute('href') || source.dataset.lockedHref));
         if (!source || !href || !href.startsWith('/') || href.startsWith('//')) continue;
         const label = sidebarLabel(source);
         const key = terms(`${label} ${aliases[href] || ''}`);
@@ -871,6 +894,7 @@
         const copy = document.createElement('span');
         copy.textContent = label;
         link.append(copy);
+        if (source.getAttribute('aria-disabled') === 'true') lockMedicalBooksLink(link, href);
         item.append(link);
         results.append(item);
         count++;
@@ -900,7 +924,7 @@
         event.stopPropagation();
         reset();
       } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
-        const first = results.querySelector('a');
+        const first = results.querySelector('a[href]:not([aria-disabled="true"])');
         if (!first) return;
         event.preventDefault();
         if (event.key === 'Enter' && results.children.length === 1) first.click();

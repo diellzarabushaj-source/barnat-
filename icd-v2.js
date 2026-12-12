@@ -99,6 +99,7 @@
     suggestionError: '',
     suggestionOpen: false,
     activeSuggestion: -1,
+    keyboardNavigating: false,
     searchSeed: [],
     hotQuick: [],
     hotSymptoms: [],
@@ -1700,11 +1701,29 @@
   }
 
   function applySuggestionData(query, data, { fromCache = false } = {}) {
+    const keyboardActive = state.keyboardNavigating && state.query === query;
+    const selectedCode = keyboardActive ? clean(state.suggestions[state.activeSuggestion]?.code) : '';
+    const incoming = Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.suggestions) ? data.suggestions : []);
+    // Remote refinement must not move a row underneath keyboard navigation.
+    // Use only the current response's candidates; keep surviving rows in their
+    // existing order and append newly discovered ones.
+    let rows = incoming;
+    if (keyboardActive) {
+      const byCode = new Map(incoming.map(node => [clean(node.code), node]));
+      rows = [];
+      for (const previous of state.suggestions) {
+        const code = clean(previous.code);
+        if (byCode.has(code)) { rows.push(byCode.get(code)); byCode.delete(code); }
+      }
+      rows.push(...byCode.values());
+    }
     state.searching = true;
     state.query = query;
-    state.suggestions = Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.suggestions) ? data.suggestions : []);
+    state.suggestions = rows;
     state.suggestionMeta = data || null;
-    state.activeSuggestion = state.suggestions.length ? 0 : -1;
+    state.activeSuggestion = keyboardActive
+      ? rows.findIndex(node => clean(node.code) === selectedCode)
+      : (rows.length ? 0 : -1);
     renderSuggestions();
 
     const top = state.suggestions[0];
@@ -1786,7 +1805,7 @@
 
   function setActiveSuggestion(index) {
     if (!state.suggestions.length) return;
-    const next = ((index % state.suggestions.length) + state.suggestions.length) % state.suggestions.length;
+    const next = Math.max(0, Math.min(state.suggestions.length - 1, index));
     const previous = state.activeSuggestion;
     state.activeSuggestion = next;
     const oldRow = previous >= 0 ? document.getElementById(`icd-suggestion-${previous}`) : null;
@@ -1814,6 +1833,7 @@
     state.suggestionError = '';
     state.suggestionOpen = false;
     state.activeSuggestion = -1;
+    state.keyboardNavigating = false;
     if (!preserveInput && el.icdSearch?.value) el.icdSearch.value = '';
     updateSearchClear();
     renderSuggestions();
@@ -2019,6 +2039,7 @@
       clearTimeout(searchTimer);
       searchAbortController?.abort();searchAbortController=null;
       ++state.requestId;state.suggestionLoading=false;state.suggestionError='';
+      state.keyboardNavigating = false;
       const value = clean(el.icdSearch.value);
       if (value.length < 2) {
         clearSearch({ preserveInput:true });
@@ -2061,12 +2082,16 @@
       }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
+        state.keyboardNavigating = true;
         const direction = event.key === 'ArrowDown' ? 1 : -1;
         setActiveSuggestion(state.activeSuggestion + direction);
         return;
       }
       if (event.key === 'Enter') {
         event.preventDefault();
+        // If refinement removed the selected candidate, require a new
+        // explicit keyboard selection instead of opening another diagnosis.
+        if (state.keyboardNavigating && state.activeSuggestion < 0) return;
         const index = state.activeSuggestion >= 0 ? state.activeSuggestion : 0;
         const node = state.suggestions[index];
         if (node) void openNode(clean(node.code));
@@ -2075,6 +2100,7 @@
       if (event.key === 'Escape') {
         event.preventDefault();
         state.suggestionOpen = false;
+        state.keyboardNavigating = false;
         renderSuggestions();
       }
     });
@@ -2153,6 +2179,7 @@
     document.addEventListener('pointerdown', event => {
       if (event.target.closest('#icdSearchBox') || event.target.closest('#icdSuggestions') || event.target.closest('#icdClarificationPanel') || event.target.closest('#icdAiConsent') || event.target.closest('#icdUnderstandTerm') || event.target.closest('#icdAiCancel') || event.target.closest('#icdMemoryTools') || event.target.closest('#icdMemoryReview')) return;
       state.suggestionOpen = false;
+      state.keyboardNavigating = false;
       renderSuggestions();
     });
 

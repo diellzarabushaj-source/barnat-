@@ -355,12 +355,19 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      await page.getByRole('button',{name:'Pastro kërkimin e seksioneve'}).click();
      await expect(results).toBeHidden();
      await expect(search).toBeFocused();
+     const lockedBooks = page.locator('.nav-stack [data-locked-href="/librat-mjekesore.html"]');
+     await expect(lockedBooks).toBeVisible();
+     await expect(lockedBooks).toHaveAttribute('aria-disabled','true');
+     await expect(lockedBooks.locator('.drx-feature-lock')).toBeVisible();
+     assert.equal(await lockedBooks.getAttribute('href'), null, 'Locked books must not expose a navigation link');
      await search.fill('libra');
-     await expect(results.getByRole('link')).toHaveAttribute('href','/librat-mjekesore.html');
-     if (width===320) await results.getByRole('link').click();
+     const lockedResult = results.getByRole('link');
+     await expect(lockedResult).toHaveAttribute('aria-disabled','true');
+     await expect(lockedResult.locator('.drx-feature-lock')).toBeVisible();
+     assert.equal(await lockedResult.getAttribute('href'), null);
+     if (width===320) await lockedResult.dispatchEvent('click');
      else await search.press('Enter');
-     await expect(page).toHaveURL(/librat-mjekesore\.html$/);
-     await expect(page.locator('#booksTitle')).toBeVisible();
+     await expect(page).toHaveURL(/index\.html(?:[?#].*)?$/);
     }
     assert.deepEqual(errors,[],`${name}/${width}: runtime errors`);
     checked++;await page.close();

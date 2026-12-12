@@ -176,11 +176,11 @@ async function broadcast(message) {
 async function precacheShell() {
   const critical = ['/manifest.webmanifest', '/brand/drx-mark-on-light.svg',
     '/brand/drx-horizontal-on-dark.svg', '/fonts/inter-latin-variable-normal.woff2',
-    '/sidebar-taxonomy-v3.js', '/sidebar-taxonomy-core-v3.js', '/drx-dashboard-stripe.css',
+    '/sidebar-taxonomy-v3.js', '/sidebar-taxonomy-core-v3.js', '/sidebar-taxonomy-core-v3.js?v=device-status-20261206', '/drx-dashboard-stripe.css',
     '/brand/drx-app-192.png','/brand/drx-app-512.png','/brand/drx-app-maskable-512.png','/brand/drx-apple-touch-180.png'];
   const results = await Promise.allSettled(critical.map(async path => {
     const request = requestFor(path);
-    const response = await timeoutFetch(request);
+    const response = await timeoutFetch(new Request(request, { cache:'no-store' }));
     if (!response.ok || response.redirected) throw new Error(path);
     await putIfCacheable(STATIC_CACHE, request, response);
   }));
