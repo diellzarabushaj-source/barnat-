@@ -84,9 +84,9 @@ async function mockRegistryV2Data(page) {
       body:JSON.stringify({
         ok:true,
         cards:[
-          { registryNumber:'101', adultDose:'500 mg çdo 8 orë', adultRoute:'PO', pediatricDose:'20–40 mg/kg/ditë', pediatricRoute:'PO' },
-          { registryNumber:'202', adultDose:'500–1000 mg çdo 6–8 orë', adultRoute:'PO', pediatricDose:'10–15 mg/kg çdo 4–6 orë', pediatricRoute:'PO' },
-          { registryNumber:'303', adultDose:'1–2 inhalime sipas nevojës', adultRoute:'Inhalim', pediatricDose:'Sipas moshës dhe planit klinik', pediatricRoute:'Inhalim' },
+          { registryNumber:'101', drugId:'11111111-1111-4111-8111-111111111111', adultDose:'500 mg çdo 8 orë', adultRoute:'PO', pediatricDose:'20–40 mg/kg/ditë', pediatricRoute:'PO' },
+          { registryNumber:'202', drugId:'22222222-2222-4222-8222-222222222222', adultDose:'500–1000 mg çdo 6–8 orë', adultRoute:'PO', pediatricDose:'10–15 mg/kg çdo 4–6 orë', pediatricRoute:'PO' },
+          { registryNumber:'303', drugId:'33333333-3333-4333-8333-333333333333', adultDose:'1–2 inhalime sipas nevojës', adultRoute:'Inhalim', pediatricDose:'Sipas moshës dhe planit klinik', pediatricRoute:'Inhalim' },
         ],
       }),
     });
