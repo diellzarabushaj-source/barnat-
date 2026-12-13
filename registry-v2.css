@@ -1605,3 +1605,39 @@ html[data-drx-app="registry-v2"] body .crumb-sep{color:#53677b}
   .detail-drawer .drawer-foot .button{min-width:0;white-space:normal}
   .drawer-backdrop{backdrop-filter:none}
 }
+
+
+/* Clinical registry columns: preserve full indications and class; separate
+   source summaries from published review metadata without changing doses. */
+html[data-drx-app="registry-v2"] .registry-table td:is([data-col="drugClass"],[data-col="use"]) .cell-clamp {
+  display:block; overflow:visible; max-height:none; -webkit-line-clamp:unset;
+  line-clamp:unset; white-space:normal; overflow-wrap:anywhere;
+  font-size:13px; line-height:1.52;
+}
+html[data-drx-app="registry-v2"] .registry-table td[data-col="drugClass"] .cell-clamp {font-weight:500}
+html[data-drx-app="registry-v2"] .registry-table td:is([data-col="adultDose"],[data-col="pediatricDose"]) .dose-text {
+  font-size:13px; line-height:1.55; overflow-wrap:anywhere; -webkit-line-clamp:3;
+}
+html[data-drx-app="registry-v2"] .registry-table .dose-cell.is-expanded .dose-text {
+  -webkit-line-clamp:unset; line-clamp:unset; overflow:visible;
+}
+html[data-drx-app="registry-v2"] .dose-review-note,
+html[data-drx-app="registry-v2"] .dose-route-missing {
+  display:block; font-size:12px; line-height:1.45; overflow-wrap:anywhere;
+}
+html[data-drx-app="registry-v2"] .dose-review-note {font-weight:600; text-decoration:underline dotted; text-underline-offset:3px}
+html[data-drx-app="registry-v2"] .dose-route-missing {color:inherit; font-weight:400}
+html[data-drx-app="registry-v2"] .dose-toggle {min-height:32px; font-size:12px; line-height:1.3}
+@media(min-width:761px){
+  html[data-drx-app="registry-v2"] .registry-table :is(th,td)[data-col="drugClass"]{width:225px}
+  html[data-drx-app="registry-v2"] .registry-table :is(th,td)[data-col="use"]{width:260px}
+  html[data-drx-app="registry-v2"] .registry-table :is(th,td):is([data-col="adultDose"],[data-col="pediatricDose"]){width:235px}
+  html[data-drx-app="registry-v2"] .registry-table th:is([data-col="drugClass"],[data-col="use"],[data-col="adultDose"],[data-col="pediatricDose"]) .sort-head{font-weight:600;line-height:1.35;text-align:left}
+  html[data-drx-app="registry-v2"] .registry-table th:is([data-col="drugClass"],[data-col="use"],[data-col="adultDose"],[data-col="pediatricDose"]) .column-filter-trigger{flex-basis:32px;width:32px;height:32px}
+  html[data-drx-app="registry-v2"] .registry-table td:is([data-col="drugClass"],[data-col="use"],[data-col="adultDose"],[data-col="pediatricDose"]){vertical-align:top;padding-block:14px}
+}
+@media(max-width:760px){
+  html[data-drx-app="registry-v2"] .registry-table td:is([data-col="drugClass"],[data-col="use"]) .cell-clamp,
+  html[data-drx-app="registry-v2"] .registry-table td:is([data-col="adultDose"],[data-col="pediatricDose"]) .dose-text{font-size:14px}
+  html[data-drx-app="registry-v2"] .registry-table .dose-toggle{min-height:44px}
+}
