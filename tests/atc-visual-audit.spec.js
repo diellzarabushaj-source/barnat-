@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 const fs = require('node:fs');
+const {facets, filterRows} = require('../lib/registry-column-data.js');
 
 const BASE = 'http://127.0.0.1:4173';
 const OUTPUT = '/tmp/atc-visual';
@@ -8,13 +9,23 @@ fs.mkdirSync(OUTPUT, { recursive:true });
 
 test.use({ serviceWorkers:'block' });
 
+function sendSubstances(route, rows, query) {
+  const filtered = filterRows(rows, query, {}, 'substance');
+  return route.fulfill({json:{
+    ok:true, column:'substance', meta:{completeRegistry:true},
+    ...facets(filtered, 'substance', '', Number(query.offset)),
+  }});
+}
+
 async function mockAtc(page) {
   await page.route('**/api/drug-search**', route => {
-    const code = new URL(route.request().url()).searchParams.get('atc');
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    const code = query.atc;
     const rows = ['20 mg', '40 mg'].map((strength, index) => ({
       id:String(index + 1), tradeName:'PRODUKT TESTUES', activeSubstance:'Substancë testuese',
       strength, form:'Tabletë', atc:code + 'AA01',
     }));
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
     return route.fulfill({json:{ok:true, rows, pagination:{total:2, totalPages:1}}});
   });
   await page.route('**/api/auth*', async route => {
@@ -210,7 +221,6 @@ test('late ATC counts preserve the current search result and keyboard focus', as
 });
 
 test('only exclusively pediatric products are highlighted and filtered before pagination', async ({page}) => {
-  const {filterRows} = require('../lib/registry-column-data.js');
   const rows = Array.from({length:21}, (_, i) => ({
     id:String(i), tradeName:i === 0 ? 'TEST KIDS' : 'PRODUKT TESTUES ' + i, form:'Syrup', atc:'N02AA01',
     approvedPopulation:i === 0 ? null : i < 10 ? (i % 2 ? 'Adult only' : 'Pediatric and adult both') : 'Pediatric only',
@@ -221,6 +231,7 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await mockAtc(page);
   await page.route('**/api/drug-search**', route => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
     if (query.view === 'registry-detail') return route.fulfill({json:{row:rows[Number(query.id)]}});
     const all = filterRows(rows, query, {});
     const start = (Number(query.page) - 1) * query.pageSize;
@@ -301,7 +312,8 @@ test('only exclusively pediatric products are highlighted and filtered before pa
 test('the pediatric-only filter rejects a shared product even if the server returns it', async ({page}) => {
   await mockAtc(page);
   await page.route('**/api/drug-search**', route => {
-    if (!new URL(route.request().url()).searchParams.has('columnFilters')) return route.fallback();
+    const params = new URL(route.request().url()).searchParams;
+    if (params.get('view') !== 'registry-page' || !params.has('columnFilters')) return route.fallback();
     const row = {id:'1', tradeName:'PRODUKT TESTUES', atc:'N02AA01', approvedPopulation:'Pediatric and adult both'};
     return route.fulfill({json:{rows:[row], pagination:{total:1}}});
   });
@@ -316,7 +328,6 @@ test('the pediatric-only filter rejects a shared product even if the server retu
 });
 
 test('adult and shared filters are exact, survive ATC navigation and reset cleanly on mobile', async ({page}) => {
-  const {filterRows} = require('../lib/registry-column-data.js');
   const rows = ['Adult only','Pediatric and adult both','Adult and paediatric','Pediatric only',null].map((approvedPopulation, i) => ({
     id:String(i), tradeName:'TEST ' + i, approvedPopulation, atc:'N02AA01', form:'Tabletë',
   }));
@@ -324,6 +335,7 @@ test('adult and shared filters are exact, survive ATC navigation and reset clean
   await mockAtc(page);
   await page.route('**/api/drug-search**', route => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
     if (query.view === 'registry-detail') return route.fulfill({json:{row:rows[Number(query.id)]}});
     const found = filterRows(rows, query, {});
     return route.fulfill({json:{rows:found, pagination:{total:found.length,totalPages:1}}});
@@ -385,7 +397,7 @@ test('filtering and navigating nested categories only commits a choice on select
   const requests = [];
   page.on('request', request => {
     const url = new URL(request.url());
-    if (url.pathname === '/api/drug-search') requests.push(url.searchParams.get('atc'));
+    if (url.pathname === '/api/drug-search' && url.searchParams.get('view') === 'registry-page') requests.push(url.searchParams.get('atc'));
   });
   await page.goto(BASE + '/klasifikimi.html#B');
   await expect(page.locator('#atcMedicinesCount')).toHaveText('2');
@@ -470,7 +482,6 @@ test('all catalog entries have their original names, parents and disclosure cont
 });
 
 test('cards and compact list share the same entries, filter, pagination and detail focus', async ({page}) => {
-  const {filterRows} = require('../lib/registry-column-data.js');
   const records = Array.from({length:67}, (_,i) => ({
     id:String(i + 1), tradeName:i ? 'BAR TESTUES ' + (i + 1) : 'EMËR'.repeat(20),
     activeSubstance:'Përbërës'.repeat(12), strength:'100 mg + 150 mg + 300 mg / 5 ml',
@@ -480,6 +491,7 @@ test('cards and compact list share the same entries, filter, pagination and deta
   await mockAtc(page);
   await page.route('**/api/drug-search**', route => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, records, query);
     if (query.view === 'registry-detail') return route.fulfill({json:{row:records[Number(query.id) - 1]}});
     const rows = filterRows(records, query, {});
     const start = (Number(query.page) - 1) * Number(query.pageSize);
@@ -530,4 +542,134 @@ test('cards and compact list share the same entries, filter, pagination and deta
   await expect(page).toHaveURL(/#N03$/);
   await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
   expect(await size.evaluate(el => getComputedStyle(el).color === getComputedStyle(document.querySelector('.atc-page')).color)).toBe(true);
+});
+
+test('active substances span all pages, preserve distinct names and transfer both filters to the registry', async ({page}) => {
+  const variants = ['amoxicilin', 'Amoxicilline', 'amoxycillin', 'AMOXICILLIN', 'Amoxicillin sodium',
+    'Amoxicillin trihydrate', 'Amoxicillin; Clavulanic acid', 'amoxicilin; Clavulanic acid', ''];
+  const rows = [...Array.from({length:151}, (_,i) => 'Substancë ' + i), ...variants].map((activeSubstance, i) => ({
+    activeSubstance, id:String(i), tradeName:'TEST ' + i, atc:'J01CA04', form:'Tabletë',
+    approvedPopulation:i === 151 ? 'Pediatric only' : 'Adult only',
+  }));
+  rows.push({id:'other', tradeName:'TEST N', activeSubstance:'Amoxicillin', approvedPopulation:'Pediatric only', atc:'N03AG01'});
+  const requests = [];
+  await page.setViewportSize({width:320,height:700});
+  await mockAtc(page);
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') {
+      requests.push([query.atc, query.offset]);
+      return sendSubstances(route, rows, query);
+    }
+    if (query.view === 'registry-detail') return route.fulfill({json:{row:rows.find(item => item.id === query.id)}});
+    const all = filterRows(rows, query, {});
+    const start = (Number(query.page) - 1) * Number(query.pageSize);
+    const end = start + Number(query.pageSize);
+    return route.fulfill({json:{rows:all.slice(start, end), pagination:{
+      total:all.length, totalPages:Math.ceil(all.length / query.pageSize), hasNext:all.length > end,
+    }}});
+  });
+  await page.route('**/api/dosage**', route => route.fulfill({json:{}}));
+  await page.goto(BASE + '/klasifikimi.html#J01');
+  const count = page.locator('#atcSubstanceCount');
+  const quick = page.locator('#atcSubstanceQuick');
+  const open = page.locator('#atcShowSubstances');
+  const items = page.locator('#atcSubstanceList button');
+  const results = page.locator('#atcMedicineList li');
+  const link = page.locator('#atcPathRegistry');
+  await expect(count).toHaveText('155');
+  await expect(page.locator('#atcMedicinesCount')).toHaveText('160');
+  await expect(results).toHaveCount(30);
+  await expect(quick.getByRole('button', {name:'Amoxicillin, 4 barna', exact:true})).toBeVisible();
+  await page.locator('#atcMedicineNext').click();
+  await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 2 / 6');
+  await open.click();
+  await expect(items).toHaveCount(155);
+  const search = page.locator('#atcSubstanceSearch');
+  await search.fill('substance 150');
+  await expect(items).toHaveCount(1);
+  await search.fill('xxxxx');
+  await expect(items).toHaveCount(0);
+  await expect(page.locator('#atcSubstanceSummary')).toContainText('Nuk u gjet');
+  await search.fill('amoxycillin');
+  await expect(items.locator('span')).toHaveText(['Amoxicillin','Amoxicillin sodium','Amoxicillin trihydrate','Amoxicillin; Clavulanic acid']);
+  await expect(items.locator('small')).toHaveText(['4 barna','1 bar','1 bar','2 barna']);
+  await assertNoDocumentOverflow(page, 'substance menu');
+  await search.press('ArrowDown');
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(results).toHaveCount(4);
+  await expect(results.locator('.atc-medicine-copy small')).toHaveText(Array(4).fill('Amoxicillin · Tabletë'));
+  await expect(results.locator('[data-population="child"]')).toHaveCount(1);
+  expect(requests).toEqual([['J01','0'],['J01','150']]);
+  await results.first().locator('button').click();
+  await expect(page.locator('#atcDrugBody').getByText('amoxicilin',{exact:true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.locator('#atcChildren').check();
+  await expect(results).toHaveCount(1);
+  await expect(count).toHaveText('1');
+  const query = Object.fromEntries(new URL(await link.getAttribute('href'), BASE).searchParams);
+  expect(query.atc).toBe('J01');
+  expect(JSON.parse(query.columnFilters)).toEqual({
+    substance:{mode:'include',values:['Amoxicillin']}, population:{mode:'include',values:['Vetëm pediatrik']},
+  });
+  await page.getByRole('radio', {name:'Për të dyja grupmoshat'}).check();
+  await expect(results).toHaveCount(0);
+  await expect(page.locator('#atcMedicinesStatus')).toContainText('Amoxicillin');
+  await page.locator('#atcAgeReset').click();
+  await expect(results).toHaveCount(4);
+  await expect(count).toHaveText('155');
+  await quick.getByRole('button', {name:/Hiq filtrin/}).click();
+  await expect(results).toHaveCount(30);
+  await expect(link).toHaveAttribute('href','/index.html?atc=J01');
+  await quick.getByRole('button',{name:'Amoxicillin, 4 barna'}).click();
+  await expect(results).toHaveCount(4);
+  await page.locator('#atcGroupSelect').selectOption('N');
+  await expect(link).toHaveAttribute('href','/index.html?atc=N');
+  await expect(count).toHaveText('1');
+  await expect(quick.getByRole('button',{name:'Amoxicillin, 1 bar'})).toBeVisible();
+  await expect(results).toHaveText([/TEST N/]);
+  await assertNoDocumentOverflow(page, 'substance selection');
+});
+
+test('incomplete or stale substance lists never replace the active group and mismatched results are rejected', async ({page}) => {
+  let fail = true;
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  await mockAtc(page);
+  await page.route('**/api/drug-search**', async route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets' && query.atc === 'N') {
+      if (fail) {
+        fail = false;
+        return route.fulfill({json:{column:'substance',meta:{completeRegistry:true},offset:0,total:2,hasMore:false,
+          values:[{value:'Gabim',count:1}] }});
+      }
+      await pending;
+      return sendSubstances(route, [{atc:'N03AG01',activeSubstance:'E vjetër'}], query);
+    }
+    if (query.view === 'registry-page' && query.columnFilters) {
+      return route.fulfill({json:{rows:[{id:'test',tradeName:'TEST',atc:'A01AA01',activeSubstance:'Tjetër'}]}});
+    }
+    return route.fallback();
+  });
+  await page.goto(BASE + '/klasifikimi.html#N');
+  const quick = page.locator('#atcSubstanceQuick');
+  await expect(page.locator('#atcSubstanceRetry')).toBeVisible();
+  await expect(page.locator('#atcMedicineList li')).toHaveCount(2);
+  await expect(quick).toBeEmpty();
+  const requested = page.waitForRequest(req => req.url().includes('view=registry-facets'));
+  await page.locator('#atcSubstanceRetry').click();
+  await requested;
+  await page.locator('#atcGroupSelect').selectOption('A');
+  await expect(quick).toContainText('Substancë testuese');
+  release();
+  await page.locator('#atcShowSubstances').click();
+  await expect(page.locator('#atcSubstanceCode')).toHaveText('A');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#atcShowSubstances')).toBeFocused();
+  await quick.locator('button').click();
+  await expect(page.locator('#atcMedicineRetry')).toBeVisible();
+  await expect(page.locator('#atcMedicineList li')).toHaveCount(0);
+  await expect(quick).not.toContainText('E vjetër');
 });

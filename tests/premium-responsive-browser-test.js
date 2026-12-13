@@ -64,6 +64,10 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
     if (url.searchParams.has('atc')) {
      const atc = url.searchParams.get('atc');
      const matches = [atcDrug, atcOther].filter(drug => drug.atc.startsWith(atc));
+     if (url.searchParams.get('view') === 'registry-facets') {
+      const {facets} = require('../lib/registry-column-data.js');
+      return route.fulfill({json:{ok:true,column:'substance',meta:{completeRegistry:true},...facets(matches, 'substance')}});
+     }
      return route.fulfill({json:{ok:true,rows:matches,pagination:{total:matches.length,totalPages:1,hasNext:false}}});
     }
     if (url.searchParams.get('view') === 'registry-detail') return route.fulfill({json:{ok:true,row:{...rows[0],packaging:'20 tableta',manufacturer:'Test'}}});
