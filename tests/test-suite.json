@@ -232,5 +232,6 @@
   "tests/medlex-workspace-test.js",
   "tests/medlex-chapters-test.js",
   "tests/medlex-study-progress-test.js",
-  "tests/medlex-cache-refresh-test.js"
+  "tests/medlex-cache-refresh-test.js",
+  "tests/registry-clinical-table-audit-test.js"
 ]
