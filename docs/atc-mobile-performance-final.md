@@ -58,18 +58,27 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
   `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js --project=chromium`
   mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
 
-### Filtri “Vetëm për fëmijë”
+### Filtri sipas grupmoshës
 
-- Lista dhe kartela përdorin fushën e regjistrit `approvedPopulation`.
-  Vetëm barnat ekskluzivisht pediatrike kanë rresht rozë dhe theksim rozë në
-  kartelë. “Fëmijë dhe të rritur” ka etiketë neutrale në listën e plotë dhe
-  në kartelë. Emri, forma dhe prania e një doze nuk
-  përdoren për të përcaktuar grupmoshën. Vlerat e panjohura mbeten pa etiketë.
-- Filtri zgjedh vetëm vlerën “Vetëm pediatrik” në kolonën e grupmoshës
-  para ndarjes në faqe. Ndryshimi i kodit ATC ruan zgjedhjen dhe kthehet në
-  faqen e parë. “Hap në regjistër” përcjell edhe filtrin. Totali i barnave
-  i përket listës së filtruar. Numrat e përgjithshëm pranë kategorive fshihen
-  kur filtri është aktiv.
-- Te produktet vetëm për fëmijë, kartela e shfaq dozologjinë pediatrike
-  para asaj për të rritur. Shkurtorja “Për fëmijë” e çon fokusin te ai seksion. Të dyja
-  seksionet ruajnë tekstin burimor dhe mesazhet për dozat që mungojnë.
+Lista dhe kartela lexojnë grupmoshën nga fusha `approvedPopulation` me të
+njëjtin interpretim si kolona e regjistrit. Emri, forma dhe prania e një
+doze nuk përdoren për të përcaktuar grupmoshën.
+
+| Zgjedhja | Barnat që shfaqen |
+| --- | --- |
+| Të gjitha | Të gjitha barnat e kodit ATC, edhe ato pa grupmoshë të përcaktuar |
+| Vetëm për fëmijë | Vetëm barnat e regjistruara si “Vetëm pediatrik” |
+| Vetëm për të rritur | Vetëm barnat e regjistruara si “Vetëm të rritur” |
+| Për të dyja | Vetëm barnat e regjistruara si “Të rritur + pediatrik” |
+
+- Filtrat zënë dy rreshta në telefon. Me tastierë, shigjetat ndryshojnë
+  grupmoshën. Nëse nuk ka rezultate, “Shfaq të gjitha barnat” heq filtrin
+  dhe ruan kodin ATC.
+- Rezultatet filtrohen para ndarjes në faqe. Ndryshimi i kodit ATC ruan
+  zgjedhjen dhe kthehet në faqen e parë. “Hap në regjistër” përcjell kodin
+  dhe të njëjtin filtër. Numri pranë “Barnat” i përket listës së filtruar.
+  Numrat e përgjithshëm pranë kategorive fshihen kur filtri është aktiv.
+- Vetëm barnat ekskluzivisht pediatrike kanë rresht rozë dhe dozologjinë
+  pediatrike të parën. Në kartelat për të dyja grupmoshat, butonat “Të rritur”
+  dhe “Fëmijë” e çojnë fokusin te seksionet përkatëse. Të dy seksionet
+  ruajnë tekstin burimor dhe mesazhet për dozat që mungojnë.

@@ -18,10 +18,10 @@
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "klasifikimi.html": {
-    "classification-v2.css": "20261213-atc-pediatric-only",
+    "classification-v2.css": "20261213-atc-age-groups",
     "registry-column-model.js": "20261006-substances",
-    "atc-drugs.js": "20261213-atc-pediatric-only",
-    "classification-v2.js": "20261213-atc-children",
+    "atc-drugs.js": "20261213-atc-age-groups",
+    "classification-v2.js": "20261213-atc-age-groups",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
     "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"

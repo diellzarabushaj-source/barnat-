@@ -54,7 +54,7 @@
     subdivision:'',
     query:'',
     counts:null,
-    childrenOnly:false,
+    age:null,
   };
 
   const $ = id => document.getElementById(id);
@@ -64,7 +64,8 @@
     metricGroups:$('metricGroups'), metricCategories:$('metricCategories'), metricClassified:$('metricClassified'), metricCoverage:$('metricCoverage'), metricUnclassified:$('metricUnclassified'),
     atcSearch:$('atcSearch'), clearSearchButton:$('clearSearchButton'), atcStatusText:$('atcStatusText'),
     selection:$('atcSelection'), categoryPanelTitle:$('categoryPanelTitle'), categoryContext:$('atcCategoryContext'), categoryList:$('categoryList'),
-    atcWorkspace:$('atcWorkspace'), children:$('atcChildren'), groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
+    atcWorkspace:$('atcWorkspace'), ages:$('atcAges'), resetAge:$('atcAgeReset'),
+    groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
     categoryView:$('categoryView'), searchResultsView:$('searchResultsView'), searchResultCount:$('searchResultCount'), searchResults:$('searchResults'),
     atcPath:$('atcPath'), atcPathItems:$('atcPathItems'), atcPathRegistry:$('atcPathRegistry'), toast:$('toast'),
   };
@@ -191,7 +192,7 @@
   function registryUrl(code) {
     const url = new URL('/index.html', location.origin);
     if (code) url.searchParams.set('atc', code);
-    if (state.childrenOnly) url.searchParams.set('columnFilters', medicines.childrenFilter);
+    medicines.applyAgeFilter(url.searchParams, state.age);
     return url.pathname + url.search;
   }
 
@@ -337,8 +338,12 @@
 
   function updateMedicines() {
     const code = state.subdivision || state.category || state.group;
+    const key = el.ages.querySelector(':checked').value;
+    state.age = medicines.ageForKey(key);
+    // Counts in the catalog cover all ages, even when the medicine list is filtered.
+    el.atcWorkspace.dataset.age = key;
     el.atcPathRegistry.href = registryUrl(code);
-    medicines.select(code, state.childrenOnly);
+    medicines.select(code, state.age);
   }
 
   function renderClassification() {
@@ -553,12 +558,12 @@
 
   function bindEvents() {
     el.groupSelect.addEventListener('change', () => selectGroup(el.groupSelect.value, {reveal:false}));
-    el.children.addEventListener('click', () => {
-      state.childrenOnly = !state.childrenOnly;
-      el.children.setAttribute('aria-pressed', String(state.childrenOnly));
-      // Catalog counts cover all ages and must not read as filtered totals.
-      el.atcWorkspace.toggleAttribute('data-children', state.childrenOnly);
+    el.ages.addEventListener('change', updateMedicines);
+    el.resetAge.addEventListener('click', () => {
+      const all = el.ages.querySelector('[value="all"]');
+      all.checked = true;
       updateMedicines();
+      all.focus();
     });
     el.showCategories.addEventListener('click', () => {
       el.categoryPanelTitle.focus({preventScroll:true});
