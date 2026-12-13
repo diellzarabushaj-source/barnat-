@@ -46,6 +46,8 @@ Në `klasifikimi.html`, emri i grupit dhe kodi aktiv shfaqen pranë lidhjes për
 regjistrin. Në nivelin e grupit nuk ka rrugë të përsëritur. Në nivelet e tjera
 butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 
+- “Grupi anatomik” hap 14 grupet me ikonat dhe kodet përkatëse. Kërko me emër
+  ose kod. Kur ka një rezultat të vetëm, Enter e zgjedh atë.
 - “Kategoritë” hap listën e grupit aktiv pranë kërkimit. Në telefon të dy
   përzgjedhësit qëndrojnë në një rresht nën kërkim. Lista e barnave përdor
   gjithë gjerësinë e panelit.
@@ -53,7 +55,7 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
   Prek emrin për të zgjedhur një kategori, një nënndarje farmakologjike
   ose një nënndarje kimike. “Të gjitha kategoritë” rikthen tërë grupin.
   Kur e rihap menunë, dega aktive është e hapur dhe zgjedhja ka shenjën ✓.
-- Kërkimi në menu kufizohet te grupi aktual dhe tregon edhe nivelet mbi
+- Kërkimi në menunë e kategorive kufizohet te grupi aktual dhe tregon edhe nivelet mbi
   rezultatin. Kërkimi kryesor vazhdon të përfshijë të gjitha grupet.
 - Me tastierë, ↑ dhe ↓ kalojnë mes emrave të dukshëm. → hap nënlistën ose
   kalon te zëri i parë dhe ← e mbyll ose kthehet një nivel lart.
@@ -90,13 +92,13 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 - Pamja fillestare shfaq deri në 30 barna në faqe. Zgjedhësi lejon edhe
   10 ose 20 barna. Ndryshimi i numrit kthen listën në faqen e parë dhe
   ruan filtrin e grupmoshës e kodin ATC.
-- Butonat “Kartela” dhe “Listë kompakte” ndryshojnë paraqitjen e të njëjtave
-  rezultate. Faqja dhe renditja ruhen pa kërkesë të re te regjistri.
-- Numri i kolonave varet nga hapësira e panelit. Tekstet e gjata kalojnë
-  në rreshtin tjetër. Prekja e kartelës hap hollësitë e barit dhe mbyllja
-  e tyre rikthen fokusin te i njëjti bar.
-- Efekti i ngritjes së lehtë të kartelës përdoret vetëm me tregues preciz
-  dhe kur pajisja lejon animacionet. Në telefon mjafton një prekje.
+- Pamja fillestare “Tabelë” ka gjashtë kolona për barin, fortësinë,
+  substancën aktive, formën, grupmoshën dhe kodin ATC. Kur paneli është i
+  ngushtë, emri dhe fortësia qëndrojnë lart dhe hollësitë vijojnë poshtë.
+- “Listë kompakte” bashkon substancën dhe formën në të njëjtin përshkrim.
+  Ndërrimi i pamjes ruan filtrat, faqen dhe renditjen pa kërkesë të re te
+  regjistri. Prekja e rreshtit hap hollësitë e barit dhe mbyllja e tyre
+  rikthen fokusin te i njëjti bar.
 
 ### Filtri sipas grupmoshës
 

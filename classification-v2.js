@@ -255,8 +255,35 @@
     return [...nodes.values()].filter(node => node.code.length === 3);
   }
 
+  // Both fields use the same keyboard, search and focus behaviour.
+  let pickerTrigger;
+  function groupCount(code) {
+    const total = drugCount(code);
+    return total === null ? '' : countLabel(total);
+  }
+
+  function renderGroupChoices(query) {
+    const entries = Object.entries(groups()).filter(([code, name]) => normalize(`${code} ${name}`).includes(query));
+    el.categoryContext.textContent = `${entries.length} ${entries.length === 1 ? 'grup' : 'grupe'}`;
+    el.categoryList.innerHTML = entries.map(([code, name]) => {
+      const current = state.group === code;
+      return `<li class="atc-option">
+        <a href="#${code}" class="atc-category-choice" data-group-choice="${code}" ${current ? 'aria-current="location"' : ''}>
+          <span class="atc-anatomy" aria-hidden="true">${ATC_ICON(GROUP_SYMBOLS[code] || GROUP_SYMBOLS.V)}</span>
+          <span class="atc-anatomy-code">${code}</span>
+          <strong>${escapeHtml(name)}</strong>
+          <small class="category-count">${groupCount(code)}</small>
+          ${current ? ICON_CHECK : ''}
+        </a>
+      </li>`;
+    }).join('');
+    el.categoryList.scrollTop = 0;
+    el.categoryEmpty.hidden = entries.length > 0;
+  }
+
   function renderCategories() {
     const query = normalize(el.categorySearch.value);
+    if (pickerTrigger === el.groupSelect) return renderGroupChoices(query);
     const active = state.subdivision || state.category || state.group;
     const largest = largestCategory(categoryEntries(state.group));
     const branches = categoryTree(state.group);
@@ -277,7 +304,8 @@
         <div class="atc-option">
           <a class="atc-category-choice" href="#${code}" ${attribute}="${code}" ${selected ? 'aria-current="location"' : ''}>
             <span class="atc-option-code">${code}</span>
-            <span class="category-copy"><strong>${escapeHtml(name)}</strong>${count}</span>
+            <span class="category-copy"><strong>${escapeHtml(name)}</strong></span>
+            ${count}
             ${selected ? ICON_CHECK : ''}
           </a>
           ${nested ? `<button type="button" data-expand-category="${code}" aria-label="Nënndarjet e ${code}" aria-expanded="${expanded}" aria-controls="atc-branch-${code}">${ICON_CHEVRON_RIGHT}</button>` : ''}
@@ -296,7 +324,7 @@
 
   function positionPicker() {
     if (!el.picker.open) return;
-    const anchor = el.showCategories.getBoundingClientRect();
+    const anchor = pickerTrigger.getBoundingClientRect();
     const viewport = window.visualViewport;
     const height = viewport?.height ?? innerHeight;
     const offset = viewport?.offsetTop ?? 0;
@@ -304,15 +332,28 @@
     // landscape viewport gets the full usable height for the same list.
     const top = height - (anchor.bottom - offset) < 335 ? offset + 8 : Math.max(offset, anchor.bottom) + 8;
     el.picker.style.setProperty('--picker-top', `${top}px`);
-    el.picker.style.setProperty('--picker-right', `${document.documentElement.clientWidth - anchor.right}px`);
+    const width = document.documentElement.clientWidth;
+    const panel = Math.min(520, width - 24);
+    const left = pickerTrigger === el.groupSelect ? anchor.left : anchor.right - panel;
+    el.picker.style.setProperty('--picker-left', `${Math.max(12, Math.min(left, width - panel - 12))}px`);
+    el.picker.style.setProperty('--picker-height', `${height}px`);
+    el.picker.style.setProperty('--picker-offset', `${offset}px`);
     el.picker.style.setProperty('--picker-space', `${height + offset - top - 12}px`);
   }
 
-  function openCategories() {
+  function openCategories(trigger) {
+    pickerTrigger = trigger;
+    const groupMode = trigger === el.groupSelect;
+    el.picker.dataset.mode = groupMode ? 'groups' : 'categories';
     el.categorySearch.value = '';
-    el.categoryPanelTitle.textContent = `${state.group} · ${groups()[state.group]}`;
+    el.categorySearch.placeholder = groupMode ? 'Kërko grupin ose kodin…' : 'Kërko kategorinë ose nënndarjen…';
+    el.categorySearch.setAttribute('aria-label', groupMode ? 'Kërko grupin anatomik' : 'Kërko në kategoritë e grupit');
+    el.closeCategories.setAttribute('aria-label', groupMode ? 'Mbyll grupet' : 'Mbyll kategoritë');
+    el.categoryEmpty.textContent = groupMode ? 'Nuk u gjet asnjë grup.' : 'Nuk u gjet asnjë kategori ose nënndarje në këtë grup.';
+    $('atcCategoryGuide').hidden = groupMode;
+    el.categoryPanelTitle.textContent = groupMode ? 'Grupet anatomike' : `${state.group} · ${groups()[state.group]}`;
     renderCategories();
-    el.showCategories.setAttribute('aria-expanded','true');
+    trigger.setAttribute('aria-expanded','true');
     el.picker.showModal();
     positionPicker();
     el.categoryPanelTitle.focus({preventScroll:true});
@@ -323,8 +364,8 @@
   function closeCategories() {
     if (!el.picker.open) return;
     el.picker.close();
-    el.showCategories.setAttribute('aria-expanded','false');
-    el.showCategories.focus({preventScroll:true});
+    pickerTrigger.setAttribute('aria-expanded','false');
+    pickerTrigger.focus({preventScroll:true});
   }
 
   function toggleBranch(button) {
@@ -345,6 +386,14 @@
       closeCategories();
       return;
     }
+    if (event.target === el.categorySearch && event.key === 'Enter' && !event.isComposing) {
+      const matches = el.categoryList.querySelectorAll('.atc-category-choice');
+      if (matches.length === 1) {
+        event.preventDefault();
+        matches[0].click();
+      }
+      return;
+    }
     if (event.target === el.categorySearch && !['ArrowDown','ArrowUp'].includes(event.key)) return;
     if (['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
       if (moveFocus(el.categoryList, '.atc-category-choice', event.key)) event.preventDefault();
@@ -361,7 +410,15 @@
   }
 
   function bindCategoryPicker() {
-    el.showCategories.addEventListener('click', openCategories);
+    for (const trigger of [el.groupSelect,el.showCategories]) {
+      trigger.addEventListener('click', () => openCategories(trigger));
+      trigger.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowDown') return;
+        event.preventDefault();
+        openCategories(trigger);
+        el.categorySearch.focus({preventScroll:true});
+      });
+    }
     el.closeCategories.addEventListener('click', closeCategories);
     el.picker.addEventListener('cancel', event => {
       event.preventDefault();
@@ -386,7 +443,8 @@
       event.preventDefault();
       const code = choice.dataset.subdivisionCode || choice.dataset.categoryCode;
       closeCategories();
-      if (!code) selectGroup(state.group);
+      if (choice.dataset.groupChoice) selectGroup(choice.dataset.groupChoice, {reveal:false});
+      else if (!code) selectGroup(state.group);
       else selectCategory(code.slice(0,3), code.length > 3 ? code : '');
     });
   }
@@ -438,6 +496,9 @@
   function renderClassification() {
     if (!state.group || !groups()[state.group]) state.group = Object.keys(groups())[0] || 'A';
     el.groupSelect.value = state.group;
+    $('atcGroupCode').textContent = state.group;
+    $('atcGroupValue').textContent = groups()[state.group];
+    el.groupSelect.title = `${state.group} — ${groups()[state.group]}`;
     syncSidebar();
     renderHero();
     const code = state.subdivision || state.category;
@@ -597,6 +658,9 @@
       // Patch only the counts. Late responses must not replace a focused
       // category, a search result, or the selected medicine list.
       const largest = largestCategory(categoryEntries(state.group));
+      for (const link of el.categoryList.querySelectorAll('[data-group-choice]')) {
+        link.querySelector('.category-count').textContent = groupCount(link.dataset.groupChoice);
+      }
       for (const button of el.categoryList.querySelectorAll('[data-category-code]')) {
         button.querySelector('.category-count').innerHTML = categoryDrugCount(button.dataset.categoryCode, largest);
       }
@@ -636,7 +700,6 @@
   }
 
   function bindEvents() {
-    el.groupSelect.addEventListener('change', () => selectGroup(el.groupSelect.value, {reveal:false}));
     el.ages.addEventListener('change', updateMedicines);
     el.resetAge.addEventListener('click', () => {
       const all = el.ages.querySelector('[value="all"]');
@@ -718,9 +781,6 @@
     loadSharedSidebarTaxonomy();
     const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
     if (el.searchShortcut) el.searchShortcut.textContent = isMac ? '⌘K' : 'Ctrl K';
-    for (const [code, name] of Object.entries(groups())) {
-      el.groupSelect.add(new Option(`${code} — ${name}`, code));
-    }
     bindEvents();
     const hash = readHash();
     const hadGroup = Boolean(hash.group && groups()[hash.group]);

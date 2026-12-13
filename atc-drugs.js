@@ -423,6 +423,7 @@
     const sectionNav = get('atcDrugSections');
     let code = '', page = 1, started = false, selectedAge;
     let listController, detailController, returnFocus;
+    let pageRows = [];
 
     const substances = createSubstances(fetchJson, moveFocus, updateRegistryLink, () => {
       updateRegistryLink(code);
@@ -443,40 +444,73 @@
     }
 
     function setLayout(layout) {
+      if (medicines.dataset.layout === layout) return;
       medicines.dataset.layout = layout;
+      renderPageRows();
       for (const option of layouts) {
         option.setAttribute('aria-pressed', String(option.dataset.layoutChoice === layout));
       }
     }
 
-    function renderRow(row) {
-      const item = node('li');
+    // A layout switch uses the already filtered page, without another request.
+    function renderPageRows() {
+      if (!pageRows.length) return;
+      const table = medicines.dataset.layout === 'table';
+      const view = table ? get('atcTableTemplate').content.firstElementChild.cloneNode(true) : node('ul');
+      if (!table) view.setAttribute('aria-labelledby', 'atcMedicinesTitle');
+      const body = table ? view.tBodies[0] : view;
+      for (const row of pageRows) body.append(renderRow(row, table));
+      list.replaceChildren(view);
+    }
+
+    function renderRow(row, table) {
+      const item = node(table ? 'tr' : 'li', undefined, 'atc-medicine-row');
       const button = node('button', undefined, 'atc-medicine-button');
       button.type = 'button';
       button.setAttribute('aria-haspopup', 'dialog');
-      const copy = node('span', undefined, 'atc-medicine-copy');
-      const identity = node('span', undefined, 'atc-product-name');
-      identity.append(node('strong', row.tradeName));
-      if (clean(row.strength)) identity.append(node('span', clean(row.strength), 'atc-strength'));
-      copy.append(identity);
-      const description = [names.canonicalName(row.activeSubstance), row.form].map(clean).filter(Boolean).join(' · ');
-      if (description) copy.append(node('small', description));
-      if (families?.needsReview(row.activeSubstance, row.atc)) {
-        copy.lastElementChild.append(node('em', 'Verifiko përbërjen në burim.', 'atc-review-note'));
-      }
-      const footer = node('span', undefined, 'atc-medicine-meta');
+      const strength = clean(row.strength);
+      const substance = names.canonicalName(row.activeSubstance);
+      const form = clean(row.form);
+      const name = node('strong', row.tradeName);
+      const icon = formSymbol(form);
       const age = population(row);
-      if (age) {
-        button.dataset.population = age.key;
-        footer.append(node('span', age.label, 'atc-age'));
-      }
-      footer.append(node('span', clean(row.atc), 'atc-medicine-code'));
+      if (age) item.dataset.population = age.key;
+      const ageLabel = node('span', age?.label || '—', age ? 'atc-age' : 'atc-unknown');
+      const code = node('span', clean(row.atc), 'atc-medicine-code');
       const arrow = node('span', undefined, 'atc-medicine-arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      footer.append(arrow);
-      button.append(formSymbol(clean(row.form)), copy, footer);
-      button.addEventListener('click', () => void openDetail(row, button));
-      item.append(button);
+      const review = families?.needsReview(row.activeSubstance, row.atc);
+      const note = () => node('em', 'Verifiko përbërjen në burim.', 'atc-review-note');
+
+      if (table) {
+        const product = node('td', undefined, 'atc-product-name');
+        button.append(icon, name);
+        button.setAttribute('aria-label', [row.tradeName, strength, form].filter(Boolean).join(', '));
+        product.append(button);
+        const ingredient = node('td', substance || '—', 'atc-ingredient');
+        if (review) ingredient.append(note());
+        const populationCell = node('td', undefined, 'atc-population');
+        populationCell.append(ageLabel);
+        const atc = node('td', undefined, 'atc-code-cell');
+        const meta = node('span', undefined, 'atc-medicine-meta');
+        meta.append(code, arrow);
+        atc.append(meta);
+        item.append(product, node('td', strength || '—', 'atc-strength'), ingredient,
+          node('td', form || '—', 'atc-form-name'), populationCell, atc);
+      } else {
+        const identity = node('span', undefined, 'atc-product-name');
+        identity.append(name);
+        if (strength) identity.append(node('span', strength, 'atc-strength'));
+        const description = node('small', [substance,form].filter(Boolean).join(' · '), 'atc-description');
+        if (review) description.append(note());
+        const meta = node('span', undefined, 'atc-medicine-meta');
+        if (age) meta.append(ageLabel);
+        meta.append(code,arrow);
+        button.append(icon, identity, description, meta);
+        item.append(button);
+      }
+      // The button provides native keyboard activation for the whole row.
+      item.addEventListener('click', () => void openDetail(row, button));
       return item;
     }
 
@@ -488,6 +522,7 @@
       const age = selectedAge;
       const substance = substances.selected;
       page = targetPage;
+      pageRows = [];
       count.hidden = true;
       title.setAttribute('aria-label', `Barnat · ${selectedCode}`);
       list.replaceChildren();
@@ -515,7 +550,8 @@
           throw new Error('Rezultatet nuk përputhen me substancën.');
         }
         const meta = payload.pagination || {};
-        list.replaceChildren(...rows.map(renderRow));
+        pageRows = rows;
+        renderPageRows();
         medicines.dataset.state = rows.length ? 'ready' : 'empty';
         count.hidden = !Number.isFinite(meta.total);
         count.textContent = count.hidden ? '' : meta.total.toLocaleString('sq-XK');
