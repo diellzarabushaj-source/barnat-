@@ -179,13 +179,22 @@ for(const width of [320,390,430]){
   await page.locator('#icdSearch').fill('I10');await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');
   const firstRow=page.locator('.icd-suggestion-row').first();
   await expect(firstRow).toBeVisible();
-  await expect.poll(async()=> (await firstRow.boundingBox())?.y??Infinity).toBeLessThan(360);
-  const firstResult=await firstRow.boundingBox();
+  // Refinement replaces the preview row. Record the same visible result
+  // that passed the position check instead of measuring a detached node.
+  async function measureFirstResult(){
+   let bounds;
+   await expect.poll(async()=>{
+    bounds=await firstRow.boundingBox();
+    return bounds?.y??Infinity;
+   }).toBeLessThan(360);
+   return bounds;
+  }
+  const firstResult=await measureFirstResult();
   fs.writeFileSync(info.outputPath('phone-metrics-'+width+'.json'),JSON.stringify({width,height:844,firstResultTop:firstResult.y,firstResultHeight:firstResult.height,search:await page.locator('#icdSearch').boundingBox()},null,2));
   expect(await page.locator('#icdSuggestions').evaluate(node=>getComputedStyle(node).maxHeight)).toBe('none','Phone results use the page scroll, not a second scrolling box');
   await page.screenshot({path:info.outputPath('phone-search-'+width+'.png')});
   await page.setViewportSize({width,height:500});await expect(page.locator('#icdSearch')).toBeFocused();
-  expect((await page.locator('.icd-suggestion-row').first().boundingBox()).y).toBeLessThan(360);
+  await measureFirstResult();
   await page.locator('.icd-suggestion-row').first().click();await expect(page.locator('#icdCopyDiagnosis')).toBeVisible();await expect(page.locator('#icdSearch')).not.toBeFocused();
   await expect.poll(async()=>{const r=await page.locator('#nodeHero').boundingBox();return r.y>=0&&r.y<190;}).toBe(true);
   expect((await page.locator('#icdCopyDiagnosis').boundingBox()).height).toBeGreaterThanOrEqual(44);
