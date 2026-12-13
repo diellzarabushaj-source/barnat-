@@ -4,6 +4,19 @@
   const PAGE_SIZE = 10;
   const clean = value => String(value ?? '').trim();
 
+  // Use the same population values as the registry's column filter. Never infer
+  // a child's age group from a trade name, formulation or published dosage.
+  const populations = new Map([
+    ['Vetëm pediatrik', {key:'child', children:true, label:'Vetëm për fëmijë'}],
+    ['Të rritur + pediatrik', {key:'both', children:true, label:'Fëmijë dhe të rritur'}],
+    ['Vetëm të rritur', {key:'adult', label:'Vetëm për të rritur'}],
+  ]);
+  const childValues = [...populations.keys()].filter(value => populations.get(value).children);
+  const childrenFilter = JSON.stringify({population:{mode:'include', values:childValues}});
+  function population(row) {
+    return populations.get(window.DrxRegistryColumns?.populationLabel(row.approvedPopulation));
+  }
+
   function node(tag, text, className) {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -79,7 +92,7 @@
     return section;
   }
 
-  function dosageSections(card) {
+  function dosageSections(card, preferPediatric) {
     const sections = [];
     for (const [key, label] of [['adult','Dozologjia për të rritur'], ['pediatric','Dozologjia pediatrike']]) {
       const extra = Array.isArray(card[key + 'Regimens']) ? card[key + 'Regimens'] : [];
@@ -103,7 +116,7 @@
       if (!seen.size) section.append(node('p','Nuk ka dozë të publikuar në kartelë.'));
       sections.push(section);
     }
-    return sections;
+    return preferPediatric ? sections.reverse() : sections;
   }
 
   function registrySections(detail) {
@@ -111,7 +124,7 @@
       fieldSection('Të dhënat e barit', [
         ['Substanca aktive', detail.activeSubstance], ['Fortësia', detail.strength],
         ['Forma', detail.form], ['Paketimi', detail.packaging], ['Kodi ATC', detail.atc],
-        ['Klasa', detail.drugClass], ['Përdorimi', detail.use], ['Popullata e miratuar', detail.approvedPopulation],
+        ['Klasa', detail.drugClass], ['Përdorimi', detail.use], ['Grupmosha e miratuar', population(detail)?.label || detail.approvedPopulation],
         ['Shënimi në recetë', detail.prescriptionNotation],
       ]),
       fieldSection('Regjistrimi dhe çmimi', [
@@ -124,7 +137,7 @@
     ].filter(Boolean);
   }
 
-  function clinicalSections(detail, card) {
+  function clinicalSections(detail, card, preferPediatric) {
     const sources = sourceLinks([
       ...(Array.isArray(card?.sources) ? card.sources : []),
       ...(Array.isArray(detail.sourceFields) ? detail.sourceFields.map(field => field?.value) : []),
@@ -139,13 +152,14 @@
       ['Monitorimi', profile.monitoring], ['Administrimi', profile.administrationNotes],
       ['Verifikimi', profile.verificationStatus], ['Rishikuar më', profile.reviewedAt],
     ]);
-    return [...dosageSections(card), profileSection, sources].filter(Boolean);
+    return [...dosageSections(card, preferPediatric), profileSection, sources].filter(Boolean);
   }
 
   function create(fetchJson) {
     const get = id => document.getElementById(id);
     const medicines = get('atcMedicines');
     const title = get('atcMedicinesTitle');
+    const count = get('atcMedicinesCount');
     const status = get('atcMedicinesStatus');
     const list = get('atcMedicineList');
     const retry = get('atcMedicineRetry');
@@ -155,9 +169,10 @@
     const pageLabel = get('atcMedicinePage');
     const drawer = get('atcDrugDrawer');
     const drawerTitle = get('atcDrugTitle');
+    const drawerPopulation = get('atcDrugPopulation');
     const body = get('atcDrugBody');
     const sectionNav = get('atcDrugSections');
-    let code = '', page = 1, started = false;
+    let code = '', page = 1, started = false, childrenOnly = false;
     let listController, detailController, returnFocus;
 
     function reveal() {
@@ -180,9 +195,15 @@
       copy.append(identity);
       const description = [row.activeSubstance, row.form].map(clean).filter(Boolean).join(' · ');
       if (description) copy.append(node('small', description));
+      const age = population(row);
+      if (age) {
+        button.dataset.population = age.key;
+        copy.append(node('span', age.label, 'atc-age'));
+      }
+      copy.append(node('span', clean(row.atc), 'atc-medicine-code'));
       const arrow = node('span', undefined, 'atc-medicine-arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      button.append(formSymbol(clean(row.form)), copy, node('span', clean(row.atc), 'atc-medicine-code'), arrow);
+      button.append(formSymbol(clean(row.form)), copy, arrow);
       button.addEventListener('click', () => void openDetail(row, button));
       item.append(button);
       return item;
@@ -194,26 +215,40 @@
       listController = controller;
       const selectedCode = code;
       page = targetPage;
-      title.replaceChildren('Barnat ', node('span', selectedCode, 'atc-scope-code'));
+      count.hidden = true;
+      title.setAttribute('aria-label', `Barnat · ${selectedCode}`);
       list.replaceChildren();
       list.setAttribute('aria-busy', 'true');
       medicines.dataset.state = 'loading';
+      status.classList.add('sr-only');
       status.textContent = 'Duke ngarkuar barnat…';
       retry.hidden = true;
       pagination.hidden = true;
       const query = new URLSearchParams({
         view:'registry-page', atc:selectedCode, page:String(page), pageSize:String(PAGE_SIZE), includeTotal:'true', sort:'name',
       });
+      if (childrenOnly) query.set('columnFilters', childrenFilter);
       try {
         const { payload } = await fetchJson('/api/drug-search?' + query, {signal:controller.signal}, 8500);
         if (controller.signal.aborted) return;
         if (!Array.isArray(payload.rows)) throw new Error('Përgjigjja nuk përmban listën e barnave.');
         const rows = payload.rows.filter(row => clean(row?.id) && clean(row.tradeName) && clean(row.atc).toUpperCase().startsWith(selectedCode));
+        if (childrenOnly && rows.some(row => !population(row)?.children)) {
+          throw new Error('Rezultatet nuk përputhen me grupmoshën.');
+        }
         const meta = payload.pagination || {};
         list.replaceChildren(...rows.map(renderRow));
         medicines.dataset.state = rows.length ? 'ready' : 'empty';
-        status.textContent = !rows.length ? 'Nuk ka barna të publikuara për këtë kod ATC.'
-          : Number.isFinite(meta.total) ? `${meta.total.toLocaleString('sq-XK')} ${meta.total === 1 ? 'bar' : 'barna'} në regjistër` : 'Barnat e publikuara në regjistër';
+        count.hidden = !Number.isFinite(meta.total);
+        count.textContent = count.hidden ? '' : meta.total.toLocaleString('sq-XK');
+        status.classList.toggle('sr-only', rows.length > 0);
+        if (rows.length) {
+          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${childrenOnly ? ' për fëmijë' : ''} · ${selectedCode}`;
+        } else {
+          status.textContent = childrenOnly
+            ? 'Për këtë kod nuk ka barna të shënuara për fëmijë. Prek sërish “Për fëmijë” për t’i parë të gjitha.'
+            : 'Nuk ka barna të publikuara për këtë kod ATC.';
+        }
         previous.disabled = page <= 1;
         next.disabled = !meta.hasNext;
         pageLabel.textContent = Number.isFinite(meta.totalPages) ? `Faqja ${page} / ${meta.totalPages}` : `Faqja ${page}`;
@@ -221,7 +256,8 @@
       } catch {
         if (controller.signal.aborted) return;
         medicines.dataset.state = 'error';
-        status.textContent = 'Barnat nuk u ngarkuan.';
+        status.classList.remove('sr-only');
+        status.textContent = childrenOnly ? 'Lista për fëmijë nuk u ngarkua.' : 'Barnat nuk u ngarkuan.';
         retry.hidden = false;
       } finally {
         if (!controller.signal.aborted) list.removeAttribute('aria-busy');
@@ -229,9 +265,11 @@
     }
 
     function refreshSectionNav() {
+      const dosage = body.querySelector('[data-drug-dosage]');
+      const pediatric = dosage?.dataset.drugDosage === 'pediatric';
       const targets = [
         ['Të dhënat', body.querySelector('.atc-drug-section')],
-        ['Dozologjia', body.querySelector('[data-drug-dosage]')],
+        [pediatric ? 'Për fëmijë' : 'Dozologjia', dosage],
         ['Burimet', body.querySelector('[data-drug-sources], details.atc-drug-section')],
       ];
       sectionNav.replaceChildren();
@@ -239,6 +277,7 @@
         if (!target) continue;
         const button = node('button', label);
         button.type = 'button';
+        if (pediatric && target === dosage) button.dataset.pediatric = '';
         button.addEventListener('click', () => {
           const heading = target.querySelector('h3, summary');
           if (heading) {
@@ -261,6 +300,8 @@
         drawer.showModal();
       }
       drawerTitle.textContent = row.tradeName;
+      drawerPopulation.textContent = 'Kartela e barit';
+      delete drawer.dataset.population;
       body.scrollTop = 0;
       const feedback = node('p', 'Duke ngarkuar kartelën…', 'atc-drug-feedback');
       feedback.setAttribute('role', 'status');
@@ -276,12 +317,18 @@
         const detail = payload.row;
         if (!detail || clean(detail.id) !== clean(row.id)) throw new Error('Identiteti i barit nuk përputhet.');
         drawerTitle.textContent = clean(detail.tradeName) || row.tradeName;
+        const age = population(detail);
+        if (age) {
+          drawer.dataset.population = age.key;
+          drawerPopulation.textContent = age.label;
+        }
         body.replaceChildren(...registrySections(detail), feedback);
         feedback.textContent = 'Duke ngarkuar dozologjinë…';
         const result = await cardRequest;
         if (controller.signal.aborted) return;
-        const card = result?.payload;
-        feedback.replaceWith(...clinicalSections(detail, clean(card?.drugId) === clean(row.id) ? card : null));
+        const card = clean(result?.payload?.drugId) === clean(row.id) ? result.payload : null;
+        const preferPediatric = age?.key === 'child' || (childrenOnly && age?.key === 'both');
+        feedback.replaceWith(...clinicalSections(detail, card, preferPediatric));
         const source = sourceSection(detail);
         if (source) body.append(source);
         refreshSectionNav();
@@ -309,9 +356,11 @@
 
     return {
       reveal,
-      select(selectedCode) {
-        if (code === selectedCode) return;
+      childrenFilter,
+      select(selectedCode, forChildren) {
+        if (code === selectedCode && childrenOnly === forChildren) return;
         code = selectedCode;
+        childrenOnly = forChildren;
         if (started) void loadPage(1);
       },
       start() {

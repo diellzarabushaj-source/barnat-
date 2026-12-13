@@ -54,6 +54,7 @@
     subdivision:'',
     query:'',
     counts:null,
+    childrenOnly:false,
   };
 
   const $ = id => document.getElementById(id);
@@ -63,7 +64,7 @@
     metricGroups:$('metricGroups'), metricCategories:$('metricCategories'), metricClassified:$('metricClassified'), metricCoverage:$('metricCoverage'), metricUnclassified:$('metricUnclassified'),
     atcSearch:$('atcSearch'), clearSearchButton:$('clearSearchButton'), atcStatusText:$('atcStatusText'),
     selection:$('atcSelection'), categoryPanelTitle:$('categoryPanelTitle'), categoryContext:$('atcCategoryContext'), categoryList:$('categoryList'),
-    groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
+    atcWorkspace:$('atcWorkspace'), children:$('atcChildren'), groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
     categoryView:$('categoryView'), searchResultsView:$('searchResultsView'), searchResultCount:$('searchResultCount'), searchResults:$('searchResults'),
     atcPath:$('atcPath'), atcPathItems:$('atcPathItems'), atcPathRegistry:$('atcPathRegistry'), toast:$('toast'),
   };
@@ -190,6 +191,7 @@
   function registryUrl(code) {
     const url = new URL('/index.html', location.origin);
     if (code) url.searchParams.set('atc', code);
+    if (state.childrenOnly) url.searchParams.set('columnFilters', medicines.childrenFilter);
     return url.pathname + url.search;
   }
 
@@ -280,7 +282,7 @@
 
   function renderCategories() {
     const entries = categoryEntries(state.group);
-    el.categoryContext.textContent = `${entries.length} kategori`;
+    el.categoryContext.textContent = String(entries.length);
     const largest = largestCategory(entries);
     el.categoryList.innerHTML = entries.length ? entries.map(([code,name]) => {
       const active = code === state.category;
@@ -321,18 +323,22 @@
 
   function renderPath() {
     const codes = activePathCodes();
-    const finalCode = codes[codes.length - 1] || state.group || '';
     el.atcPathItems.innerHTML = codes.map((code,index) => {
       const name = pathName(code);
       const current = index === codes.length - 1;
       return `${index ? `<span class="atc-path-sep" aria-hidden="true">${ICON_CHEVRON_RIGHT}</span>` : ''}<button class="atc-path-node ${current ? 'is-current' : ''}" type="button" data-path-code="${escapeHtml(code)}" title="${escapeHtml(name)}" ${current ? 'aria-current="location"' : ''}><strong>${escapeHtml(code)}</strong><span>${escapeHtml(name)}</span></button>`;
     }).join('');
-    el.atcPathRegistry.href = registryUrl(finalCode);
     el.atcPath.hidden = codes.length < 2;
   }
 
   function syncSidebar() {
     window.DRxSidebarTaxonomy?.syncAtc?.();
+  }
+
+  function updateMedicines() {
+    const code = state.subdivision || state.category || state.group;
+    el.atcPathRegistry.href = registryUrl(code);
+    medicines.select(code, state.childrenOnly);
   }
 
   function renderClassification() {
@@ -342,7 +348,7 @@
     renderHero();
     renderCategories();
     renderPath();
-    medicines.select(state.subdivision || state.category || state.group);
+    updateMedicines();
     el.metricGroups.textContent = String(Object.keys(groups()).length);
     const totalCategories = Object.keys(categories()).length;
     el.metricCategories.textContent = String(totalCategories);
@@ -547,6 +553,13 @@
 
   function bindEvents() {
     el.groupSelect.addEventListener('change', () => selectGroup(el.groupSelect.value, {reveal:false}));
+    el.children.addEventListener('click', () => {
+      state.childrenOnly = !state.childrenOnly;
+      el.children.setAttribute('aria-pressed', String(state.childrenOnly));
+      // Catalog counts cover all ages and must not read as filtered totals.
+      el.atcWorkspace.toggleAttribute('data-children', state.childrenOnly);
+      updateMedicines();
+    });
     el.showCategories.addEventListener('click', () => {
       el.categoryPanelTitle.focus({preventScroll:true});
       el.categoryPanelTitle.scrollIntoView({block:'start'});

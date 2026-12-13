@@ -57,3 +57,19 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 - Me serverin lokal të testeve në portën 4173, kontrolli
   `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js --project=chromium`
   mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
+
+### Filtri “Për fëmijë”
+
+- Lista dhe kartela përdorin fushën e regjistrit `approvedPopulation`.
+  “Vetëm për fëmijë” ka sfond rozë në të gjithë rreshtin. “Fëmijë dhe të
+  rritur” ka një etiketë rozë. Emri, forma dhe prania e një doze nuk
+  përdoren për të përcaktuar grupmoshën. Vlerat e panjohura mbeten pa etiketë.
+- Filtri përfshin të dyja grupet me anë të filtrit të kolonës së regjistrit,
+  para ndarjes në faqe. Ndryshimi i kodit ATC ruan zgjedhjen dhe kthehet në
+  faqen e parë. “Hap në regjistër” përcjell edhe filtrin. Totali i barnave
+  i përket listës së filtruar. Numrat e përgjithshëm pranë kategorive fshihen
+  kur filtri është aktiv.
+- Te produktet vetëm për fëmijë dhe te produktet e përbashkëta të hapura me
+  filtrin aktiv, kartela e shfaq dozologjinë pediatrike para asaj për të
+  rritur. Shkurtorja “Për fëmijë” e çon fokusin te ai seksion. Të dyja
+  seksionet ruajnë tekstin burimor dhe mesazhet për dozat që mungojnë.
