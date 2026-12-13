@@ -342,7 +342,7 @@ async function sendColumnQuery(req, res, startedAt, facet = false) {
   if (req.method === 'HEAD') return res.status(200).end();
   if (facet) {
     const offset = integerInRange(query.offset, 0, 0, 20000);
-    return res.status(200).json({ok:true, column:query.column, ...ColumnData.facets(rows, query.column, clean(query.valueSearch).slice(0,500), offset), meta:{source:'supabase', completeRegistry:true}});
+    return res.status(200).json({ok:true, column:query.column, ...ColumnData.facets(rows, query.column, clean(query.valueSearch).slice(0,500), offset, query.byAtc === '1' && !!request.atc), meta:{source:'supabase', completeRegistry:true}});
   }
   const sorted = ColumnData.sortRows(rows, clean(query.sort), request.direction);
   const total = rows.length, start = (request.page - 1) * request.pageSize;

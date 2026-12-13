@@ -43,6 +43,7 @@
   "tests/protocol-document-test.js",
   "tests/atc-counts-api-test.js",
   "tests/classification-main-registry-link-test.js",
+  "tests/atc-substance-families-test.js",
   "tests/dashboard-stripe-v2-contract-test.js",
   "tests/dashboard-shell-v4-contract-test.js",
   "tests/dozologjia-v2-workspace-test.js",

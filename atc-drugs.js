@@ -17,10 +17,11 @@
 
   const get = id => document.getElementById(id);
   const names = window.DrxRegistrySubstances;
+  const families = window.DRxAtcSubstanceFamilies;
   function applyFilters(params, age, substance) {
     const filters = {};
     if (age) filters.population = {mode:'include', values:[age.value]};
-    if (substance) filters.substance = {mode:'include', values:[substance]};
+    if (substance) Object.assign(filters, substance.filters);
     if (age || substance) params.set('columnFilters', JSON.stringify(filters));
   }
 
@@ -34,9 +35,9 @@
   // Use the same canonical values and full-group counts as the registry.
   // Never infer equivalence from a shared prefix, ATC code or similar spelling.
   async function substanceOptions(fetchJson, code, age, signal) {
-    const query = new URLSearchParams({view:'registry-facets', column:'substance', atc:code});
+    const query = new URLSearchParams({view:'registry-facets', column:'substance', atc:code, byAtc:'1'});
     applyFilters(query, age);
-    const counts = new Map();
+    const entries = [];
     let offset = 0, expected;
     do {
       query.set('offset', String(offset));
@@ -49,17 +50,21 @@
           hasMore !== (offset + values.length < total) || (hasMore && !values.length)) {
         throw new Error('Lista e substancave është e paplotë.');
       }
-      for (const {value, count} of values) {
-        if (typeof value !== 'string' || !Number.isInteger(count) || count < 1) throw new Error('Vlerë e pavlefshme.');
-        const name = names.canonicalName(value);
-        if (name) counts.set(name, (counts.get(name) || 0) + count);
+      for (const entry of values) {
+        const {value, count, byAtc} = entry;
+        if (typeof value !== 'string' || !Number.isInteger(count) || count < 1 || !byAtc ||
+            Object.entries(byAtc).some(([atc,n]) => !atc.startsWith(code) || !Number.isInteger(n) || n < 1) ||
+            Object.values(byAtc).reduce((sum,n) => sum + n, 0) !== count) {
+          throw new Error('Vlerë e pavlefshme.');
+        }
+        entries.push(entry);
       }
       offset += values.length;
     } while (offset < expected);
-    return Array.from(counts, ([name, count]) => ({name, count}));
+    return families.group(entries);
   }
 
-  function createSubstances(fetchJson, moveFocus, onChange) {
+  function createSubstances(fetchJson, moveFocus, updateRegistryLink, onChange) {
     const strip = get('atcSubstances');
     const count = get('atcSubstanceCount');
     const quick = get('atcSubstanceQuick');
@@ -69,26 +74,33 @@
     const search = get('atcSubstanceSearch');
     const summary = get('atcSubstanceSummary');
     const list = get('atcSubstanceList');
-    let options = [], selected = '', code, age, controller;
+    let options = [], selected, code, age, controller;
 
-    function choose(name) {
+    function isSelected(item) {
+      return selected?.name === item.name && Boolean(selected.forms) === Boolean(item.forms)
+        && selected.reviewCode === item.reviewCode;
+    }
+
+    function choose(item) {
       panel.close();
-      selected = name === selected ? '' : name;
+      selected = item && !isSelected(item) ? {...item, filters:families.selection(item)} : null;
       renderStrip();
       onChange();
       const focus = quick.querySelector('button') || (retry.hidden ? get('atcMedicinesTitle') : retry);
       focus.focus({preventScroll:true});
     }
 
-    function choice(item, compact) {
-      const button = node('button');
+    function choice(item, compact = false) {
+      const button = node('button', undefined, 'atc-substance-choice');
       button.type = 'button';
-      button.setAttribute('aria-pressed', String(item.name === selected));
+      button.setAttribute('aria-pressed', String(isSelected(item)));
       button.setAttribute('aria-controls', 'atcMedicineList');
       const total = `${item.count} ${item.count === 1 ? 'bar' : 'barna'}`;
-      button.append(node('span', item.name), node('small', compact ? item.count : total));
+      const text = node('span', item.name);
+      if (item.reviewCode) text.append(node('em', item.reviewCode + ' · Verifiko përbërjen'));
+      button.append(text, node('small', compact ? item.count : total));
       if (compact) button.setAttribute('aria-label', `${item.name}, ${total}`);
-      button.addEventListener('click', () => choose(item.name));
+      button.addEventListener('click', () => choose(item));
       return button;
     }
 
@@ -98,32 +110,89 @@
       quick.scrollLeft = 0;
       show.hidden = !options.length;
       if (selected) {
-        const clear = node('button', selected, 'atc-substance-selected');
+        const exact = options.some(item => item.forms?.some(isSelected));
+        const suffix = selected.forms ? ' · të gjitha format' : selected.reviewCode ? ' · ' + selected.reviewCode
+          : exact ? ' · vetëm kjo formë' : '';
+        const clear = node('button', selected.name + suffix, 'atc-substance-selected');
         clear.type = 'button';
-        clear.setAttribute('aria-label', 'Hiq filtrin e substancës ' + selected);
+        clear.setAttribute('aria-label', 'Hiq filtrin e substancës ' + selected.name);
         clear.append(node('span', '×'));
-        clear.addEventListener('click', () => choose(''));
+        clear.addEventListener('click', () => choose(null));
         quick.append(clear);
       } else {
-        const top = [...options].sort((a,b) => b.count - a.count).slice(0, 4);
+        const top = options.filter(item => !item.reviewCode).sort((a,b) => b.count - a.count).slice(0, 4);
         quick.append(...top.map(item => choice(item, true)));
       }
+    }
+
+    function row(item, index, needle) {
+      const li = node('li');
+      const line = node('div', undefined, 'atc-substance-line');
+      const main = choice(item);
+      li.append(line);
+      line.append(main);
+      if (!item.forms) return li;
+
+      const forms = node('ul', undefined, 'atc-substance-forms');
+      forms.id = 'atcForms-' + index;
+      forms.hidden = true;
+      forms.setAttribute('aria-label', 'Format e ' + item.name);
+      const toggle = node('button', undefined, 'atc-forms-toggle');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-controls', forms.id);
+      const selectedForm = item.forms.some(isSelected);
+      if (selectedForm) line.dataset.selectedForm = '';
+      const match = form => window.DrxRegistryColumns.fold(form.name).includes(needle);
+      const matched = needle && !match(item) ? item.forms.filter(match) : [];
+      const caption = selectedForm ? 'Forma e zgjedhur' : matched.length
+        ? `${matched.length} nga ${item.forms.length} forma` : `${item.forms.length} forma`;
+      toggle.append(node('span', caption));
+      function expand(open) {
+        if (open && !forms.childElementCount) {
+          const sorted = matched.length ? [...matched, ...item.forms.filter(form => !match(form))] : item.forms;
+          for (const form of sorted) {
+            const child = node('li');
+            const button = choice(form);
+            if (matched.includes(form)) button.dataset.matched = '';
+            child.append(button);
+            forms.append(child);
+          }
+        }
+        forms.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', `${open ? 'Mbyll' : 'Hap'} ${item.forms.length} format për ${item.name}`);
+      }
+      expand(false);
+      toggle.addEventListener('click', () => expand(forms.hidden));
+      li.addEventListener('keydown', event => {
+        if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        if (event.key === 'ArrowRight') {
+          expand(true);
+          forms.querySelector('button').focus();
+        } else {
+          expand(false);
+          main.focus();
+        }
+      });
+      line.append(toggle);
+      li.append(forms);
+      return li;
     }
 
     function renderList() {
       const fold = window.DrxRegistryColumns.fold;
       const query = names.canonicalName(search.value);
       const needle = fold(query);
-      const matches = options.filter(item => fold(item.name).includes(needle));
+      const match = item => fold(item.name).includes(needle);
+      const familyName = families.familyFor(query)?.name;
+      const matches = options.filter(item => match(item) || item.forms?.some(match)
+        || (familyName?.includes(' + ') && item.family?.name === familyName));
       const correction = needle !== fold(search.value) ? `${query} · ` : '';
       summary.textContent = matches.length
         ? `${correction}${matches.length} ${matches.length === 1 ? 'substancë' : 'substanca'} · ${age?.label || 'Të gjitha grupmoshat'}`
         : 'Nuk u gjet asnjë substancë. Provo një emër tjetër.';
-      list.replaceChildren(...matches.map(item => {
-        const li = node('li');
-        li.append(choice(item, false));
-        return li;
-      }));
+      list.replaceChildren(...matches.map((item, index) => row(item, index, needle)));
       list.scrollTop = 0;
     }
 
@@ -132,7 +201,10 @@
       controller = new AbortController();
       const {signal} = controller;
       panel.close();
-      if (code !== nextCode) selected = '';
+      if (code !== nextCode) selected = null;
+      else if (selected?.forms && age !== nextAge) {
+        selected.filters = families.selection(selected, true);
+      }
       code = nextCode;
       age = nextAge;
       options = [];
@@ -144,6 +216,17 @@
         const result = await substanceOptions(fetchJson, code, age, signal);
         if (signal.aborted) return;
         options = result;
+        // Once fresh facets arrive, forward only variants available at this age.
+        if (selected?.forms) {
+          const current = options.find(item => item.family?.name === selected.family.name);
+          if (current) {
+            const previous = selected.filters.substance.values;
+            selected.filters = families.selection(current);
+            // A different age can introduce a previously unseen ingredient order.
+            if (selected.filters.substance.values.some(value => !previous.includes(value))) onChange();
+            else updateRegistryLink(code);
+          }
+        }
         strip.dataset.state = 'ready';
         count.textContent = String(options.length);
         renderStrip();
@@ -162,7 +245,7 @@
       renderList();
       panel.showModal();
       if (matchMedia('(pointer: fine)').matches) search.focus();
-      list.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest'});
+      list.querySelector('[aria-pressed="true"], [data-selected-form]')?.scrollIntoView({block:'nearest'});
     });
     get('atcCloseSubstances').addEventListener('click', () => panel.close());
     panel.addEventListener('click', event => {
@@ -170,7 +253,11 @@
     });
     search.addEventListener('input', renderList);
     search.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.isComposing && list.childElementCount === 1) list.querySelector('button').click();
+      if (event.key !== 'Enter' || event.isComposing || list.childElementCount !== 1) return;
+      event.preventDefault();
+      const disclosure = list.querySelector('.atc-forms-toggle');
+      if (disclosure) disclosure.focus();
+      else list.querySelector('button').click();
     });
     panel.addEventListener('keydown', event => {
       if (event.target === search && ['Home','End'].includes(event.key)) return;
@@ -280,6 +367,7 @@
     return [
       fieldSection('Të dhënat e barit', [
         ['Substanca aktive', canonical],
+        ['Përbërja', families?.needsReview(canonical, detail.atc) ? 'Verifiko përbërjen në burim.' : ''],
         ['Emri në burim', names.fold(original) !== names.fold(canonical) ? original : ''],
         ['Fortësia', detail.strength],
         ['Forma', detail.form], ['Paketimi', detail.packaging], ['Kodi ATC', detail.atc],
@@ -336,7 +424,7 @@
     let code = '', page = 1, started = false, selectedAge;
     let listController, detailController, returnFocus;
 
-    const substances = createSubstances(fetchJson, moveFocus, () => {
+    const substances = createSubstances(fetchJson, moveFocus, updateRegistryLink, () => {
       updateRegistryLink(code);
       void loadPage(1);
     });
@@ -373,6 +461,9 @@
       copy.append(identity);
       const description = [names.canonicalName(row.activeSubstance), row.form].map(clean).filter(Boolean).join(' · ');
       if (description) copy.append(node('small', description));
+      if (families?.needsReview(row.activeSubstance, row.atc)) {
+        copy.lastElementChild.append(node('em', 'Verifiko përbërjen në burim.', 'atc-review-note'));
+      }
       const footer = node('span', undefined, 'atc-medicine-meta');
       const age = population(row);
       if (age) {
@@ -419,7 +510,8 @@
         if (age && rows.some(row => population(row) !== age)) {
           throw new Error('Rezultatet nuk përputhen me grupmoshën.');
         }
-        if (substance && rows.some(row => names.canonicalName(row.activeSubstance) !== substance)) {
+        if (substance && rows.some(row => Object.entries(substance.filters)
+            .some(([id,filter]) => !window.DrxRegistryColumns.matches(row, id, filter)))) {
           throw new Error('Rezultatet nuk përputhen me substancën.');
         }
         const meta = payload.pagination || {};
@@ -429,11 +521,11 @@
         count.textContent = count.hidden ? '' : meta.total.toLocaleString('sq-XK');
         status.classList.toggle('sr-only', rows.length > 0);
         if (rows.length) {
-          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${substance ? ' · ' + substance : ''}${age ? ' · ' + age.label : ''} · ${selectedCode}`;
+          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${substance ? ' · ' + substance.name : ''}${age ? ' · ' + age.label : ''} · ${selectedCode}`;
         } else {
           resetAge.hidden = !age;
           resetAge.textContent = substance ? 'Shfaq të gjitha grupmoshat' : 'Shfaq të gjitha barnat';
-          const context = substance ? ` me substancën “${substance}”` : '';
+          const context = substance ? ` me substancën “${substance.name}”` : '';
           status.textContent = age
             ? `Nuk ka barna${context} me shënimin “${age.label}” për kodin ${selectedCode}.`
             : `Nuk ka barna${context} të publikuara për këtë kod ATC.`;
