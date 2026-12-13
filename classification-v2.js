@@ -7,11 +7,24 @@
   const ICON_CHEVRON_RIGHT = ATC_ICON('<path d="M9.5 5.5 16 12l-6.5 6.5"/>');
   const ICON_CHEVRON_UP = ATC_ICON('<path d="M5.5 14.5 12 8l6.5 6.5"/>');
 
-  const GROUP_COLORS = Object.freeze({
-    A:'#16857a', B:'#b4495a', C:'#3767c7', D:'#b67b24', G:'#b4495a', H:'#7655bf', J:'#18815c',
-    L:'#6b50b6', M:'#c46b2c', N:'#533afd', P:'#8b6443', R:'#2787a8', S:'#2c8d86', V:'#6c7685',
+  // Static artwork for the 14 top-level groups. The code and name always
+  // come from the catalog, including when a new group has no artwork yet.
+  const GROUP_SYMBOLS = Object.freeze({
+    A:'<path d="M8 2v3.5c0 2 2.5 2.6 2.5 5.4 0 2-1.7 3.1-3.4 3.1H6a3.5 3.5 0 0 0-3.5 3.5V22m3 0v-3.5c0-1.3 1.1-2 2.3-1.4 2.1 1 3.5 3.2 6.8 3.2 4.1 0 7-3.6 7-8.6 0-4.4-2.6-7.4-6-7.4-2 0-2.8 1.7-3.9 1.3-.6-.2-.7-.9-.7-1.6V2"/><path d="M18 11c.4 2.7-.6 5-2.9 5.8"/>',
+    B:'<path d="M12 2S4.5 10 4.5 14a7.5 7.5 0 0 0 15 0C19.5 10 12 2 12 2Z"/><path d="M8 14a4 4 0 0 0 4 4"/>',
+    C:'<path d="M4 11C-.5 4 7.6-.6 12 6 16.4-.6 24.5 4 20 11M5 15l7 6 7-6"/><path d="M2 12h6l2-3 3 7 2-4h7"/>',
+    D:'<path d="M2 7c3-4 7 4 10 0s7 4 10 0v12H2ZM2 12c3-4 7 4 10 0s7 4 10 0M7 3v5m10-5v5"/>',
+    G:'<path d="M10 8C10 2 3 1 2 9c-1 6 5 9 7 5l-1-3 2-3Zm4 0c0-6 7-7 8 1 1 6-5 9-7 5l1-3-2-3ZM8 11c3 0 3 4 3 10m5-10c-3 0-3 4-3 10"/>',
+    H:'<path d="M12 10C10 7 6 3 4 5s1 6 1 8-2 6 1 7 4-5 6-5 3 6 6 5 1-5 1-7 3-6 1-8-6 2-8 5Zm0-7v3m0 13v2"/>',
+    J:'<rect x="3" y="7" width="18" height="10" rx="5" transform="rotate(-40 12 12)"/><path d="m8 14 2-1m4-3 2-1M3 7l2 1m2-5 1 2m11 11 2 1m-6 2 1 2"/>',
+    L:'<path d="M12 2c3 2 6 3 9 3 0 9-2 13-9 17C5 18 3 14 3 5c3 0 6-1 9-3Z"/><path d="M12 8v7m-3.5-3.5h7"/>',
+    M:'<path d="M14 5a3 3 0 1 1 6 0 3 3 0 1 1-1 6h-2l-6 6v2a3 3 0 1 1-6 0 3 3 0 1 1 0-6h2l7-7Z"/>',
+    N:'<path d="M12 5a3 3 0 0 0-6 0 4 4 0 0 0-2.5 6.5A4.5 4.5 0 0 0 6 19a3.2 3.2 0 0 0 6-.8Zm0 0a3 3 0 0 1 6 0 4 4 0 0 1 2.5 6.5A4.5 4.5 0 0 1 18 19a3.2 3.2 0 0 1-6-.8M6 5q0 3 2 3m10-3q0 3-2 3M8 14q1-3 4-3m4 5q0-3-4-3"/>',
+    P:'<rect x="7" y="6" width="10" height="15" rx="5"/><path d="m9 6-2-3m8 3 2-3M3 7l4 4m10 0 4-4M3 14h4m10 0h4M3 21l4-4m10 0 4 4M7 11h10m-5 0v10"/>',
+    R:'<path d="M12 2v8l-5 4m5-4 5 4M8 6C5 7 2 13 2 19c0 4 8 1 8-2V7q0-2-2-1Zm8 0c3 1 6 7 6 13 0 4-8 1-8-2V7q0-2 2-1Z"/>',
+    S:'<path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>',
+    V:'<rect x="2" y="6" width="20" height="15" rx="3"/><path d="M8 6V3h8v3m-4 4v7m-3.5-3.5h7"/>',
   });
-
 
   const SEARCH_ALIASES = Object.freeze({
     'dhimbje':['N02'], 'analgjezik':['N02'], 'qetesues dhimbjeje':['N02'],
@@ -49,7 +62,7 @@
     logoutButton:$('logoutButton'), sourceStatus:$('sourceStatus'), syncText:$('syncText'), searchShortcut:$('searchShortcut'),
     metricGroups:$('metricGroups'), metricCategories:$('metricCategories'), metricClassified:$('metricClassified'), metricCoverage:$('metricCoverage'), metricUnclassified:$('metricUnclassified'),
     atcSearch:$('atcSearch'), clearSearchButton:$('clearSearchButton'), atcStatusText:$('atcStatusText'),
-    categoryHero:$('categoryHero'), categoryPanelTitle:$('categoryPanelTitle'), categoryContext:$('atcCategoryContext'), categoryList:$('categoryList'),
+    selection:$('atcSelection'), categoryPanelTitle:$('categoryPanelTitle'), categoryContext:$('atcCategoryContext'), categoryList:$('categoryList'),
     groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
     categoryView:$('categoryView'), searchResultsView:$('searchResultsView'), searchResultCount:$('searchResultCount'), searchResults:$('searchResults'),
     atcPath:$('atcPath'), atcPathItems:$('atcPathItems'), atcPathRegistry:$('atcPathRegistry'), toast:$('toast'),
@@ -63,7 +76,6 @@
   const groups = () => window.MEDINDEX_ATC_GROUPS && typeof window.MEDINDEX_ATC_GROUPS === 'object' ? window.MEDINDEX_ATC_GROUPS : {};
   const categories = () => window.MEDINDEX_ATC_SUBGROUPS && typeof window.MEDINDEX_ATC_SUBGROUPS === 'object' ? window.MEDINDEX_ATC_SUBGROUPS : {};
   const subdivisions = () => window.MEDINDEX_ATC_SUBDIVISIONS && typeof window.MEDINDEX_ATC_SUBDIVISIONS === 'object' ? window.MEDINDEX_ATC_SUBDIVISIONS : {};
-  const colorFor = code => GROUP_COLORS[String(code || '').charAt(0)] || '#64748d';
   const number = value => Number.isFinite(Number(value)) ? Number(value) : 0;
   const formatNumber = value => Number(value || 0).toLocaleString('sq-XK');
 
@@ -155,12 +167,24 @@
       .sort(([a],[b]) => a.length - b.length || a.localeCompare(b, 'sq'));
   }
 
-  function groupCount(code) {
-    return number(state.counts?.groupCounts?.[code]);
+  function drugCount(code) {
+    const counts = code.length === 1 ? state.counts?.groupCounts : state.counts?.counts;
+    const count = counts?.[code];
+    return Number.isSafeInteger(count) && count >= 0 ? count : null;
   }
 
-  function categoryDrugCount(code) {
-    return number(state.counts?.counts?.[code]);
+  function countLabel(count) {
+    return `${formatNumber(count)} ${count === 1 ? 'bar' : 'barna'}`;
+  }
+
+  function categoryDrugCount(code, largest) {
+    const count = drugCount(code);
+    if (count === null) return `${subdivisionEntries(code).length} nënndarje`;
+    // Relative size within this anatomical group, never a clinical rating.
+    const meter = largest > 0 ? `<svg class="category-meter" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+      <rect width="100" height="4" rx="2"/><rect width="${count / largest * 100}" height="4" rx="2"/>
+    </svg>` : '';
+    return countLabel(count) + meter;
   }
 
   function registryUrl(code) {
@@ -194,17 +218,16 @@
 
   function renderHero() {
     const code = state.subdivision || state.category || state.group;
-    const color = colorFor(code);
     const name = pathName(code) || groups()[state.group] || '';
     const level = code.length === 1 ? 'Grupi anatomik'
       : code.length === 3 ? 'Kategoria terapeutike'
         : code.length === 4 ? 'Nënndarja farmakologjike'
           : 'Nënndarja kimike';
-    el.categoryHero.style.setProperty('--group-accent', color);
-    el.categoryHero.innerHTML = `
-      <span class="hero-code">${escapeHtml(code)}</span>
+    const symbol = GROUP_SYMBOLS[state.group] || GROUP_SYMBOLS.V;
+    el.selection.innerHTML = `
+      <span class="atc-emblem" aria-hidden="true">${ATC_ICON(symbol)}</span>
       <div class="hero-copy">
-        <small>${escapeHtml(level)}</small>
+        <small><span class="hero-code">${escapeHtml(code)}</span>${escapeHtml(level)}</small>
         <h2>${escapeHtml(name)}</h2>
       </div>`;
   }
@@ -227,22 +250,21 @@
 
   function selectedSubdivisionMarkup(categoryCode) {
     const branches = subdivisionTree(categoryCode);
-    const color = colorFor(categoryCode);
     const categoryName = categories()[categoryCode] || '';
-    return `<div class="subdivision-block" style="--group-accent:${color}">
+    return `<div class="subdivision-block">
       <div class="subdivision-heading">
         <div><span>Nënndarjet ATC</span><small>Niveli farmakologjik → niveli kimik</small></div>
       </div>
       ${branches.length ? `<div class="subdivision-tree">${branches.map(branch => {
         const level = branch.code.length === 4 ? 'Niveli 4' : 'Niveli 5';
         return `<section class="subdivision-branch ${state.subdivision === branch.code ? 'is-active' : ''}">
-          <a class="subdivision-parent" href="#${escapeHtml(branch.code)}" data-subdivision-code="${escapeHtml(branch.code)}">
+          <a class="subdivision-parent" href="#${escapeHtml(branch.code)}" data-subdivision-code="${escapeHtml(branch.code)}" ${state.subdivision === branch.code ? 'aria-current="location"' : ''}>
             <span class="subdivision-code">${escapeHtml(branch.code)}</span>
             <span class="subdivision-name"><strong>${escapeHtml(branch.name)}</strong><small>${level}${branch.children.length ? ` · ${branch.children.length} nënndarje kimike` : ''}</small></span>
             <span class="subdivision-open" aria-hidden="true">→</span>
           </a>
           ${branch.children.length ? `<div class="subdivision-children">${branch.children.map(([code,name]) => `
-            <a class="subdivision-child ${state.subdivision === code ? 'is-active' : ''}" href="#${escapeHtml(code)}" data-subdivision-code="${escapeHtml(code)}">
+            <a class="subdivision-child ${state.subdivision === code ? 'is-active' : ''}" href="#${escapeHtml(code)}" data-subdivision-code="${escapeHtml(code)}" ${state.subdivision === code ? 'aria-current="location"' : ''}>
               <span class="subdivision-code">${escapeHtml(code)}</span>
               <span class="subdivision-name">${escapeHtml(name)}</span>
               <span class="subdivision-open" aria-hidden="true">→</span>
@@ -252,21 +274,22 @@
     </div>`;
   }
 
+  function largestCategory(entries) {
+    return Math.max(0, ...entries.map(([code]) => drugCount(code) ?? 0));
+  }
+
   function renderCategories() {
     const entries = categoryEntries(state.group);
-    el.categoryContext.textContent = groups()[state.group] || '';
+    el.categoryContext.textContent = `${entries.length} kategori`;
+    const largest = largestCategory(entries);
     el.categoryList.innerHTML = entries.length ? entries.map(([code,name]) => {
       const active = code === state.category;
-      const count = categoryDrugCount(code);
-      const subCount = subdivisionEntries(code).length;
-      const countLabel = `${formatNumber(count)} ${count === 1 ? 'bar' : 'barna'}`;
-      return `<article class="category-row ${active ? 'is-active' : ''}" data-category-card="${code}" style="--group-accent:${colorFor(code)}">
+      return `<article class="category-row ${active ? 'is-active' : ''}" data-category-card="${code}">
         <button class="atc-category-choice" type="button" data-category-code="${code}" aria-expanded="${active}">
           <span class="category-code">${escapeHtml(code)}</span>
           <span class="category-copy">
             <strong>${escapeHtml(name)}</strong>
-            ${state.counts ? `<small class="category-count">${escapeHtml(countLabel)}</small>`
-              : subCount ? `<small>${subCount} nënndarje</small>` : ''}
+            <small class="category-count">${categoryDrugCount(code, largest)}</small>
           </span>
           <span class="atc-category-chevron" aria-hidden="true">${active ? ICON_CHEVRON_UP : ICON_CHEVRON_RIGHT}</span>
         </button>
@@ -305,7 +328,7 @@
       return `${index ? `<span class="atc-path-sep" aria-hidden="true">${ICON_CHEVRON_RIGHT}</span>` : ''}<button class="atc-path-node ${current ? 'is-current' : ''}" type="button" data-path-code="${escapeHtml(code)}" title="${escapeHtml(name)}" ${current ? 'aria-current="location"' : ''}><strong>${escapeHtml(code)}</strong><span>${escapeHtml(name)}</span></button>`;
     }).join('');
     el.atcPathRegistry.href = registryUrl(finalCode);
-    el.atcPath.hidden = !codes.length;
+    el.atcPath.hidden = codes.length < 2;
   }
 
   function syncSidebar() {
@@ -377,11 +400,9 @@
   }
 
 
-  function resultCount(item) {
-    if (!state.counts || !item) return '';
-    if (item.code.length === 1) return groupCount(item.code);
-    if (item.code.length === 3) return categoryDrugCount(item.code);
-    return '';
+  function searchCount(code) {
+    const count = drugCount(code);
+    return count === null ? '' : `<small>${countLabel(count)}</small>`;
   }
 
   function moveFocus(container, selector, key) {
@@ -408,10 +429,10 @@
       ? `${results.length} rezultate për “${state.query}”`
       : `Asnjë rezultat për “${state.query}”`;
     el.searchResults.innerHTML = results.length ? results.map(item => `
-      <button class="search-result" type="button" data-search-code="${escapeHtml(item.code)}" data-search-group="${escapeHtml(item.group)}" data-search-category="${escapeHtml(item.category)}" data-search-subdivision="${escapeHtml(item.subdivision)}" style="--group-accent:${colorFor(item.group)}">
+      <button class="search-result" type="button" data-search-code="${escapeHtml(item.code)}" data-search-group="${escapeHtml(item.group)}" data-search-category="${escapeHtml(item.category)}" data-search-subdivision="${escapeHtml(item.subdivision)}">
         <span class="search-result-code">${escapeHtml(item.code)}</span>
         <span class="search-result-copy"><strong>${escapeHtml(item.name)}</strong><small>${item.category ? `${escapeHtml(groups()[item.group] || '')}` : `${categoryEntries(item.group).length} kategori terapeutike`}</small></span>
-        <span class="search-result-meta"><b>${escapeHtml(item.type)}</b>${resultCount(item) !== '' ? `<small>${formatNumber(resultCount(item))} barna</small>` : ''}</span>
+        <span class="search-result-meta"><b>${escapeHtml(item.type)}</b>${searchCount(item.code)}</span>
       </button>`).join('') : '<div class="empty-state">Provo një kod si <strong>N02</strong> ose një term si <strong>diabet</strong>, <strong>antibiotik</strong>, <strong>respirator</strong>.</div>';
   }
 
@@ -483,7 +504,15 @@
       const sourceLabel = /supabase/i.test(source) ? 'Supabase' : clean(source);
       el.sourceStatus.textContent = `${sourceLabel} · aktiv`;
       el.syncText.textContent = 'Supabase';
-      renderClassification();
+      // Patch only the counts. Late responses must not replace a focused
+      // category, a search result, or the selected medicine list.
+      const largest = largestCategory(categoryEntries(state.group));
+      for (const button of el.categoryList.querySelectorAll('[data-category-code]')) {
+        button.querySelector('.category-count').innerHTML = categoryDrugCount(button.dataset.categoryCode, largest);
+      }
+      for (const button of el.searchResults.querySelectorAll('[data-search-code]')) {
+        button.querySelector('.search-result-meta').insertAdjacentHTML('beforeend', searchCount(button.dataset.searchCode));
+      }
     } catch (error) {
       console.warn('ATC counts unavailable:', error);
       el.metricClassified.textContent = '—';

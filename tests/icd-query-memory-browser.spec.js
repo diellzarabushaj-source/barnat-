@@ -453,8 +453,31 @@ test('review is separate, explicit and escapes proposal text',async({page})=>{
  expect(api.mutations[0]).toMatchObject({action:'review',status:'verified',evidenceUrl:'https://example.test/clinical-source'});
 });
 
-test('keyboard, copying and the existing prescription context stay functional',async({page})=>{
- await setup(page);await page.locator('#icdSearch').fill('I10');await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');await page.locator('#icdSearch').press('ArrowDown');await page.locator('#icdSearch').press('ArrowUp');await page.locator('#icdSearch').press('Enter');
+// Exercise both lists explicitly. The remote ranking can replace the preview
+// between two Playwright key presses, resetting the active option to index 0.
+for (const phase of ['preview', 'refined']) test(`keyboard, copying and the existing prescription context stay functional (${phase})`,async({page})=>{
+ await setup(page);
+ const search = page.locator('#icdSearch');
+ const head = page.locator('.icd-suggestion-head');
+ let release;
+ const pending = new Promise(resolve => { release = resolve; });
+ if (phase === 'preview') {
+  await page.route('**/api/icd?**', async route => {
+   if (new URL(route.request().url()).searchParams.get('view') === 'suggest') await pending;
+   return route.fallback();
+  });
+ }
+ try {
+  await search.fill('I10');
+  await expect(head).toContainText(phase === 'preview' ? 'Duke rafinuar' : 'sugjerime');
+  await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','I10');
+  await search.press('ArrowDown');
+  await search.press('ArrowUp');
+  await expect(page.locator('.icd-suggestion-row[aria-selected="true"]')).toHaveAttribute('data-code','I10');
+  await search.press('Enter');
+ } finally {
+  release();
+ }
  await expect(page.locator('#icdCopyDiagnosis')).toBeVisible();await page.locator('#icdCopyDiagnosis').click();expect(await page.evaluate(()=>window.__qaCopied)).toContain('I10');
  await expect(page.locator('a[href="/index.html#favorites"]')).toHaveCount(1);
  await page.locator('#icdUseInPrescription').click();await expect(page).toHaveURL(/recetat\.html#ndertimi/);await expect(page.locator('#appShell')).toHaveAttribute('aria-busy','false');
