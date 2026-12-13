@@ -51,7 +51,7 @@ Rrjedha kryesore është e thjeshtë:
 
 Faqja `/klasifikimi.html` shfaq barnat e publikuara të grupit ose nënkategorisë së zgjedhur. Zgjidh një bar për ta hapur kartelën anash, me të dhënat e regjistrimit, dozologjinë, profilin klinik dhe burimet kur janë në dispozicion. Kodi ATC aktiv ruhet në adresën e faqes. Pranë kërkimit zgjidh grupin dhe hap **Kategoritë**. Shigjetat hapin nënlistat brenda së njëjtës menu. Prek emrin për të shfaqur barnat e atij niveli. Mund të kërkosh edhe sipas emrit ose kodit brenda grupit. Kartela anësore lejon kalim drejtpërdrejt te të dhënat, dozologjia dhe burimet kur janë të pranishme.
 
-Te **Substancat aktive** shfaqen emrat më të shpeshtë në grupin dhe grupmoshën e zgjedhur. Numri pranë secilit emër tregon sa barna përmban lista e plotë për atë substancë ose kombinim. Me **Shiko të gjitha** kërko edhe sipas varianteve të njohura të shkrimit. Prek emrin për të filtruar barnat dhe × për ta hequr filtrin. **Hap në regjistër** ruan substancën dhe grupmoshën.
+Te **Substancat aktive** shfaqen emrat më të shpeshtë në grupin dhe grupmoshën e zgjedhur. Numri pranë secilit emër tregon sa barna përmban lista e plotë për atë substancë ose kombinim. Me **Shiko të gjitha** kërko edhe sipas varianteve të njohura të shkrimit. Prek emrin për t’i parë të gjitha format së bashku. Me shigjetën pranë numrit të formave mund të hapësh nënlistën dhe të zgjedhësh një formë të vetme. Çdo kombinim ka rreshtin e vet. Prek × për ta hequr filtrin. **Hap në regjistër** ruan substancën dhe grupmoshën.
 
 Në **Kartela** ose **Listë kompakte**, shfaq deri në 10, 20 ose 30 barna për faqe. Kartelat hapen me 30 barna për faqe si parazgjedhje. Ndërrimi i pamjes ruan faqen dhe filtrat. Vetëm barnat e shënuara si ekskluzivisht pediatrike kanë sfond rozë.
 

@@ -13,7 +13,7 @@ function sendSubstances(route, rows, query) {
   const filtered = filterRows(rows, query, {}, 'substance');
   return route.fulfill({json:{
     ok:true, column:'substance', meta:{completeRegistry:true},
-    ...facets(filtered, 'substance', '', Number(query.offset)),
+    ...facets(filtered, 'substance', '', Number(query.offset), query.byAtc === '1'),
   }});
 }
 
@@ -574,17 +574,17 @@ test('active substances span all pages, preserve distinct names and transfer bot
   const count = page.locator('#atcSubstanceCount');
   const quick = page.locator('#atcSubstanceQuick');
   const open = page.locator('#atcShowSubstances');
-  const items = page.locator('#atcSubstanceList button');
+  const items = page.locator('#atcSubstanceList .atc-substance-line .atc-substance-choice');
   const results = page.locator('#atcMedicineList li');
   const link = page.locator('#atcPathRegistry');
-  await expect(count).toHaveText('155');
+  await expect(count).toHaveText('153');
   await expect(page.locator('#atcMedicinesCount')).toHaveText('160');
   await expect(results).toHaveCount(30);
-  await expect(quick.getByRole('button', {name:'Amoxicillin, 4 barna', exact:true})).toBeVisible();
+  await expect(quick.getByRole('button', {name:'Amoxicillin, 6 barna', exact:true})).toBeVisible();
   await page.locator('#atcMedicineNext').click();
   await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 2 / 6');
   await open.click();
-  await expect(items).toHaveCount(155);
+  await expect(items).toHaveCount(153);
   const search = page.locator('#atcSubstanceSearch');
   await search.fill('substance 150');
   await expect(items).toHaveCount(1);
@@ -592,11 +592,17 @@ test('active substances span all pages, preserve distinct names and transfer bot
   await expect(items).toHaveCount(0);
   await expect(page.locator('#atcSubstanceSummary')).toContainText('Nuk u gjet');
   await search.fill('amoxycillin');
-  await expect(items.locator('span')).toHaveText(['Amoxicillin','Amoxicillin sodium','Amoxicillin trihydrate','Amoxicillin; Clavulanic acid']);
-  await expect(items.locator('small')).toHaveText(['4 barna','1 bar','1 bar','2 barna']);
+  await expect(items.locator('span')).toHaveText(['Amoxicillin','Amoxicillin; Clavulanic acid']);
+  await expect(items.locator('small')).toHaveText(['6 barna','2 barna']);
+  const forms = page.locator('#atcSubstanceList .atc-substance-forms button');
+  await expect(forms).toHaveCount(0);
   await assertNoDocumentOverflow(page, 'substance menu');
   await search.press('ArrowDown');
   await expect(items.first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(forms.locator('span')).toHaveText(['Amoxicillin','Amoxicillin sodium','Amoxicillin trihydrate']);
+  await expect(forms.locator('small')).toHaveText(['4 barna','1 bar','1 bar']);
+  await expect(forms.first()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(results).toHaveCount(4);
   await expect(results.locator('.atc-medicine-copy small')).toHaveText(Array(4).fill('Amoxicillin · Tabletë'));
@@ -611,19 +617,19 @@ test('active substances span all pages, preserve distinct names and transfer bot
   const query = Object.fromEntries(new URL(await link.getAttribute('href'), BASE).searchParams);
   expect(query.atc).toBe('J01');
   expect(JSON.parse(query.columnFilters)).toEqual({
-    substance:{mode:'include',values:['Amoxicillin']}, population:{mode:'include',values:['Vetëm pediatrik']},
+    substance:{mode:'include',values:['Amoxicillin']}, atc:{mode:'exclude',values:['J01CR02']}, population:{mode:'include',values:['Vetëm pediatrik']},
   });
   await page.getByRole('radio', {name:'Për të dyja grupmoshat'}).check();
   await expect(results).toHaveCount(0);
   await expect(page.locator('#atcMedicinesStatus')).toContainText('Amoxicillin');
   await page.locator('#atcAgeReset').click();
   await expect(results).toHaveCount(4);
-  await expect(count).toHaveText('155');
+  await expect(count).toHaveText('153');
   await quick.getByRole('button', {name:/Hiq filtrin/}).click();
   await expect(results).toHaveCount(30);
   await expect(link).toHaveAttribute('href','/index.html?atc=J01');
-  await quick.getByRole('button',{name:'Amoxicillin, 4 barna'}).click();
-  await expect(results).toHaveCount(4);
+  await quick.getByRole('button',{name:'Amoxicillin, 6 barna'}).click();
+  await expect(results).toHaveCount(6);
   await page.locator('#atcGroupSelect').selectOption('N');
   await expect(link).toHaveAttribute('href','/index.html?atc=N');
   await expect(count).toHaveText('1');
@@ -672,4 +678,121 @@ test('incomplete or stale substance lists never replace the active group and mis
   await expect(page.locator('#atcMedicineRetry')).toBeVisible();
   await expect(page.locator('#atcMedicineList li')).toHaveCount(0);
   await expect(quick).not.toContainText('E vjetër');
+});
+
+
+test('ATC families keep the name and optional disclosure independent, with exact counts and filters', async ({page}) => {
+  await mockAtc(page);
+  const variants = [
+    ['Pantoprazole', 4], ['Pantoprazole sodium', 11], ['Pantoprazole sodium BP', 1],
+    ['Pantoprazole sodium sesquihydrate', 32], ['Pantoprazol', 1], ['Pantoprazol sodium', 1],
+    ['Pantoprazole sodium sesquihydrate (equivalent to pantoprazole 40 mg)', 1],
+    ['Pantoprazole sodium sesquihydrate (on the basis of assay 100%)', 1],
+    ['Pantoprazole sodium sesquihydrate; Equivalent to Pantoprazole', 1],
+    ['Pantoprazole sodium sesquihydrate; Equivalent to Pantoprazole; Macrogol 400', 1],
+    ['Pantoprazole sodium sesquihydrate*', 1],
+    ['Pantoprazole; TEST', 1], ['Rabeprazole sodium', 2], ['Rabeprazole sodium monohydrate', 1],
+  ];
+  const rows = variants.flatMap(([name,n],i) => Array.from({length:n}, (_,j) => ({
+    id:i + '-' + j, tradeName:'TEST ' + i, atc:i > 11 ? 'A02BC04' : 'A02BC02',
+    approvedPopulation:i < 2 ? 'Adult only' : 'Pediatric and adult both', activeSubstance:name,
+  })));
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
+    const all = filterRows(rows, query, {});
+    const start = (Number(query.page) - 1) * Number(query.pageSize);
+    const end = start + Number(query.pageSize);
+    return route.fulfill({json:{rows:all.slice(start,end), pagination:{
+      total:all.length, totalPages:Math.ceil(all.length / query.pageSize), hasNext:all.length > end,
+    }}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(BASE + '/klasifikimi.html#A02');
+  const total = page.locator('#atcMedicinesCount');
+  const menu = page.locator('#atcSubstancePicker');
+  const open = page.locator('#atcShowSubstances');
+  const search = page.locator('#atcSubstanceSearch');
+  const toggle = menu.locator('.atc-forms-toggle').first();
+  const children = menu.locator('.atc-substance-forms:not([hidden]) button');
+  await expect(page.locator('#atcSubstanceCount')).toHaveText('3');
+  await open.click();
+  await expect(menu.locator('.atc-substance-line small')).toHaveText(['55 barna','1 bar','3 barna']);
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await search.fill('sesquihydrate');
+  await expect(menu.locator('.atc-substance-line')).toHaveCount(1);
+  await expect(children).toHaveCount(0);
+  await toggle.click();
+  await expect(children).toHaveCount(11);
+  await expect(children.first()).toContainText('sesquihydrate');
+  await expect(total).toHaveText('59');
+  await assertNoDocumentOverflow(page,'expanded forms');
+  await toggle.click();
+  await expect(children).toHaveCount(0);
+  await menu.locator('.atc-substance-choice').first().click();
+  await expect(total).toHaveText('55');
+  await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 1 / 2');
+  const query = Object.fromEntries(new URL(await page.locator('#atcPathRegistry').getAttribute('href'),BASE).searchParams);
+  expect(JSON.parse(query.columnFilters).substance.values).toHaveLength(11);
+  expect(filterRows(rows, query, {})).toHaveLength(55);
+  await page.getByRole('radio', {name:'Vetëm për të rritur'}).check();
+  await expect(total).toHaveText('15');
+  await expect(page.locator('#atcSubstanceCount')).toHaveText('1');
+  await open.click();
+  await expect(toggle).toHaveText('2 forma');
+  const filtered = new URL(await page.locator('#atcPathRegistry').getAttribute('href'), BASE);
+  expect(JSON.parse(filtered.searchParams.get('columnFilters')).substance.values).toHaveLength(2);
+  await menu.locator('.atc-substance-choice').first().click();
+  await expect(page.locator('#atcSubstanceQuick .atc-substance-selected')).toHaveCount(0);
+  await page.locator('#atcSubstanceQuick button').first().click();
+  await page.getByRole('radio', {name:'Të gjitha'}).check();
+  await expect(total).toHaveText('55');
+  await expect(page.locator('#atcSubstanceCount')).toHaveText('3');
+  await open.click();
+  await expect(children).toHaveCount(0);
+  await toggle.click();
+  await children.filter({hasText:'32 barna'}).click();
+  await expect(total).toHaveText('32');
+  await expect(page.locator('.atc-medicine-copy small').first()).toHaveText('Pantoprazole sodium sesquihydrate');
+  await open.click();
+  await expect(children).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});
+
+
+test('combinations and unclear records stay separate from a single ingredient within an ATC group', async ({page}) => {
+  await mockAtc(page);
+  const rows = [
+    ['Amoxicillin', 'J01CA04'], ['Amoxicillin trihydrate','J01CA04'],
+    ['Amoxicillin; Clavulanic acid','J01CR02'], ['Amoxicillin Trihydrate; Potassium Clavulanate','J01CR02'],
+    ['Amoxicillin','J01CR02'], ['Amoxicillin; TEST','J01CR02'],
+  ].map(([activeSubstance,atc],i) => ({id:String(i),tradeName:'TEST ' + i, activeSubstance,atc}));
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
+    const found = filterRows(rows, query, {});
+    return route.fulfill({json:{rows:found, pagination:{total:found.length,totalPages:1}}});
+  });
+  await page.setViewportSize({width:320,height:700});
+  await page.goto(BASE + '/klasifikimi.html#J01');
+  const open = page.locator('#atcShowSubstances');
+  const lines = page.locator('.atc-substance-line');
+  const products = page.locator('#atcMedicineList strong');
+  const registry = async () => Object.fromEntries(new URL(await page.locator('#atcPathRegistry').getAttribute('href'),BASE).searchParams);
+  await expect(page.locator('#atcSubstanceCount')).toHaveText('4');
+  await open.click();
+  await lines.filter({hasText:'Amoxicillin + Clavulanic acid'}).locator('.atc-substance-choice').click();
+  await expect(products).toHaveText(['TEST 2','TEST 3']);
+  expect(filterRows(rows, await registry(), {})).toEqual(rows.slice(2,4));
+  await open.click();
+  await lines.filter({hasText:'Verifiko përbërjen'}).locator('.atc-substance-choice').click();
+  await expect(products).toHaveText(['TEST 4']);
+  await expect(page.locator('#atcMedicineList .atc-review-note')).toBeVisible();
+  expect(filterRows(rows, await registry(), {})).toEqual([rows[4]]);
+  await open.click();
+  await lines.locator('.atc-substance-choice').filter({hasText:/^Amoxicillin2 barna/}).click();
+  await expect(products).toHaveText(['TEST 0','TEST 1']);
+  expect(filterRows(rows, await registry(), {})).toEqual(rows.slice(0,2));
+  await assertNoDocumentOverflow(page, 'single and combination results');
 });

@@ -64,9 +64,13 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 - Numrat merren nga të gjitha faqet e `registry-facets` për kodin ATC dhe
   grupmoshën aktuale. Emri bosh përjashtohet vetëm nga zgjedhjet. Në rast
   gabimi lista e barnave mbetet e përdorshme dhe numrat e pjesshëm fshihen.
-- Emrat ndjekin të njëjtat rregulla shkrimi si regjistri. Kripërat, hidratet
-  dhe kombinimet që regjistri i dallon mbeten zgjedhje të veçanta.
-  Kur drejtshkrimi ndryshon, kartela tregon edhe emrin në burim.
+- Prek emrin kryesor për të parë të gjitha format e grupuara. Butoni i
+  formave hap nënlistën pa ndryshuar filtrin. Me tastierë, → hap format
+  dhe ← kthehet te emri kryesor. Kërkimi gjen tekstin edhe në nënlistat
+  e mbyllura. Zgjedhja e një forme filtron sipas emrit të saktë.
+- Kombinimet kanë zëra të veçantë. Një produkt me dy përbërës mbetet jashtë
+  listës së secilit përbërës individual. Kartela ruan emrin e regjistrit
+  dhe tregon edhe emrin në burim kur ndryshon shkrimi.
 - Ndërrimi i substancës kthen faqen e parë. Filtri i saktë ruhet gjatë
   ndryshimit të faqes, pamjes ose grupmoshës dhe te “Hap në regjistër”.
   Prekja e × ose kalimi në kod tjetër ATC e heq filtrin e substancës.
@@ -116,3 +120,30 @@ doze nuk përdoren për të përcaktuar grupmoshën.
   pediatrike të parën. Në kartelat për të dyja grupmoshat, butonat “Të rritur”
   dhe “Fëmijë” e çojnë fokusin te seksionet përkatëse. Të dy seksionet
   ruajnë tekstin burimor dhe mesazhet për dozat që mungojnë.
+
+
+### Kontrolli i varianteve në ATC, 13 dhjetor 2026
+
+`atc-substance-families.js` përmban emërtime të plota të kontrolluara për
+grupim në ndërfaqe. Emrat kalojnë së pari nëpër rregullat e regjistrit.
+Një emër i panjohur mbetet veçmas, edhe kur pjesa e parë ose kodi ATC
+përputhet. Mos i përdor këto grupe për llogaritje doze ose zëvendësim barnash.
+
+- Në leximin e 4 177 produkteve të publikuara u gjetën 1 971 shkrime dhe
+  1 545 emërtime pas normalizimit. Tri produkte nuk kishin kod ATC.
+  U identifikuan 285 grupe me disa variante, përfshirë 71 kombinime.
+  Grupimi zbatohet brenda kodit dhe grupmoshës aktive.
+- Për A02, 43 emërtime u shfaqën në 14 rreshta me 122 produkte.
+  Për pantoprazolin u numëruan 55 produkte në 11 variante. Varianti
+  që përmend edhe Macrogol 400 ruan shënimin e plotë në nënlistë.
+  Krahaso [listën e Kosovës, nr. 1367](https://msh.rks-gov.net/wp-content/uploads/2024/12/Vendi52614574.3635.pdf#page=34)
+  dhe [fletëudhëzimin e Genericon, pika 6](https://medikamente.basg.gv.at/documents/1-27541__DOTC_GEBR_INFO.pdf#page=7).
+- Për 13 produkte emri dhe fortësia kërkojnë kontroll të përbërjes.
+  Ato mbeten të dukshme veçmas me shënimin “Verifiko përbërjen”.
+  Për këtë dallim `registry-facets` kthen edhe numrat sipas kodit të plotë
+  ATC kur kërkohen me `byAtc=1` për substancën brenda një kodi ATC.
+  Kontrollo çiftet emër dhe kod në `review` pas përditësimit të regjistrit.
+- Prova `node tests/atc-substance-families-test.js` kontrollon që
+  secili produkt numërohet një herë, filtrat e çdo forme dhe grupi
+  japin totalet përkatëse dhe kombinimet mbeten të dallueshme.
+  Të dhënat klinike, identiteti i produktit dhe dozat mbeten të pandryshuara.
