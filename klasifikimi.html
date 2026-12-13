@@ -8,13 +8,13 @@
   <title>DRx | Klasifikimi ATC</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-category-picker">
+  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-drug-cards">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/classification-data.js?v=atc-catalog-v2" defer></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
   <script src="/registry-column-model.js?v=20261006-substances" defer></script>
-  <script src="/atc-drugs.js?v=20261213-atc-age-groups" defer></script>
+  <script src="/atc-drugs.js?v=20261213-atc-drug-cards" defer></script>
   <script src="/classification-v2.js?v=20261213-atc-category-picker" defer></script>
 </head>
 <body>
@@ -163,12 +163,29 @@
                   </a>
                 </header>
                 <div class="atc-browse-grid">
-                  <section class="atc-medicines" id="atcMedicines" aria-labelledby="atcMedicinesTitle" data-state="loading">
+                  <section class="atc-medicines" id="atcMedicines" data-layout="cards" aria-labelledby="atcMedicinesTitle" data-state="loading">
                     <div class="atc-medicines-head">
                       <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="10" rx="5" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7M14 7l1-1"/></svg>
                       <div>
                         <h2 id="atcMedicinesTitle" tabindex="-1">Barnat</h2>
                         <span id="atcMedicinesCount" class="panel-count" hidden></span>
+                      </div>
+                      <label class="atc-size">
+                        <span class="sr-only">Barna për faqe</span>
+                        <select id="atcPageSize" aria-controls="atcMedicineList">
+                          <option value="10">10 / faqe</option>
+                          <option value="20">20 / faqe</option>
+                          <option value="30" selected>30 / faqe</option>
+                        </select>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </label>
+                      <div class="atc-layout" id="atcLayout" role="group" aria-label="Pamja e barnave">
+                        <button type="button" data-layout-choice="cards" aria-pressed="true" aria-label="Kartela" title="Kartela" aria-controls="atcMedicineList">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                        </button>
+                        <button type="button" data-layout-choice="list" aria-pressed="false" aria-label="Listë kompakte" title="Listë kompakte" aria-controls="atcMedicineList">
+                          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg>
+                        </button>
                       </div>
                       <fieldset class="atc-ages" id="atcAges">
                         <legend class="sr-only">Filtro barnat sipas grupmoshës</legend>
@@ -195,9 +212,13 @@
                     <ul class="atc-medicine-list" id="atcMedicineList" aria-labelledby="atcMedicinesTitle"></ul>
                     <button class="button button-secondary atc-medicine-retry" id="atcMedicineRetry" type="button" hidden>Provo përsëri</button>
                     <nav class="atc-medicine-pagination" aria-label="Faqet e barnave" id="atcMedicinePagination" hidden>
-                      <button class="button button-secondary" id="atcMedicinePrevious" type="button">Para</button>
-                      <span id="atcMedicinePage"></span>
-                      <button class="button button-secondary" id="atcMedicineNext" type="button">Tjetra</button>
+                      <button class="button button-secondary" id="atcMedicinePrevious" type="button" aria-label="Faqja e mëparshme">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Para
+                      </button>
+                      <span id="atcMedicinePage" aria-live="polite"></span>
+                      <button class="button button-secondary" id="atcMedicineNext" type="button" aria-label="Faqja tjetër">
+                        Tjetra<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+                      </button>
                     </nav>
                   </section>
                 </div>

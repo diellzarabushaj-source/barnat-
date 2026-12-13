@@ -156,10 +156,25 @@ for (const profile of [
     expect(categories.y + categories.height).toBeLessThan(medicines.y);
     expect(categories.height).toBeGreaterThanOrEqual(44);
     await expect(panel).toBeHidden();
+    const cards = page.locator('.atc-medicine-button');
+    const first = await cards.first().boundingBox();
+    const second = await cards.nth(1).boundingBox();
+    await expect(page.locator('#atcPageSize')).toHaveValue('30');
+    await expect(page.getByRole('button',{name:'Kartela',exact:true})).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards.first().locator('.atc-form-symbol')).toBeVisible();
     if (profile.width < 760) {
-      const second = await page.locator('.atc-medicine-button').nth(1).boundingBox();
-      expect(second.y + second.height).toBeLessThan(profile.height - 68);
+      expect(first.y + first.height).toBeLessThan(profile.height - 68);
+      expect(second.y).toBeGreaterThan(first.y + first.height);
+    } else {
+      expect(first.y).toEqual(second.y);
+      expect(second.x).toBeGreaterThan(first.x + first.width);
     }
+    await page.locator('[data-layout-choice="list"]').click();
+    const compact = await cards.first().boundingBox();
+    expect(compact.height).toBeLessThan(first.height);
+    expect(Math.abs(compact.width - medicines.width)).toBeLessThan(2);
+    await assertNoDocumentOverflow(page, 'compact medicines');
+    await page.locator('[data-layout-choice="cards"]').click();
     if (profile.width < 940) {
       await page.locator('#menuButton').click();
       await expect(page.locator('#sidebar')).toHaveClass(/is-open/);
@@ -223,6 +238,9 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   const count = page.locator('#atcMedicinesCount');
   const drawer = page.getByRole('dialog');
   await expect(count).toHaveText('21');
+  await expect(list.locator('li')).toHaveCount(21);
+  await page.locator('#atcPageSize').selectOption('10');
+  await expect(list.locator('li')).toHaveCount(10);
   await expect(list.getByText('TEST KIDS')).toBeVisible();
   await expect(list.locator('.atc-age')).toHaveCount(9);
   const adult = list.locator('[data-population="adult"]').first();
@@ -449,4 +467,67 @@ test('all catalog entries have their original names, parents and disclosure cont
     return problems;
   });
   expect(errors).toEqual([]);
+});
+
+test('cards and compact list share the same entries, filter, pagination and detail focus', async ({page}) => {
+  const {filterRows} = require('../lib/registry-column-data.js');
+  const records = Array.from({length:67}, (_,i) => ({
+    id:String(i + 1), tradeName:i ? 'BAR TESTUES ' + (i + 1) : 'EMËR'.repeat(20),
+    activeSubstance:'Përbërës'.repeat(12), strength:'100 mg + 150 mg + 300 mg / 5 ml',
+    form:'Tabletë', atc:'N03AG01', approvedPopulation:i < 65 ? 'Adult only' : 'Pediatric only',
+  }));
+  const requests = [];
+  await mockAtc(page);
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-detail') return route.fulfill({json:{row:records[Number(query.id) - 1]}});
+    const rows = filterRows(records, query, {});
+    const start = (Number(query.page) - 1) * Number(query.pageSize);
+    const end = start + Number(query.pageSize);
+    requests.push([query.page, query.pageSize]);
+    return route.fulfill({json:{rows:rows.slice(start, end), pagination:{
+      total:rows.length, totalPages:Math.ceil(rows.length / query.pageSize), hasNext:rows.length > end,
+    }}});
+  });
+  await page.route('**/api/dosage**', route => route.fulfill({json:{}}));
+  await page.setViewportSize({width:320, height:700});
+  await page.goto(BASE + '/klasifikimi.html#N03');
+  const items = page.locator('.atc-medicine-button');
+  const size = page.getByLabel('Barna për faqe');
+  const label = page.locator('#atcMedicinePage');
+  await expect(items).toHaveCount(30);
+  await expect(label).toHaveText('Faqja 1 / 3');
+  await expect(items.first().locator('strong')).toHaveText(records[0].tradeName);
+  const adult = page.getByRole('radio', {name:'Vetëm për të rritur'});
+  await adult.check();
+  await expect(page.locator('#atcMedicinesCount')).toHaveText('65');
+  for (const layout of ['list','cards']) {
+    await page.locator('[data-layout-choice="' + layout + '"]').click();
+    const fits = await items.first().evaluate(el => [el,...el.querySelectorAll('strong, small, .atc-strength, .atc-age, .atc-medicine-meta')]
+      .every(child => child.scrollWidth <= child.clientWidth + 1 && child.scrollHeight <= child.clientHeight + 1));
+    expect(fits).toBeTruthy();
+    await assertNoDocumentOverflow(page, layout);
+  }
+  await page.locator('#atcMedicineNext').click();
+  await expect(label).toHaveText('Faqja 2 / 3');
+  await page.getByRole('button', {name:'Listë kompakte'}).click();
+  await expect(adult).toBeChecked();
+  await expect(items.first().locator('strong')).toHaveText('BAR TESTUES 31');
+  await expect(items.last().locator('strong')).toHaveText('BAR TESTUES 60');
+  expect(requests).toEqual([['1','30'],['1','30'],['2','30']]);
+  await items.first().click();
+  await expect(page.locator('#atcDrugTitle')).toHaveText('BAR TESTUES 31');
+  await page.keyboard.press('Escape');
+  await expect(items.first()).toBeFocused();
+  await page.locator('#atcMedicineNext').click();
+  await expect(items).toHaveCount(5);
+  await expect(page.locator('#atcMedicineNext')).toBeDisabled();
+  await size.selectOption('20');
+  await expect(label).toHaveText('Faqja 1 / 4');
+  await expect(items).toHaveCount(20);
+  await expect(page.locator('#atcMedicines')).toHaveAttribute('data-layout','list');
+  await expect(adult).toBeChecked();
+  await expect(page).toHaveURL(/#N03$/);
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+  expect(await size.evaluate(el => getComputedStyle(el).color === getComputedStyle(document.querySelector('.atc-page')).color)).toBe(true);
 });
