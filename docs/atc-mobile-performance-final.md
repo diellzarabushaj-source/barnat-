@@ -58,6 +58,18 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 - Me tastierë, ↑ dhe ↓ kalojnë mes emrave të dukshëm. → hap nënlistën ose
   kalon te zëri i parë dhe ← e mbyll ose kthehet një nivel lart.
   Enter zgjedh emrin, Esc mbyll menunë dhe Ctrl/Cmd + K hap kërkimin kryesor.
+- “Substancat aktive” shfaq deri në katër zgjedhje të shpejta sipas numrit
+  të barnave. “Shiko të gjitha” hap listën alfabetike me kërkim. Në telefon
+  të shkurtër lista hapet me ikonën e kërkimit në rreshtin e substancave.
+- Numrat merren nga të gjitha faqet e `registry-facets` për kodin ATC dhe
+  grupmoshën aktuale. Emri bosh përjashtohet vetëm nga zgjedhjet. Në rast
+  gabimi lista e barnave mbetet e përdorshme dhe numrat e pjesshëm fshihen.
+- Emrat ndjekin të njëjtat rregulla shkrimi si regjistri. Kripërat, hidratet
+  dhe kombinimet që regjistri i dallon mbeten zgjedhje të veçanta.
+  Kur drejtshkrimi ndryshon, kartela tregon edhe emrin në burim.
+- Ndërrimi i substancës kthen faqen e parë. Filtri i saktë ruhet gjatë
+  ndryshimit të faqes, pamjes ose grupmoshës dhe te “Hap në regjistër”.
+  Prekja e × ose kalimi në kod tjetër ATC e heq filtrin e substancës.
 - Fortësia që vjen nga regjistri shfaqet pranë emrit. Ikonat e formës janë
   vetëm për orientim. Teksti i formës mbetet i plotë.
 - Gjatësia e vijës poshtë secilës kategori krahason numrin e barnave me
