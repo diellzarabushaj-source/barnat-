@@ -133,16 +133,20 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
     }
     if (name === 'klasifikimi' && (width === 390 || width === 1440)) {
      await page.goto('http://127.0.0.1:4196/klasifikimi.html#B');
-     const group = page.getByRole('combobox', {name:'Grupi anatomik'});
-     await expect(group.locator('option')).toHaveCount(14);
-     await expect(group).toHaveValue('B');
+     const group = page.getByRole('button', {name:'Grupi anatomik',exact:true});
+     await expect(page.locator('#atcGroupCode')).toHaveText('B');
+     const changeGroup = async code => {
+      await group.click();
+      await expect(page.locator('[data-group-choice]')).toHaveCount(14);
+      await page.locator('[data-group-choice="' + code + '"]').click();
+     };
      const medicines = page.locator('#atcMedicineList');
      await expect(medicines).toContainText(atcDrug.tradeName);
      await expect(medicines).toContainText(atcOther.tradeName);
-     await group.selectOption('A');
+     await changeGroup('A');
      await expect(page).toHaveURL(/#A$/);
      await expect(medicines).not.toContainText(atcDrug.tradeName);
-     await group.selectOption('B');
+     await changeGroup('B');
      await expect(medicines).toContainText(atcDrug.tradeName);
      const picker = page.getByRole('button', {name:'Kategoritë',exact:true});
      await picker.click();
