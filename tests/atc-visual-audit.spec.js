@@ -43,8 +43,8 @@ async function openClassification(page, viewport) {
   await expect(page.locator('html')).toHaveAttribute('data-drx-app', 'classification-v2');
   await expect(page.locator('.app-shell')).toBeVisible();
   await expect(page.locator('#atcGroupSelect')).toHaveValue('N');
-  await expect(page.locator('[data-category-card="N02"]')).toHaveClass(/is-active/);
-  await expect(page.locator('[data-subdivision-code="N02A"]')).toBeVisible();
+  await expect(page.locator('#atcCategoryValue')).toContainText('N02');
+  await expect(page.locator('#atcCategoryPicker')).toBeHidden();
   await expect(page.locator('#metricClassified')).toHaveText(await page.evaluate(() => (3920).toLocaleString('sq-XK')));
   await expect(page.locator('#metricUnclassified')).toHaveText('83');
 }
@@ -80,23 +80,43 @@ for (const profile of [
 
     await expect(page.locator('#atcGroupSelect option')).toHaveCount(14);
     await expect(page.locator('#atcGroupSelect option:checked')).toContainText('Sistemi nervor');
-    await expect(page.locator('[data-category-card="N02"] .category-count')).toHaveText('126 barna');
-    await expect(page.locator('[data-category-card="N02"] .category-meter')).toBeVisible();
-    await expect(page.locator('[data-category-card="N01"] .category-meter')).toHaveCount(0);
     await expect(page.locator('#atcMedicineList .atc-strength')).toHaveText(['20 mg', '40 mg']);
     await expect(page.locator('#atcMedicineList .atc-medicine-copy small').first()).toContainText('Substancë testuese · Tabletë');
     await expect(page.locator('#categoryHero .hero-code')).toHaveText('N02');
     await expect(page.locator('#categoryHero .hero-copy h2')).toContainText('Analgjetikë');
     await expect(page.locator('#categoryHero a[href="/index.html?atc=N02"]')).toBeVisible();
-    await expect(page.locator('[data-subdivision-code="N02A"].subdivision-parent')).toBeVisible();
-    await expect(page.locator('[data-subdivision-code="N02AA"].subdivision-child')).toBeVisible();
     await expect(page.locator('#atcPathItems [data-path-code="N"]')).toBeVisible();
     await expect(page.locator('#atcPathItems [data-path-code="N02"]')).toHaveClass(/is-current/);
     await expect(page.locator('#atcPathRegistry')).toHaveAttribute('href', '/index.html?atc=N02');
 
+    const picker = page.getByRole('button', {name:'Kategoritë',exact:true});
+    const panel = page.locator('#atcCategoryPicker');
+    await picker.click();
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#atcShowCategories')).toHaveAttribute('aria-expanded','true');
+    await expect(page.locator('[data-category-card="N02"]')).toHaveClass(/is-active/);
+    await expect(page.locator('[data-category-card="N02"] .category-count')).toHaveText('126 barna');
+    await expect(page.locator('[data-category-card="N02"] .category-meter')).toBeVisible();
+    await expect(page.locator('[data-category-card="N01"] .category-meter')).toHaveCount(0);
+    await expect(page.locator('[data-subdivision-code="N02A"]')).toBeVisible();
+    await expect(page.locator('[data-subdivision-code="N02AA"]')).toBeHidden();
+    await page.locator('[data-expand-category="N02A"]').click();
+    await expect(page).toHaveURL(/#N02$/);
+    await expect(page.locator('[data-subdivision-code="N02AA"]')).toBeVisible();
+    const bounds = await panel.boundingBox();
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(profile.height);
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(profile.width);
+    await assertNoDocumentOverflow(page, 'expanded picker');
     await page.locator('[data-subdivision-code="N02AA"]').click();
+    await expect(panel).toBeHidden();
+    await expect(picker).toHaveAttribute('aria-expanded','false');
     await expect(page.locator('#atcPathRegistry')).toHaveAttribute('href', '/index.html?atc=N02AA');
+    await picker.click();
     await expect(page.locator('[data-subdivision-code="N02AA"]')).toHaveAttribute('aria-current', 'location');
+    await expect(page.locator('[data-subdivision-code="N02AA"]')).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(picker).toBeFocused();
     await assertNoDocumentOverflow(page, 'chemical subgroup');
     await page.keyboard.press('Control+k');
     await expect(page.locator('#atcSearch')).toBeFocused();
@@ -117,8 +137,11 @@ for (const profile of [
     await expect(page.locator('[data-search-code="A10"]')).toBeVisible();
     await page.locator('[data-search-code="A10"]').click();
     await expect(page).toHaveURL(/#A10$/);
+    await picker.click();
     await expect(page.locator('[data-category-card="A10"]')).toHaveClass(/is-active/);
     await expect(page.locator('[data-subdivision-code="A10A"]')).toBeVisible();
+    await page.locator('[data-all-categories="A"]').click();
+    await expect(page).toHaveURL(/#A$/);
 
     await page.locator('#atcGroupSelect').selectOption('A');
     await expect(page.locator('#atcPath')).toBeHidden();
@@ -127,14 +150,12 @@ for (const profile of [
     await expect(page.locator('#atcMedicineList .atc-strength')).toHaveText(['20 mg', '40 mg']);
     await page.evaluate(() => window.scrollTo(0,0));
     const medicines = await page.locator('#atcMedicines').boundingBox();
-    const categories = await page.locator('.atc-category-browser').boundingBox();
-    if (profile.width >= 1120) {
-      expect(Math.abs(medicines.y - categories.y)).toBeLessThan(2);
-      expect(medicines.x + medicines.width).toBeLessThan(categories.x);
-    } else {
-      expect(categories.y).toBeGreaterThanOrEqual(medicines.y + medicines.height);
-      await expect(page.locator('#atcShowCategories')).toBeVisible();
-    }
+    const categories = await picker.boundingBox();
+    const toolbar = await page.locator('.atc-toolbar').boundingBox();
+    expect(Math.abs(medicines.width - toolbar.width)).toBeLessThan(2);
+    expect(categories.y + categories.height).toBeLessThan(medicines.y);
+    expect(categories.height).toBeGreaterThanOrEqual(44);
+    await expect(panel).toBeHidden();
     if (profile.width < 760) {
       const second = await page.locator('.atc-medicine-button').nth(1).boundingBox();
       expect(second.y + second.height).toBeLessThan(profile.height - 68);
@@ -168,6 +189,7 @@ test('late ATC counts preserve the current search result and keyboard focus', as
   await expect(selected).toBeFocused();
   await page.locator('#clearSearchButton').click();
   await expect(page.locator('#atcSearch')).toBeFocused();
+  await page.locator('#atcShowCategories').click();
   await expect(page.locator('[data-category-card="N02"] .category-count')).toHaveText('5 barna');
   await expect(page.locator('[data-category-card="N01"] .category-count')).not.toHaveText('0 barna');
 });
@@ -223,7 +245,9 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await expect(list.locator('.atc-age')).toHaveCount(10);
   await expect(list.getByText('Vetëm për fëmijë')).toHaveCount(10);
   await expect(list.getByText('Fëmijë dhe të rritur')).toHaveCount(0);
+  await page.locator('#atcShowCategories').click();
   await expect(page.locator('[data-category-card="N02"] .category-count')).toBeHidden();
+  await page.locator('#atcCloseCategories').click();
   const link = new URL(await page.locator('#atcPathRegistry').getAttribute('href'), BASE);
   expect(filterRows(rows, Object.fromEntries(link.searchParams), {})).toEqual(rows.slice(10));
   await assertNoDocumentOverflow(page,'child filter');
@@ -303,13 +327,14 @@ test('adult and shared filters are exact, survive ATC navigation and reset clean
   await expect(count).toHaveText('1');
   await expect(list.locator('.atc-age')).toHaveText(['Vetëm për të rritur']);
   expect(filterRows(rows, await registry(), {})).toEqual([rows[0]]);
-  await expect(page.locator('[data-category-card="N02"] .category-count')).toBeHidden();
   await adult.press('ArrowRight');
   await expect(both).toBeChecked();
   await expect(count).toHaveText('2');
   await expect(list.locator('.atc-age')).toHaveText(['Fëmijë dhe të rritur','Fëmijë dhe të rritur']);
   await page.locator('#atcShowCategories').click();
-  await page.locator('[data-category-code="N02"]').click();
+  await expect(page.locator('[data-category-card="N02"] .category-count')).toBeHidden();
+  await page.locator('[data-expand-category="N02"]').click();
+  await page.locator('[data-expand-category="N02A"]').click();
   await page.locator('[data-subdivision-code="N02AA"]').click();
   await expect(both).toBeChecked();
   await expect(count).toHaveText('2');
@@ -332,6 +357,96 @@ test('adult and shared filters are exact, survive ATC navigation and reset clean
   expect(await registry()).toEqual({atc:'A'});
   await page.locator('#atcGroupSelect').selectOption('N');
   await expect(count).toHaveText('5');
+  await page.locator('#atcShowCategories').click();
   await expect(page.locator('[data-category-card="N02"] .category-count')).toBeVisible();
   await assertNoDocumentOverflow(page, 'mobile navigation');
+});
+
+test('filtering and navigating nested categories only commits a choice on selection', async ({page}) => {
+  await mockAtc(page);
+  const requests = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/drug-search') requests.push(url.searchParams.get('atc'));
+  });
+  await page.goto(BASE + '/klasifikimi.html#B');
+  await expect(page.locator('#atcMedicinesCount')).toHaveText('2');
+  const open = page.locator('#atcShowCategories');
+  const search = page.locator('#atcCategorySearch');
+  const category = page.locator('[data-category-code="B01"]');
+  const branch = page.locator('[data-subdivision-code="B01A"]');
+  const leaf = page.locator('[data-subdivision-code="B01AA"]');
+  await open.click();
+  await search.fill('nuk ekziston');
+  await expect(page.locator('#atcCategoryEmpty')).toBeVisible();
+  await search.fill('vitamines k');
+  await expect(category).toBeVisible();
+  await expect(branch).toBeVisible();
+  await expect(leaf).toBeVisible();
+  await expect(page.locator('[data-subdivision-code="B01AB"]')).toHaveCount(0);
+  await search.press('ArrowDown');
+  await expect(category).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(branch).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(leaf).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await expect(leaf).toBeVisible();
+  await page.mouse.click(3, 3);
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(search).toHaveValue('');
+  await search.fill('b01aa');
+  await expect(leaf).toBeVisible();
+  await expect(page).toHaveURL(/#B$/);
+  expect(requests).toEqual(['B']);
+  await leaf.click();
+  await expect(page).toHaveURL(/#B01AA$/);
+  await expect(page.locator('#atcMedicinesCount')).toHaveText('2');
+  expect(requests).toEqual(['B','B01AA']);
+  await open.click();
+  await expect(leaf).toHaveAttribute('aria-current','location');
+  await expect(page.locator('[data-expand-category="B01AA"]')).toHaveCount(0);
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#atcSearch')).toBeFocused();
+  await expect(page.locator('#atcCategoryPicker')).toBeHidden();
+});
+
+test('all catalog entries have their original names, parents and disclosure controls', async ({page}) => {
+  await mockAtc(page);
+  await page.setViewportSize({width:320, height:568});
+  await page.goto(BASE + '/klasifikimi.html#A');
+  await expect(page.locator('#atcMedicinesCount')).toHaveText('2');
+  const errors = await page.evaluate(() => {
+    const groups = window.MEDINDEX_ATC_GROUPS;
+    const names = {...window.MEDINDEX_ATC_SUBGROUPS, ...window.MEDINDEX_ATC_SUBDIVISIONS};
+    const problems = [];
+    for (const group of Object.keys(groups)) {
+      const select = document.querySelector('#atcGroupSelect');
+      select.value = group;
+      select.dispatchEvent(new Event('change'));
+      document.querySelector('#atcShowCategories').click();
+      const list = document.querySelector('#categoryList');
+      const entries = Object.keys(names).filter(code => code.startsWith(group));
+      if (list.querySelectorAll('.category-row').length !== entries.length + 1) problems.push(group);
+      for (const code of entries) {
+        const row = list.querySelector(`[data-category-card="${code}"]`);
+        const parent = row?.parentElement.closest('.category-row')?.dataset.categoryCard;
+        const expected = code.length === 3 ? undefined : names[code.slice(0,-1)] ? code.slice(0,-1) : code.slice(0,3);
+        const expandable = entries.some(child => child !== code && child.startsWith(code));
+        const toggle = row?.querySelector(':scope > .atc-option button');
+        if (parent !== expected || row?.querySelector('strong')?.textContent !== names[code] ||
+            Boolean(toggle) !== expandable) problems.push(code);
+        toggle?.click();
+      }
+      for (const item of list.querySelectorAll('a, button')) {
+        const {width, height} = item.getBoundingClientRect();
+        if (width < 44 || height < 44) problems.push(item.outerHTML.slice(0,120));
+      }
+      if (list.scrollWidth > list.clientWidth + 1) problems.push('overflow ' + group);
+      document.querySelector('#atcCloseCategories').click();
+    }
+    return problems;
+  });
+  expect(errors).toEqual([]);
 });

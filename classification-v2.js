@@ -5,7 +5,7 @@
      Shenjat `›` dhe `⌃` merrnin formë nga fonti, jo nga sistemi. */
   const ATC_ICON = body => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   const ICON_CHEVRON_RIGHT = ATC_ICON('<path d="M9.5 5.5 16 12l-6.5 6.5"/>');
-  const ICON_CHEVRON_UP = ATC_ICON('<path d="M5.5 14.5 12 8l6.5 6.5"/>');
+  const ICON_CHECK = ATC_ICON('<path d="m5 12 4 4 10-10"/>');
 
   // Static artwork for the 14 top-level groups. The code and name always
   // come from the catalog, including when a new group has no artwork yet.
@@ -65,7 +65,8 @@
     atcSearch:$('atcSearch'), clearSearchButton:$('clearSearchButton'), atcStatusText:$('atcStatusText'),
     selection:$('atcSelection'), categoryPanelTitle:$('categoryPanelTitle'), categoryContext:$('atcCategoryContext'), categoryList:$('categoryList'),
     atcWorkspace:$('atcWorkspace'), ages:$('atcAges'), resetAge:$('atcAgeReset'),
-    groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), showMedicines:$('atcShowMedicines'),
+    groupSelect:$('atcGroupSelect'), showCategories:$('atcShowCategories'), categoryValue:$('atcCategoryValue'),
+    picker:$('atcCategoryPicker'), closeCategories:$('atcCloseCategories'), categorySearch:$('atcCategorySearch'), categoryEmpty:$('atcCategoryEmpty'),
     categoryView:$('categoryView'), searchResultsView:$('searchResultsView'), searchResultCount:$('searchResultCount'), searchResults:$('searchResults'),
     atcPath:$('atcPath'), atcPathItems:$('atcPathItems'), atcPathRegistry:$('atcPathRegistry'), toast:$('toast'),
   };
@@ -235,72 +236,158 @@
       </div>`;
   }
 
-  function subdivisionTree(categoryCode) {
-    const entries = subdivisionEntries(categoryCode);
-    const level4 = entries.filter(([code]) => code.length === 4);
-    const level5 = entries.filter(([code]) => code.length === 5);
-    const claimed = new Set();
-    const branches = level4.map(([code,name]) => {
-      const children = level5.filter(([child]) => child.startsWith(code));
-      children.forEach(([child]) => claimed.add(child));
-      return { code, name, children };
-    });
-    level5.filter(([code]) => !claimed.has(code)).forEach(([code,name]) => {
-      branches.push({ code, name, children:[] });
-    });
-    return branches;
-  }
-
-  function selectedSubdivisionMarkup(categoryCode) {
-    const branches = subdivisionTree(categoryCode);
-    const categoryName = categories()[categoryCode] || '';
-    return `<div class="subdivision-block">
-      <div class="subdivision-heading">
-        <div><span>Nënndarjet ATC</span><small>Niveli farmakologjik → niveli kimik</small></div>
-      </div>
-      ${branches.length ? `<div class="subdivision-tree">${branches.map(branch => {
-        const level = branch.code.length === 4 ? 'Niveli 4' : 'Niveli 5';
-        return `<section class="subdivision-branch ${state.subdivision === branch.code ? 'is-active' : ''}">
-          <a class="subdivision-parent" href="#${escapeHtml(branch.code)}" data-subdivision-code="${escapeHtml(branch.code)}" ${state.subdivision === branch.code ? 'aria-current="location"' : ''}>
-            <span class="subdivision-code">${escapeHtml(branch.code)}</span>
-            <span class="subdivision-name"><strong>${escapeHtml(branch.name)}</strong><small>${level}${branch.children.length ? ` · ${branch.children.length} nënndarje kimike` : ''}</small></span>
-            <span class="subdivision-open" aria-hidden="true">→</span>
-          </a>
-          ${branch.children.length ? `<div class="subdivision-children">${branch.children.map(([code,name]) => `
-            <a class="subdivision-child ${state.subdivision === code ? 'is-active' : ''}" href="#${escapeHtml(code)}" data-subdivision-code="${escapeHtml(code)}" ${state.subdivision === code ? 'aria-current="location"' : ''}>
-              <span class="subdivision-code">${escapeHtml(code)}</span>
-              <span class="subdivision-name">${escapeHtml(name)}</span>
-              <span class="subdivision-open" aria-hidden="true">→</span>
-            </a>`).join('')}</div>` : ''}
-        </section>`;
-      }).join('')}</div>` : `<div class="empty-state">Nuk ka nënndarje shtesë të kataloguara për ${escapeHtml(categoryCode)} — ${escapeHtml(categoryName)}.</div>`}
-    </div>`;
-  }
-
   function largestCategory(entries) {
     return Math.max(0, ...entries.map(([code]) => drugCount(code) ?? 0));
   }
 
-  function renderCategories() {
-    const entries = categoryEntries(state.group);
-    el.categoryContext.textContent = String(entries.length);
-    const largest = largestCategory(entries);
-    el.categoryList.innerHTML = entries.length ? entries.map(([code,name]) => {
-      const active = code === state.category;
-      return `<article class="category-row ${active ? 'is-active' : ''}" data-category-card="${code}">
-        <button class="atc-category-choice" type="button" data-category-code="${code}" aria-expanded="${active}">
-          <span class="category-code">${escapeHtml(code)}</span>
-          <span class="category-copy">
-            <strong>${escapeHtml(name)}</strong>
-            <small class="category-count">${categoryDrugCount(code, largest)}</small>
-          </span>
-          <span class="atc-category-chevron" aria-hidden="true">${active ? ICON_CHEVRON_UP : ICON_CHEVRON_RIGHT}</span>
-        </button>
-        ${active ? selectedSubdivisionMarkup(code) : ''}
-      </article>`;
-    }).join('') : '<div class="empty-state">Nuk ka kategori të kataloguara për këtë grup.</div>';
+  // Entries are ordered by depth. Retain a chemical code directly below
+  // its category if the catalog does not include an intermediate parent.
+  function categoryTree(group) {
+    const nodes = new Map();
+    for (const [code, name] of [...categoryEntries(group), ...subdivisionEntries(group)]) {
+      const node = {code, name, children:[]};
+      const parent = nodes.get(code.slice(0,-1)) || nodes.get(code.slice(0,3));
+      if (parent) parent.children.push(node);
+      nodes.set(code, node);
+    }
+    return [...nodes.values()].filter(node => node.code.length === 3);
   }
 
+  function renderCategories() {
+    const query = normalize(el.categorySearch.value);
+    const active = state.subdivision || state.category || state.group;
+    const largest = largestCategory(categoryEntries(state.group));
+    const branches = categoryTree(state.group);
+
+    // Search within this group. Keep ancestors visible even when only a
+    // grandchild matches, and allow browsing all children of a matching node.
+    function row({code, name, children}, needle) {
+      const match = normalize(`${code} ${name}`).includes(needle);
+      const nested = children.map(child => row(child, match ? '' : needle)).join('');
+      if (!match && !nested) return '';
+      const selected = code === active;
+      const inPath = active.startsWith(code);
+      const expanded = query ? !match : inPath;
+      const isCategory = code.length === 3;
+      const attribute = isCategory ? 'data-category-code' : code.length > 3 ? 'data-subdivision-code' : 'data-all-categories';
+      const count = isCategory ? `<small class="category-count">${categoryDrugCount(code, largest)}</small>` : '';
+      return `<li class="category-row${inPath ? ' is-active' : ''}" data-category-card="${code}">
+        <div class="atc-option">
+          <a class="atc-category-choice" href="#${code}" ${attribute}="${code}" ${selected ? 'aria-current="location"' : ''}>
+            <span class="atc-option-code">${code}</span>
+            <span class="category-copy"><strong>${escapeHtml(name)}</strong>${count}</span>
+            ${selected ? ICON_CHECK : ''}
+          </a>
+          ${nested ? `<button type="button" data-expand-category="${code}" aria-label="Nënndarjet e ${code}" aria-expanded="${expanded}" aria-controls="atc-branch-${code}">${ICON_CHEVRON_RIGHT}</button>` : ''}
+        </div>
+        ${nested ? `<ul id="atc-branch-${code}" ${expanded ? '' : 'hidden'}>${nested}</ul>` : ''}
+      </li>`;
+    }
+
+    const matches = branches.map(branch => row(branch, query)).filter(Boolean);
+    const reset = query ? '' : row({code:state.group, name:'Të gjitha kategoritë', children:[]}, '');
+    el.categoryContext.textContent = `${matches.length} kategori`;
+    el.categoryList.innerHTML = reset + matches.join('');
+    el.categoryList.scrollTop = 0;
+    el.categoryEmpty.hidden = matches.length > 0;
+  }
+
+  function positionPicker() {
+    if (!el.picker.open) return;
+    const anchor = el.showCategories.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const height = viewport?.height ?? innerHeight;
+    const offset = viewport?.offsetTop ?? 0;
+    // Leave the trigger visible when possible. A virtual keyboard or a short
+    // landscape viewport gets the full usable height for the same list.
+    const top = height - (anchor.bottom - offset) < 335 ? offset + 8 : Math.max(offset, anchor.bottom) + 8;
+    el.picker.style.setProperty('--picker-top', `${top}px`);
+    el.picker.style.setProperty('--picker-right', `${document.documentElement.clientWidth - anchor.right}px`);
+    el.picker.style.setProperty('--picker-space', `${height + offset - top - 12}px`);
+  }
+
+  function openCategories() {
+    el.categorySearch.value = '';
+    el.categoryPanelTitle.textContent = `${state.group} · ${groups()[state.group]}`;
+    renderCategories();
+    el.showCategories.setAttribute('aria-expanded','true');
+    el.picker.showModal();
+    positionPicker();
+    el.categoryPanelTitle.focus({preventScroll:true});
+    const selected = el.categoryList.querySelector('[aria-current]');
+    if (selected) selected.scrollIntoView({block:'nearest'});
+  }
+
+  function closeCategories() {
+    if (!el.picker.open) return;
+    el.picker.close();
+    el.showCategories.setAttribute('aria-expanded','false');
+    el.showCategories.focus({preventScroll:true});
+  }
+
+  function toggleBranch(button) {
+    const list = $(button.getAttribute('aria-controls'));
+    list.hidden = !list.hidden;
+    button.setAttribute('aria-expanded', String(!list.hidden));
+    if (!list.hidden) {
+      // Reveal the start of the sublist without losing the parent row.
+      const first = list.querySelector('.atc-option');
+      const gap = first.getBoundingClientRect().bottom - el.categoryList.getBoundingClientRect().bottom;
+      if (gap > 0) el.categoryList.scrollTop += gap + 8;
+    }
+  }
+
+  function pickerKeys(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCategories();
+      return;
+    }
+    if (event.target === el.categorySearch && !['ArrowDown','ArrowUp'].includes(event.key)) return;
+    if (['ArrowDown','ArrowUp','Home','End'].includes(event.key)) {
+      if (moveFocus(el.categoryList, '.atc-category-choice', event.key)) event.preventDefault();
+      return;
+    }
+    const row = event.target.closest('.category-row');
+    if (!row || !['ArrowRight','ArrowLeft'].includes(event.key)) return;
+    event.preventDefault();
+    const toggle = row.querySelector(':scope > .atc-option button');
+    const open = toggle?.getAttribute('aria-expanded') === 'true';
+    if (toggle && open === (event.key === 'ArrowLeft')) toggleBranch(toggle);
+    else if (event.key === 'ArrowRight') row.querySelector(':scope > ul a')?.focus();
+    else row.parentElement.closest('.category-row')?.querySelector('a')?.focus();
+  }
+
+  function bindCategoryPicker() {
+    el.showCategories.addEventListener('click', openCategories);
+    el.closeCategories.addEventListener('click', closeCategories);
+    el.picker.addEventListener('cancel', event => {
+      event.preventDefault();
+      closeCategories();
+    });
+    el.picker.addEventListener('click', event => {
+      if (event.target !== el.picker) return;
+      const box = el.picker.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) closeCategories();
+    });
+    window.addEventListener('resize', positionPicker);
+    window.visualViewport?.addEventListener('resize', positionPicker);
+    window.visualViewport?.addEventListener('scroll', positionPicker);
+    el.picker.addEventListener('keydown', pickerKeys);
+    el.categorySearch.addEventListener('input', renderCategories);
+    el.categoryList.addEventListener('click', event => {
+      const toggle = event.target.closest('[data-expand-category]');
+      if (toggle) return toggleBranch(toggle);
+      const choice = event.target.closest('.atc-category-choice');
+      if (!choice || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      const code = choice.dataset.subdivisionCode || choice.dataset.categoryCode;
+      closeCategories();
+      if (!code) selectGroup(state.group);
+      else selectCategory(code.slice(0,3), code.length > 3 ? code : '');
+    });
+  }
 
   function pathName(code) {
     if (!code) return '';
@@ -342,6 +429,7 @@
     state.age = medicines.ageForKey(key);
     // Counts in the catalog cover all ages, even when the medicine list is filtered.
     el.atcWorkspace.dataset.age = key;
+    el.picker.dataset.age = key;
     el.atcPathRegistry.href = registryUrl(code);
     medicines.select(code, state.age);
   }
@@ -351,7 +439,9 @@
     el.groupSelect.value = state.group;
     syncSidebar();
     renderHero();
-    renderCategories();
+    const code = state.subdivision || state.category;
+    el.categoryValue.textContent = code ? `${code} — ${pathName(code)}` : 'Të gjitha kategoritë';
+    el.showCategories.title = el.categoryValue.textContent;
     renderPath();
     updateMedicines();
     el.metricGroups.textContent = String(Object.keys(groups()).length);
@@ -488,18 +578,6 @@
     medicines.reveal();
   }
 
-  function toggleCategory(code) {
-    if (state.category === code) {
-      state.category = '';
-      state.subdivision = '';
-      writeHash(state.group);
-      renderClassification();
-      el.categoryList.querySelector(`[data-category-code="${CSS.escape(code)}"]`)?.focus();
-      return;
-    }
-    selectCategory(code);
-  }
-
   async function loadCounts() {
     try {
       const { payload, response } = await fetchJson('/api/atc-counts', {}, 7000);
@@ -565,23 +643,7 @@
       updateMedicines();
       all.focus();
     });
-    el.showCategories.addEventListener('click', () => {
-      el.categoryPanelTitle.focus({preventScroll:true});
-      el.categoryPanelTitle.scrollIntoView({block:'start'});
-    });
-    el.showMedicines.addEventListener('click', medicines.reveal);
-    el.categoryList.addEventListener('click', event => {
-      const sub = event.target.closest('[data-subdivision-code]');
-      if (sub) {
-        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-        event.preventDefault();
-        const code = sub.dataset.subdivisionCode;
-        selectCategory(code.slice(0,3), code);
-        return;
-      }
-      const button = event.target.closest('[data-category-code]');
-      if (button) toggleCategory(button.dataset.categoryCode);
-    });
+    bindCategoryPicker();
 
     el.atcPathItems.addEventListener('click', event => {
       const button = event.target.closest('[data-path-code]');
@@ -630,6 +692,7 @@
     window.addEventListener('keydown', event => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        closeCategories();
         el.atcSearch.focus();
         el.atcSearch.select();
       }
@@ -637,6 +700,7 @@
     });
 
     window.addEventListener('hashchange', () => {
+      closeCategories();
       const next = readHash();
       if (next.category) selectCategory(next.category, next.subdivision, { updateHash:false });
       else if (next.group) selectGroup(next.group, { updateHash:false });

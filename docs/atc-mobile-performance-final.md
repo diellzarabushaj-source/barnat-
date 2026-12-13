@@ -46,16 +46,25 @@ Në `klasifikimi.html`, emri i grupit dhe kodi aktiv shfaqen pranë lidhjes për
 regjistrin. Në nivelin e grupit nuk ka rrugë të përsëritur. Në nivelet e tjera
 butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 
-- Në ekranet prej 1120 px, barnat dhe kategoritë shfaqen krah për krah. Në
-  ekranet më të ngushta, “Kategoritë” dhe “Shiko barnat” lëvizin fokusin
-  ndërmjet listave.
+- “Kategoritë” hap listën e grupit aktiv pranë kërkimit. Në telefon të dy
+  përzgjedhësit qëndrojnë në një rresht nën kërkim. Lista e barnave përdor
+  gjithë gjerësinë e panelit.
+- Shigjeta hap ose mbyll nënlistën pa ndryshuar kodin aktiv ose barnat.
+  Prek emrin për të zgjedhur një kategori, një nënndarje farmakologjike
+  ose një nënndarje kimike. “Të gjitha kategoritë” rikthen tërë grupin.
+  Kur e rihap menunë, dega aktive është e hapur dhe zgjedhja ka shenjën ✓.
+- Kërkimi në menu kufizohet te grupi aktual dhe tregon edhe nivelet mbi
+  rezultatin. Kërkimi kryesor vazhdon të përfshijë të gjitha grupet.
+- Me tastierë, ↑ dhe ↓ kalojnë mes emrave të dukshëm. → hap nënlistën ose
+  kalon te zëri i parë dhe ← e mbyll ose kthehet një nivel lart.
+  Enter zgjedh emrin, Esc mbyll menunë dhe Ctrl/Cmd + K hap kërkimin kryesor.
 - Fortësia që vjen nga regjistri shfaqet pranë emrit. Ikonat e formës janë
   vetëm për orientim. Teksti i formës mbetet i plotë.
 - Gjatësia e vijës poshtë secilës kategori krahason numrin e barnave me
   numrin më të madh në atë grup. Kur numri mungon, shfaqen nënndarjet.
   Përditësimi i numrave ruan fokusin gjatë kërkimit me tastierë.
 - Me serverin lokal të testeve në portën 4173, kontrolli
-  `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js --project=chromium`
+  `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js`
   mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
 
 ### Filtri sipas grupmoshës

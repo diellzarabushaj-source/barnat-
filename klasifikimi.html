@@ -8,14 +8,14 @@
   <title>DRx | Klasifikimi ATC</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-age-groups">
+  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-category-picker">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/classification-data.js?v=atc-catalog-v2" defer></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
   <script src="/registry-column-model.js?v=20261006-substances" defer></script>
   <script src="/atc-drugs.js?v=20261213-atc-age-groups" defer></script>
-  <script src="/classification-v2.js?v=20261213-atc-age-groups" defer></script>
+  <script src="/classification-v2.js?v=20261213-atc-category-picker" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell" aria-busy="true">
@@ -120,6 +120,30 @@
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </div>
             </div>
+            <div class="atc-toolbar-field">
+              <label for="atcShowCategories">Kategoritë</label>
+              <button type="button" class="atc-select-box" id="atcShowCategories" aria-haspopup="dialog" aria-controls="atcCategoryPicker" aria-expanded="false" aria-describedby="atcCategoryValue">
+                <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="5" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1.5"/><rect x="16" y="16" width="6" height="5" rx="1.5"/></svg>
+                <span id="atcCategoryValue">Të gjitha kategoritë</span>
+                <span class="atc-group-caption" aria-hidden="true">Kategoritë</span>
+                <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <dialog class="atc-category-browser" id="atcCategoryPicker" aria-labelledby="categoryPanelTitle">
+              <div class="atc-picker-head">
+                <h2 id="categoryPanelTitle" tabindex="-1" autofocus>Kategoritë</h2>
+                <span id="atcCategoryContext" class="panel-count" role="status"></span>
+                <button type="button" id="atcCloseCategories" aria-label="Mbyll kategoritë">
+                  <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+                </button>
+              </div>
+              <div class="atc-picker-filter">
+                <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+                <input type="search" id="atcCategorySearch" autocomplete="off" spellcheck="false" aria-label="Kërko në kategoritë e grupit" placeholder="Emri ose kodi ATC…" aria-controls="categoryList">
+              </div>
+              <ul class="category-list" id="categoryList" aria-labelledby="categoryPanelTitle"></ul>
+              <p id="atcCategoryEmpty" class="empty-state" role="status" hidden>Nuk u gjet asnjë kategori ose nënndarje në këtë grup.</p>
+            </dialog>
           </div>
 
           <p class="sr-only" id="atcStatusText" role="status">Duke ngarkuar klasifikimin…</p>
@@ -146,10 +170,6 @@
                         <h2 id="atcMedicinesTitle" tabindex="-1">Barnat</h2>
                         <span id="atcMedicinesCount" class="panel-count" hidden></span>
                       </div>
-                      <button aria-controls="categoryList" id="atcShowCategories" class="button button-secondary" type="button">
-                        Kategoritë
-                        <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>
-                      </button>
                       <fieldset class="atc-ages" id="atcAges">
                         <legend class="sr-only">Filtro barnat sipas grupmoshës</legend>
                         <label>
@@ -179,17 +199,6 @@
                       <span id="atcMedicinePage"></span>
                       <button class="button button-secondary" id="atcMedicineNext" type="button">Tjetra</button>
                     </nav>
-                  </section>
-                  <section class="atc-category-browser" aria-labelledby="categoryPanelTitle">
-                    <div class="category-section-head">
-                      <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="5" rx="1.5"/><path d="M12 8v4M5 16v-4h14v4"/><rect x="2" y="16" width="6" height="5" rx="1.5"/><rect x="16" y="16" width="6" height="5" rx="1.5"/></svg>
-                      <div>
-                        <h2 id="categoryPanelTitle" tabindex="-1">Kategoritë</h2>
-                        <span id="atcCategoryContext" class="panel-count"></span>
-                      </div>
-                      <button aria-controls="atcMedicineList" id="atcShowMedicines" class="button button-secondary" type="button">Shiko barnat</button>
-                    </div>
-                    <div class="category-list" id="categoryList"></div>
                   </section>
                 </div>
               </div>

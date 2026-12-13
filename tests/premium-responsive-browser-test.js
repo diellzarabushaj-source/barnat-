@@ -140,14 +140,15 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      await expect(medicines).not.toContainText(atcDrug.tradeName);
      await group.selectOption('B');
      await expect(medicines).toContainText(atcDrug.tradeName);
-     if (width === 390) {
-      await page.getByRole('button', {name:'Kategoritë',exact:true}).click();
-      await expect(page.locator('#categoryPanelTitle')).toBeFocused();
-     }
+     const picker = page.getByRole('button', {name:'Kategoritë',exact:true});
+     await picker.click();
+     await expect(page.locator('#categoryPanelTitle')).toBeFocused();
      await page.locator('[data-category-code="B01"]').click();
      await expect(page).toHaveURL(/klasifikimi\.html#B01$/);
      await expect(medicines).toContainText(atcDrug.tradeName);
      await expect(medicines).not.toContainText(atcOther.tradeName);
+     await picker.click();
+     await expect(page.locator('[data-expand-category="B01"]')).toHaveAttribute('aria-expanded','true');
      await page.locator('[data-subdivision-code="B01A"]').click();
      await expect(page).toHaveURL(/klasifikimi\.html#B01A$/);
      await expect(medicines).toContainText(atcDrug.tradeName);
