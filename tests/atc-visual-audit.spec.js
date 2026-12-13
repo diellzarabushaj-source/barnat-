@@ -817,3 +817,40 @@ test('combinations and unclear records stay separate from a single ingredient wi
   expect(filterRows(rows, await registry(), {})).toEqual(rows.slice(0,2));
   await assertNoDocumentOverflow(page, 'single and combination results');
 });
+
+test('reverse searches work for single registered spellings and never add or drop ingredients', async ({page}) => {
+  await mockAtc(page);
+  const rows = [
+    ['Losartan potassium', 'C09CA01'],
+    ['Losartan potassium; Hydrochlorothiazide', 'C09DA01'],
+    ['Olmesartan medoxomil; Amlodipine besilate', 'C09DB02'],
+    ['Olmesartan medoxomil; Amlodipine besilate; Hydrochlorothiazide', 'C09DX03'],
+  ].map(([activeSubstance,atc],index) => ({activeSubstance,atc,id:String(index),tradeName:'Produkt ' + index}));
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
+    const found = filterRows(rows,query,{});
+    return route.fulfill({json:{rows:found,pagination:{total:found.length,totalPages:1}}});
+  });
+  await page.setViewportSize({width:320,height:700});
+  await page.goto(BASE + '/klasifikimi.html#C09');
+  await expect(page.locator('#atcSubstanceCount')).toHaveText('4');
+  const menu = page.locator('#atcSubstancePicker');
+  for (const [query,index] of [
+    ['Hydrochlorothiazide / Losartan',1],
+    ['Amlodipine + Olmesartan medoxomil',2],
+    ['Hydrochlorothiazide + Amlodipine + Olmesartan medoxomil',3],
+  ]) {
+    await page.locator('#atcShowSubstances').click();
+    await page.locator('#atcSubstanceSearch').fill(query);
+    const item = menu.locator('.atc-substance-choice');
+    await expect(item).toHaveCount(1);
+    await expect(item).toContainText(rows[index].activeSubstance);
+    await expect(menu.locator('.atc-forms-toggle')).toHaveCount(0);
+    await item.click();
+    await expect(page.locator('#atcMedicineList strong')).toHaveText([rows[index].tradeName]);
+    const link = new URL(await page.locator('#atcPathRegistry').getAttribute('href'),BASE);
+    expect(filterRows(rows,Object.fromEntries(link.searchParams),{})).toEqual([rows[index]]);
+    await assertNoDocumentOverflow(page,'single combination selection');
+  }
+});

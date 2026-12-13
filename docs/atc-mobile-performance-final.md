@@ -143,7 +143,17 @@ përputhet. Mos i përdor këto grupe për llogaritje doze ose zëvendësim barn
 - Për J01 u numëruan 44 produkte në 14 variante të kombinimit
   Amoxicillin + Clavulanic acid dhe 36 produkte për Amoxicillin veçmas.
   Krahasimi i emrave të përbërësve ruan çdo përsëritje e përbërës shtesë.
-  Për kombinimet e reja krahasohen vetëm përbërësit e plotë të ndarë qartë.
+  Për çdo kombinim përdoren edhe variantet e njohura të secilit përbërës.
+  Krahasimi kërkon përputhje të plotë. Njësitë, raportet dhe shënimet në
+  kllapa mbeten pjesë e emrit. Një prapashtesë e panjohur mbetet e dallueshme.
+- Kontrolli i rendit përfshiu 265 emërtime, prej tyre 194 jashtë 71 grupeve
+  me disa variante të regjistruara. Për secilin u provuan renditje të
+  ndryshuara në të dhënat e testit dhe u verifikuan 1 157 zgjedhje gjithsej.
+  Ky është numër rastesh testi, jo inventar klinik i kombinimeve.
+  Për shembull, kërkimi “Hydrochlorothiazide / Losartan” në C09 gjen
+  “Losartan potassium; Hydrochlorothiazide” edhe kur ky është i vetmi shkrim
+  i regjistruar. Te C09, 15 produktet me këtë emërtim mbeten veçmas nga
+  12 produktet e grupit Losartan.
 - Për 13 produkte emri dhe fortësia kërkojnë kontroll të përbërjes.
   Ato mbeten të dukshme veçmas me shënimin “Verifiko përbërjen”.
   Për këtë dallim `registry-facets` kthen edhe numrat sipas kodit të plotë

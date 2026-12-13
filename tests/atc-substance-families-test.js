@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {group, selection, needsReview} = require('../atc-substance-families');
+const {group, selection, needsReview, familyFor} = require('../atc-substance-families');
 const {facets, filterRows} = require('../lib/registry-column-data');
 const model = require('../registry-column-model');
 const names = require('../registry-substance-normalization');
@@ -84,6 +84,33 @@ assert.deepEqual(novel.filter(x=>x.forms).map(x=>[x.name,x.count]), [
   ['Alpha (one; two) + Beta',2], ['Alpha + Beta',2], ['Alpha + Beta + Gamma',3],
 ]);
 assert.equal(novel.length,10);
+
+// These mixtures need no hand-written combination heading. Even one spelling
+// on file must be searchable with the ingredients in the opposite order.
+const unlisted = [
+  ['Losartan potassium; Hydrochlorothiazide', 'Hydrochlorothiazide/Losartan', 'Hydrochlorothiazide, Losartan potassium'],
+  ['Olmesartan medoxomil; Amlodipine besilate; Hydrochlorothiazide', 'Hydrochlorothiazide + Amlodipine + Olmesartan medoxomil'],
+  ['Diclofenac sodium; Paracetamol', 'Paracetamol + Diclofenac'],
+  ['Abacavir; Lamivudine', 'Lamivudine/Abacavir'],
+  ['Amylmetacresol; 2,4-Dichlorobenzyl alcohol', 'Amylmetacresol + 2,4-Dichlorobenzyl alcohol'],
+  ['Alpha (1/2); Beta 25 mg/g', 'Beta 25 mg/g + Alpha (1/2)'],
+  ['Alpha; Beta "aquos"', 'Beta "aquos" + Alpha'],
+];
+for (const [original, ...variants] of unlisted) {
+  const [only] = verify(rows(original));
+  assert.equal(only.name,names.canonicalName(original));
+  assert(!only.forms);
+  for (const variant of variants) assert.equal(familyFor(names.canonicalName(variant))?.name,only.family.name,variant);
+  const options = verify(rows(original,...variants,original + '; Other',original + '; Other; Other'));
+  assert.equal(options.length,3);
+  assert.equal(options.find(x=>x.forms).count,1+variants.length);
+}
+assert.equal(familyFor('Ramipril; Amlodipine besilate2) (Amlodipine free base)').name, familyFor('Amlodipine + Ramipril').name);
+assert.equal(familyFor('Live attenuated oka/merck varicella virus'),undefined);
+assert.equal(familyFor('Syrup 25 mg/ml'),undefined);
+assert.equal(familyFor('Alpha (one; two)'),undefined);
+assert.equal(verify(rows('Losartan; Hydrochlorothiazide', 'Hydrochlorothiazide; Losartan unknown salt',
+  'Hydrochlorothiazide; Losartan; Amlodipine','Losartan','Hydrochlorothiazide')).length,5);
 
 const ambiguous = verify([
   {atc:'J01CA04',activeSubstance:'Amoxicillin'},
