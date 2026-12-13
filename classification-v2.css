@@ -406,18 +406,18 @@ html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme
 }
 #atcShowCategories, #atcShowMedicines { display: none; border-radius: 10px; }
 :is(.atc-page, .atc-drug-drawer) {
-  --child-ink: #a01658;
-  --child-fill: #ffe3ef;
-  --child-paper: #fff6fa;
-  --child-line: #f3bad4;
-  --child-accent: #df488c;
+  --child-ink: #a71641;
+  --child-fill: #ffe3ed;
+  --child-paper: #fff3f8;
+  --child-line: #f7b8cd;
+  --child-accent: #e44472;
 }
 html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
-  --child-ink: #ffb5d7;
-  --child-fill: #592744;
-  --child-paper: #3b223c;
-  --child-line: #894565;
-  --child-accent: #f57cb6;
+  --child-ink: #ffb9ce;
+  --child-fill: #592735;
+  --child-paper: #40232b;
+  --child-line: #8d4357;
+  --child-accent: #fa80a2;
 }
 .atc-children {
   display: inline-flex;
@@ -435,7 +435,7 @@ html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
 }
 .atc-children svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .atc-children:hover { background: var(--child-fill); }
-.atc-children[aria-pressed="true"] { color: white; background: #ad185e; border-color: #ad185e; }
+.atc-children[aria-pressed="true"] { color: white; background: #b91645; border-color: #b91645; }
 .atc-children[aria-pressed="true"] svg { display: none; }
 .atc-children[aria-pressed="true"]::before {
   content: "";
@@ -768,7 +768,7 @@ html:is(.dark, [data-theme="dark"]) .atc-drug-drawer {
   padding: 3px 8px;
   border-radius: 6px;
   background: #ffd9eb;
-  color: #8f144e;
+  color: #94153a;
   border-color: #ffd9eb;
 }
 .atc-drug-drawer:is([data-population="child"], [data-population="both"]) [data-drug-dosage="pediatric"] h3 { color: var(--child-ink); }
