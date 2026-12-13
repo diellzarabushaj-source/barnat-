@@ -6,15 +6,18 @@
 
   // Use the same population values as the registry's column filter. Never infer
   // a child's age group from a trade name, formulation or published dosage.
-  const pediatricOnly = 'Vetëm pediatrik';
-  const populations = new Map([
-    [pediatricOnly, {key:'child', label:'Vetëm për fëmijë'}],
-    ['Të rritur + pediatrik', {key:'both', label:'Fëmijë dhe të rritur'}],
-    ['Vetëm të rritur', {key:'adult', label:'Vetëm për të rritur'}],
-  ]);
-  const childrenFilter = JSON.stringify({population:{mode:'include', values:[pediatricOnly]}});
+  const populations = [
+    {key:'child', value:'Vetëm pediatrik', label:'Vetëm për fëmijë'},
+    {key:'adult', value:'Vetëm të rritur', label:'Vetëm për të rritur'},
+    {key:'both', value:'Të rritur + pediatrik', label:'Fëmijë dhe të rritur'},
+  ];
   function population(row) {
-    return populations.get(window.DrxRegistryColumns?.populationLabel(row.approvedPopulation));
+    const value = window.DrxRegistryColumns?.populationLabel(row.approvedPopulation);
+    return populations.find(age => age.value === value);
+  }
+
+  function applyAgeFilter(params, age) {
+    if (age) params.set('columnFilters', JSON.stringify({population:{mode:'include', values:[age.value]}}));
   }
 
   function node(tag, text, className) {
@@ -163,6 +166,7 @@
     const status = get('atcMedicinesStatus');
     const list = get('atcMedicineList');
     const retry = get('atcMedicineRetry');
+    const resetAge = get('atcAgeReset');
     const pagination = get('atcMedicinePagination');
     const previous = get('atcMedicinePrevious');
     const next = get('atcMedicineNext');
@@ -172,7 +176,7 @@
     const drawerPopulation = get('atcDrugPopulation');
     const body = get('atcDrugBody');
     const sectionNav = get('atcDrugSections');
-    let code = '', page = 1, started = false, childrenOnly = false;
+    let code = '', page = 1, started = false, selectedAge;
     let listController, detailController, returnFocus;
 
     function reveal() {
@@ -214,6 +218,7 @@
       const controller = new AbortController();
       listController = controller;
       const selectedCode = code;
+      const age = selectedAge;
       page = targetPage;
       count.hidden = true;
       title.setAttribute('aria-label', `Barnat · ${selectedCode}`);
@@ -223,17 +228,18 @@
       status.classList.add('sr-only');
       status.textContent = 'Duke ngarkuar barnat…';
       retry.hidden = true;
+      resetAge.hidden = true;
       pagination.hidden = true;
       const query = new URLSearchParams({
         view:'registry-page', atc:selectedCode, page:String(page), pageSize:String(PAGE_SIZE), includeTotal:'true', sort:'name',
       });
-      if (childrenOnly) query.set('columnFilters', childrenFilter);
+      applyAgeFilter(query, age);
       try {
         const { payload } = await fetchJson('/api/drug-search?' + query, {signal:controller.signal}, 8500);
         if (controller.signal.aborted) return;
         if (!Array.isArray(payload.rows)) throw new Error('Përgjigjja nuk përmban listën e barnave.');
         const rows = payload.rows.filter(row => clean(row?.id) && clean(row.tradeName) && clean(row.atc).toUpperCase().startsWith(selectedCode));
-        if (childrenOnly && rows.some(row => population(row)?.key !== 'child')) {
+        if (age && rows.some(row => population(row) !== age)) {
           throw new Error('Rezultatet nuk përputhen me grupmoshën.');
         }
         const meta = payload.pagination || {};
@@ -243,10 +249,11 @@
         count.textContent = count.hidden ? '' : meta.total.toLocaleString('sq-XK');
         status.classList.toggle('sr-only', rows.length > 0);
         if (rows.length) {
-          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${childrenOnly ? ' vetëm për fëmijë' : ''} · ${selectedCode}`;
+          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${age ? ' · ' + age.label : ''} · ${selectedCode}`;
         } else {
-          status.textContent = childrenOnly
-            ? 'Për këtë kod nuk ka barna të shënuara vetëm për fëmijë. Hiqe filtrin për t’i parë të gjitha.'
+          resetAge.hidden = !age;
+          status.textContent = age
+            ? `Nuk ka barna me shënimin “${age.label}” për kodin ${selectedCode}.`
             : 'Nuk ka barna të publikuara për këtë kod ATC.';
         }
         previous.disabled = page <= 1;
@@ -257,7 +264,7 @@
         if (controller.signal.aborted) return;
         medicines.dataset.state = 'error';
         status.classList.remove('sr-only');
-        status.textContent = childrenOnly ? 'Lista e barnave vetëm për fëmijë nuk u ngarkua.' : 'Barnat nuk u ngarkuan.';
+        status.textContent = age ? `Lista “${age.label}” nuk u ngarkua.` : 'Barnat nuk u ngarkuan.';
         retry.hidden = false;
       } finally {
         if (!controller.signal.aborted) list.removeAttribute('aria-busy');
@@ -269,7 +276,10 @@
       const pediatric = dosage?.dataset.drugDosage === 'pediatric';
       const targets = [
         ['Të dhënat', body.querySelector('.atc-drug-section')],
-        [pediatric ? 'Për fëmijë' : 'Dozologjia', dosage],
+        ...(drawer.dataset.population === 'both' ? [
+          ['Të rritur', body.querySelector('[data-drug-dosage="adult"]')],
+          ['Fëmijë', body.querySelector('[data-drug-dosage="pediatric"]')],
+        ] : [[pediatric ? 'Për fëmijë' : 'Dozologjia', dosage]]),
         ['Burimet', body.querySelector('[data-drug-sources], details.atc-drug-section')],
       ];
       sectionNav.replaceChildren();
@@ -355,11 +365,14 @@
 
     return {
       reveal,
-      childrenFilter,
-      select(selectedCode, forChildren) {
-        if (code === selectedCode && childrenOnly === forChildren) return;
+      applyAgeFilter,
+      ageForKey(key) {
+        return populations.find(age => age.key === key);
+      },
+      select(selectedCode, age) {
+        if (code === selectedCode && selectedAge === age) return;
         code = selectedCode;
-        childrenOnly = forChildren;
+        selectedAge = age;
         if (started) void loadPage(1);
       },
       start() {

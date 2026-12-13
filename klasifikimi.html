@@ -8,14 +8,14 @@
   <title>DRx | Klasifikimi ATC</title>
   <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-pediatric-only">
+  <link rel="stylesheet" href="/classification-v2.css?v=20261213-atc-age-groups">
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/classification-data.js?v=atc-catalog-v2" defer></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
   <script src="/registry-column-model.js?v=20261006-substances" defer></script>
-  <script src="/atc-drugs.js?v=20261213-atc-pediatric-only" defer></script>
-  <script src="/classification-v2.js?v=20261213-atc-children" defer></script>
+  <script src="/atc-drugs.js?v=20261213-atc-age-groups" defer></script>
+  <script src="/classification-v2.js?v=20261213-atc-age-groups" defer></script>
 </head>
 <body>
   <div class="app-shell" id="appShell" aria-busy="true">
@@ -146,13 +146,32 @@
                         <h2 id="atcMedicinesTitle" tabindex="-1">Barnat</h2>
                         <span id="atcMedicinesCount" class="panel-count" hidden></span>
                       </div>
-                      <button class="atc-children" type="button" id="atcChildren" aria-controls="atcMedicineList" aria-pressed="false">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.8 8.8 0 0 1 17 0 2.6 2.6 0 0 1 0 5 9 9 0 0 1-17 0 2.6 2.6 0 0 1 0-5ZM12 3.5c-3 1-2.5 5 1 4M9 12h.2M15 12h.2M9.5 15.5q2.5 2.5 5 0"/></svg>
-                        Vetëm për fëmijë
+                      <button aria-controls="categoryList" id="atcShowCategories" class="button button-secondary" type="button">
+                        Kategoritë
+                        <svg class="atc-section-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-6-6 6 6 6-6"/></svg>
                       </button>
-                      <button aria-controls="categoryList" id="atcShowCategories" class="button button-secondary" type="button">Kategoritë</button>
+                      <fieldset class="atc-ages" id="atcAges">
+                        <legend class="sr-only">Filtro barnat sipas grupmoshës</legend>
+                        <label>
+                          <input type="radio" name="atcAge" value="all" checked aria-controls="atcMedicineList">
+                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Të gjitha</span>
+                        </label>
+                        <label>
+                          <input type="radio" name="atcAge" value="child" id="atcChildren" aria-controls="atcMedicineList">
+                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10a8.8 8.8 0 0 1 17 0 2.6 2.6 0 0 1 0 5 9 9 0 0 1-17 0 2.6 2.6 0 0 1 0-5ZM12 3.5c-3 1-2.5 5 1 4M9 12h.2M15 12h.2M9.5 15.5q2.5 2.5 5 0"/></svg>Vetëm për fëmijë</span>
+                        </label>
+                        <label>
+                          <input type="radio" name="atcAge" value="adult" aria-controls="atcMedicineList">
+                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1.5a7.5 5 0 0 1 15 0V21"/></svg>Vetëm për të rritur</span>
+                        </label>
+                        <label>
+                          <input type="radio" name="atcAge" value="both" aria-controls="atcMedicineList" aria-label="Për të dyja grupmoshat">
+                          <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="3.6"/><path d="M2 20v-1a7 5 0 0 1 12-3.5M15.5 21v-.8a3.5 3 0 0 1 7 0v.8"/><circle cx="19" cy="12" r="2.6"/></svg>Për të dyja</span>
+                        </label>
+                      </fieldset>
                     </div>
                     <p id="atcMedicinesStatus" role="status">Duke ngarkuar barnat…</p>
+                    <button class="button button-secondary" id="atcAgeReset" type="button" hidden>Shfaq të gjitha barnat</button>
                     <ul class="atc-medicine-list" id="atcMedicineList" aria-labelledby="atcMedicinesTitle"></ul>
                     <button class="button button-secondary atc-medicine-retry" id="atcMedicineRetry" type="button" hidden>Provo përsëri</button>
                     <nav class="atc-medicine-pagination" aria-label="Faqet e barnave" id="atcMedicinePagination" hidden>

@@ -64,6 +64,19 @@ for (const profile of [
   test(`${profile.name} ATC classification v2 visual audit`, async ({ page }) => {
     await openClassification(page, profile);
     await assertNoDocumentOverflow(page, profile.name);
+    const filters = page.getByRole('group', {name:'Filtro barnat sipas grupmoshës'});
+    await expect(filters.getByRole('radio')).toHaveCount(4);
+    const dimensions = await filters.locator('label').evaluateAll(labels => labels.map(label => {
+      const rect = label.getBoundingClientRect();
+      return {height:rect.height, width:rect.width, fits:label.scrollWidth <= label.clientWidth + 1};
+    }));
+    for (const control of dimensions) {
+      expect(control.fits).toBeTruthy();
+      expect(control.height).toBeGreaterThanOrEqual(44);
+      expect(control.width).toBeGreaterThanOrEqual(44);
+    }
+    const heading = page.locator('#atcMedicinesTitle');
+    expect(await heading.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
 
     await expect(page.locator('#atcGroupSelect option')).toHaveCount(14);
     await expect(page.locator('#atcGroupSelect option:checked')).toContainText('Sistemi nervor');
@@ -183,7 +196,7 @@ test('only exclusively pediatric products are highlighted and filtered before pa
     drugId:new URL(route.request().url()).searchParams.get('id'), pediatric:{dose:'Tekst testues'},
   }}));
   await page.goto(BASE + '/klasifikimi.html#N02');
-  const filter = page.getByRole('button', {name:'Vetëm për fëmijë', exact:true});
+  const filter = page.getByRole('radio', {name:'Vetëm për fëmijë', exact:true});
   const list = page.locator('#atcMedicineList');
   const count = page.locator('#atcMedicinesCount');
   const drawer = page.getByRole('dialog');
@@ -204,8 +217,8 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await expect(drawer.locator('[data-drug-dosage="pediatric"]')).toBeAttached();
   await expect(drawer.locator('[data-pediatric]')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await filter.click();
-  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await filter.check();
+  await expect(filter).toBeChecked();
   await expect(count).toHaveText('11');
   await expect(list.locator('.atc-age')).toHaveCount(10);
   await expect(list.getByText('Vetëm për fëmijë')).toHaveCount(10);
@@ -229,12 +242,12 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await expect(list.locator('.atc-age')).toHaveText(['Vetëm për fëmijë']);
   await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 2 / 2');
   await page.locator('#atcGroupSelect').selectOption('A');
-  await expect(page.locator('#atcMedicinesStatus')).toContainText('nuk ka barna të shënuara vetëm për fëmijë');
+  await expect(page.locator('#atcMedicinesStatus')).toContainText('Nuk ka barna me shënimin “Vetëm për fëmijë”');
   await expect(count).toHaveText('0');
   await page.locator('#atcGroupSelect').selectOption('N');
   await expect(count).toHaveText('11');
   await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 1 / 2');
-  await filter.click();
+  await page.getByRole('radio', {name:'Të gjitha'}).check();
   await expect(count).toHaveText('21');
   await expect(page.locator('#atcPathRegistry')).toHaveAttribute('href','/index.html?atc=N');
   await list.getByText('TEST KIDS').click();
@@ -256,6 +269,69 @@ test('the pediatric-only filter rejects a shared product even if the server retu
   await expect(page.locator('#atcMedicineRetry')).toBeVisible();
   await expect(page.locator('#atcMedicineList li')).toHaveCount(0);
   await expect(page.locator('#atcMedicinesCount')).toBeHidden();
-  await page.locator('#atcChildren').click();
+  await page.getByRole('radio', {name:'Të gjitha'}).check();
   await expect(page.locator('#atcMedicineList li')).toHaveCount(2);
+});
+
+test('adult and shared filters are exact, survive ATC navigation and reset cleanly on mobile', async ({page}) => {
+  const {filterRows} = require('../lib/registry-column-data.js');
+  const rows = ['Adult only','Pediatric and adult both','Adult and paediatric','Pediatric only',null].map((approvedPopulation, i) => ({
+    id:String(i), tradeName:'TEST ' + i, approvedPopulation, atc:'N02AA01', form:'Tabletë',
+  }));
+  await page.setViewportSize({width:390,height:844});
+  await mockAtc(page);
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-detail') return route.fulfill({json:{row:rows[Number(query.id)]}});
+    const found = filterRows(rows, query, {});
+    return route.fulfill({json:{rows:found, pagination:{total:found.length,totalPages:1}}});
+  });
+  await page.route('**/api/dosage**', route => route.fulfill({json:{
+    drugId:new URL(route.request().url()).searchParams.get('id'), adult:{dose:'Tekst testues'}, pediatric:{dose:'Tekst testues'},
+    sources:['https://example.test/atc'],
+  }}));
+  await page.goto(BASE + '/klasifikimi.html#N');
+  const list = page.locator('#atcMedicineList');
+  const count = page.locator('#atcMedicinesCount');
+  const all = page.getByRole('radio', {name:'Të gjitha'});
+  const adult = page.getByRole('radio', {name:'Vetëm për të rritur'});
+  const both = page.getByRole('radio', {name:'Për të dyja grupmoshat'});
+  const registry = async () => Object.fromEntries(new URL(await page.locator('#atcPathRegistry').getAttribute('href'), BASE).searchParams);
+  await expect(all).toBeChecked();
+  await expect(count).toHaveText('5');
+  await adult.check();
+  await expect(count).toHaveText('1');
+  await expect(list.locator('.atc-age')).toHaveText(['Vetëm për të rritur']);
+  expect(filterRows(rows, await registry(), {})).toEqual([rows[0]]);
+  await expect(page.locator('[data-category-card="N02"] .category-count')).toBeHidden();
+  await adult.press('ArrowRight');
+  await expect(both).toBeChecked();
+  await expect(count).toHaveText('2');
+  await expect(list.locator('.atc-age')).toHaveText(['Fëmijë dhe të rritur','Fëmijë dhe të rritur']);
+  await page.locator('#atcShowCategories').click();
+  await page.locator('[data-category-code="N02"]').click();
+  await page.locator('[data-subdivision-code="N02AA"]').click();
+  await expect(both).toBeChecked();
+  await expect(count).toHaveText('2');
+  const query = await registry();
+  expect(query.atc).toBe('N02AA');
+  expect(filterRows(rows, query, {})).toEqual(rows.slice(1,3));
+  await list.getByText('TEST 1').click();
+  const drawer = page.getByRole('dialog');
+  for (const [shortcut, section] of [['Fëmijë','pediatric'],['Të rritur','adult']]) {
+    await drawer.getByRole('button',{name:shortcut,exact:true}).click();
+    await expect(drawer.locator('[data-drug-dosage="' + section + '"] h3')).toBeFocused();
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#atcGroupSelect').selectOption('A');
+  await expect(count).toHaveText('0');
+  await expect(page.locator('#atcMedicinesStatus')).toContainText('Fëmijë dhe të rritur');
+  await page.getByRole('button',{name:'Shfaq të gjitha barnat'}).click();
+  await expect(all).toBeChecked();
+  await expect(all).toBeFocused();
+  expect(await registry()).toEqual({atc:'A'});
+  await page.locator('#atcGroupSelect').selectOption('N');
+  await expect(count).toHaveText('5');
+  await expect(page.locator('[data-category-card="N02"] .category-count')).toBeVisible();
+  await assertNoDocumentOverflow(page, 'mobile navigation');
 });
