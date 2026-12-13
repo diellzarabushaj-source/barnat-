@@ -18,13 +18,13 @@
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "klasifikimi.html": {
-    "classification-v2.css": "20261213-atc-table",
+    "classification-v2.css": "20261213-atc-art",
     "registry-substance-data.js": "20261006",
     "registry-substance-normalization.js": "20261006",
     "registry-column-model.js": "20261006-substances",
     "atc-substance-families.js": "20261213-atc-mixes",
-    "atc-drugs.js": "20261213-atc-table",
-    "classification-v2.js": "20261213-atc-table",
+    "atc-drugs.js": "20261213-atc-art",
+    "classification-v2.js": "20261213-atc-art",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
     "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"

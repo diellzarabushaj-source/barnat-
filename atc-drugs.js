@@ -107,7 +107,6 @@
     function renderStrip() {
       strip.hidden = !selected && !options.length && strip.dataset.state === 'ready';
       quick.replaceChildren();
-      quick.scrollLeft = 0;
       show.hidden = !options.length;
       if (selected) {
         const exact = options.some(item => item.forms?.some(isSelected));
@@ -190,8 +189,8 @@
         || (familyName?.includes(' + ') && item.family?.name === familyName));
       const correction = needle !== fold(search.value) ? `${query} · ` : '';
       summary.textContent = matches.length
-        ? `${correction}${matches.length} ${matches.length === 1 ? 'substancë' : 'substanca'} · ${age?.label || 'Të gjitha grupmoshat'}`
-        : 'Nuk u gjet asnjë substancë. Provo një emër tjetër.';
+        ? `${correction}${matches.length} ${matches.length === 1 ? 'substancë' : 'substanca'}${age?.label ? ' · ' + age.label : ''}`
+        : 'Nuk u gjet asnjë substancë.';
       list.replaceChildren(...matches.map((item, index) => row(item, index, needle)));
       list.scrollTop = 0;
     }
@@ -266,22 +265,30 @@
     return {load, get selected() { return selected; }};
   }
 
-  // Decorative form symbols only. Unknown forms use the registry document.
+  // These illustrations show broad form categories, never product identity.
   const formSymbols = [
-    [/tablet|tableta|tabletë/i, '<circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/>'],
-    [/capsule|kapsul/i, '<rect x="2" y="7" width="20" height="10" rx="5" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7"/>'],
-    [/injection|infusion|ampoul|injeksion|infuzion/i, '<rect x="7" y="2" width="10" height="4" rx="1"/><path d="M9 6v2l-3 3v8q0 3 3 3h6q3 0 3-3v-8l-3-3V6M6 13h12M6 18h12"/>'],
-    [/drops|pika|pikë/i, '<path d="M12 2S5 10 5 14a7 7 0 0 0 14 0C19 10 12 2 12 2Z"/><path d="M9 14q0 3 3 3"/>'],
-    [/syrup|sirup|shurup|oral solution|oral suspension/i, '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 6v2c0 2-4 2-4 5v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7c0-3-4-3-4-5V6M5 13h10v5H5"/>'],
-    [/cream|krem|ointment|pomadë|gel|xhel/i, '<path d="M5 3h14l-3 14H8ZM5.5 6h13M9 17v4h6v-4"/>'],
+    [/tablet|tableta|tabletë/i, 'tablet'],
+    [/capsule|kapsul/i, 'capsule'],
+    [/injection|infusion|ampoul|injeksion|infuzion/i, 'vial'],
+    [/drops|pika|pikë/i, 'drops'],
+    [/syrup|sirup|shurup|oral solution|oral suspension/i, 'syrup'],
+    [/cream|krem|ointment|pomadë|gel|xhel/i, 'tube'],
   ];
-  const documentSymbol = '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 9h6m-3-3v6m-4 5h8"/>';
+
+  function formArt(form) {
+    return formSymbols.find(([match]) => match.test(form))?.[1] || 'box';
+  }
+
+  function illustration(key) {
+    const image = node('i', undefined, 'atc-art');
+    image.setAttribute('aria-hidden', 'true');
+    image.dataset.art = key;
+    return image;
+  }
 
   function formSymbol(form) {
     const symbol = node('span', undefined, 'atc-form-symbol');
-    symbol.setAttribute('aria-hidden', 'true');
-    const path = formSymbols.find(([match]) => match.test(form))?.[1] || documentSymbol;
-    symbol.innerHTML = `<svg viewBox="0 0 24 24">${path}</svg>`;
+    symbol.append(illustration(formArt(form)));
     return symbol;
   }
 
@@ -370,8 +377,8 @@
         ['Përbërja', families?.needsReview(canonical, detail.atc) ? 'Verifiko përbërjen në burim.' : ''],
         ['Emri në burim', names.fold(original) !== names.fold(canonical) ? original : ''],
         ['Fortësia', detail.strength],
-        ['Forma', detail.form], ['Paketimi', detail.packaging], ['Kodi ATC', detail.atc],
-        ['Klasa', detail.drugClass], ['Përdorimi', detail.use], ['Grupmosha e miratuar', population(detail)?.label || detail.approvedPopulation],
+        ['Forma', detail.form], ['Paketimi', detail.packaging],
+        ['Klasa', detail.drugClass], ['Përdorimi', detail.use],
         ['Shënimi në recetë', detail.prescriptionNotation],
       ]),
       fieldSection('Regjistrimi dhe çmimi', [
@@ -419,6 +426,8 @@
     const drawer = get('atcDrugDrawer');
     const drawerTitle = get('atcDrugTitle');
     const drawerPopulation = get('atcDrugPopulation');
+    const drawerCode = get('atcDrugCode');
+    const drawerArt = get('atcDrugArt');
     const body = get('atcDrugBody');
     const sectionNav = get('atcDrugSections');
     let code = '', page = 1, started = false, selectedAge;
@@ -581,34 +590,71 @@
       }
     }
 
+    // Only the detail body scrolls. Track the last section crossing its top.
+    // At the scroll limit several shortcuts can share the same destination.
+    let shortcuts = [];
+    let pinned = null;
+    function updateSectionNav() {
+      if (!shortcuts.length) return;
+      const top = body.scrollTop;
+      if (pinned && Math.abs(pinned.top - top) > 1) pinned = null;
+      const current = pinned?.link ?? (top > 0 && top + body.clientHeight >= body.scrollHeight - 1
+        ? shortcuts.at(-1)
+        : shortcuts.findLast(({target}) => target.offsetTop <= top + 20) || shortcuts[0]);
+      for (const link of shortcuts) {
+        if (current === link) link.button.setAttribute('aria-current','location');
+        else link.button.removeAttribute('aria-current');
+      }
+    }
+    body.addEventListener('scroll', updateSectionNav, {passive:true});
+
     function refreshSectionNav() {
       const dosage = body.querySelector('[data-drug-dosage]');
       const pediatric = dosage?.dataset.drugDosage === 'pediatric';
       const targets = [
-        ['Të dhënat', body.querySelector('.atc-drug-section')],
+        ['Të dhënat', body.querySelector('[data-registry]'), 'clipboard'],
         ...(drawer.dataset.population === 'both' ? [
-          ['Të rritur', body.querySelector('[data-drug-dosage="adult"]')],
-          ['Fëmijë', body.querySelector('[data-drug-dosage="pediatric"]')],
-        ] : [[pediatric ? 'Për fëmijë' : 'Dozologjia', dosage]]),
-        ['Burimet', body.querySelector('[data-drug-sources], details.atc-drug-section')],
+          ['Të rritur', body.querySelector('[data-drug-dosage="adult"]'), 'adult'],
+          ['Fëmijë', body.querySelector('[data-drug-dosage="pediatric"]'), 'child'],
+        ] : [[pediatric ? 'Për fëmijë' : 'Dozologjia', dosage, 'measure']]),
+        ['Burimet', body.querySelector('[data-drug-sources], details.atc-drug-section'), 'book'],
       ];
-      sectionNav.replaceChildren();
-      for (const [label, target] of targets) {
+      for (const [label, target, art] of targets) {
         if (!target) continue;
-        const button = node('button', label);
+        const button = node('button');
+        button.append(illustration(art), label);
         button.type = 'button';
+        target.id = 'atcDrugSection' + shortcuts.length;
+        button.setAttribute('aria-controls', target.id);
         if (pediatric && target === dosage) button.dataset.pediatric = '';
+        const link = {button, target};
+        shortcuts.push(link);
         button.addEventListener('click', () => {
           const heading = target.querySelector('h3, summary');
+          if (target.matches('details')) target.open = true;
           if (heading) {
             heading.tabIndex = -1;
             heading.focus({preventScroll:true});
           }
-          body.scrollTo({top:target.offsetTop - body.offsetTop});
+          body.scrollTop = Math.max(0, target.offsetTop - 12);
+          pinned = {link, top:body.scrollTop};
+          updateSectionNav();
         });
         sectionNav.append(button);
       }
-      sectionNav.hidden = sectionNav.childElementCount < 2;
+      sectionNav.hidden = shortcuts.length < 2;
+      if (!sectionNav.hidden) body.querySelector('[data-registry] h3')?.classList.add('sr-only');
+      updateSectionNav();
+    }
+
+    function setHeading(detail, age) {
+      drawerCode.hidden = !clean(detail.atc);
+      drawerCode.textContent = drawerCode.hidden ? '' : 'ATC ' + clean(detail.atc);
+      drawerPopulation.textContent = age?.label || clean(detail.approvedPopulation);
+      drawerPopulation.hidden = !drawerPopulation.textContent;
+      drawerArt.dataset.art = formArt(clean(detail.form));
+      if (age) drawer.dataset.population = age.key;
+      else delete drawer.dataset.population;
     }
 
     async function openDetail(row, trigger) {
@@ -620,8 +666,10 @@
         drawer.showModal();
       }
       drawerTitle.textContent = row.tradeName;
-      drawerPopulation.textContent = 'Kartela e barit';
-      delete drawer.dataset.population;
+      drawerTitle.closest('header').scrollTop = 0;
+      setHeading(row, population(row));
+      shortcuts = [];
+      pinned = null;
       body.scrollTop = 0;
       const feedback = node('p', 'Duke ngarkuar kartelën…', 'atc-drug-feedback');
       feedback.setAttribute('role', 'status');
@@ -638,11 +686,10 @@
         if (!detail || clean(detail.id) !== clean(row.id)) throw new Error('Identiteti i barit nuk përputhet.');
         drawerTitle.textContent = clean(detail.tradeName) || row.tradeName;
         const age = population(detail);
-        if (age) {
-          drawer.dataset.population = age.key;
-          drawerPopulation.textContent = age.label;
-        }
-        body.replaceChildren(...registrySections(detail), feedback);
+        setHeading(detail, age);
+        const registry = registrySections(detail);
+        if (registry.length) registry[0].dataset.registry = '';
+        body.replaceChildren(...registry, feedback);
         feedback.textContent = 'Duke ngarkuar dozologjinë…';
         const result = await cardRequest;
         if (controller.signal.aborted) return;

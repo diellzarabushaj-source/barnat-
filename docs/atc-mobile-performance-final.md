@@ -61,7 +61,7 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
   kalon te zëri i parë dhe ← e mbyll ose kthehet një nivel lart.
   Enter zgjedh emrin, Esc mbyll menunë dhe Ctrl/Cmd + K hap kërkimin kryesor.
 - “Substancat aktive” shfaq deri në katër zgjedhje të shpejta sipas numrit
-  të barnave. “Shiko të gjitha” hap listën alfabetike me kërkim. Në telefon
+  të barnave dhe hapësirës në ekran. “Të gjitha” hap listën alfabetike me kërkim. Në telefon
   të shkurtër lista hapet me ikonën e kërkimit në rreshtin e substancave.
 - Numrat merren nga të gjitha faqet e `registry-facets` për kodin ATC dhe
   grupmoshën aktuale. Emri bosh përjashtohet vetëm nga zgjedhjet. Në rast
@@ -86,6 +86,21 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
 - Me serverin lokal të testeve në portën 4173, kontrolli
   `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js`
   mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
+
+### Kartela dhe ilustrimet
+
+- Emri, kodi ATC dhe grupmosha e produktit shfaqen në krye të kartelës.
+  Kur grupmosha mungon, fusha mbetet e fshehur. Seksioni aktiv dallohet
+  me një vijë nën buton. “Burimet” hap fushat e burimit kur nuk ka lidhje.
+- Në telefon emërtimi i çdo fushe shfaqet mbi vlerën. Mbyllja me × ose
+  Esc rikthen fokusin te bari në tabelë ose listë.
+- Skedari `assets/atc-illustrations-v1.webp` përmban 29 ilustrime në
+  pesë kolona dhe gjashtë rreshta. Tre rreshtat e parë përfshijnë 14 grupet
+  dhe molekulën. Dy të tjerët paraqesin format, kutinë dhe seksionet e
+  kartelës. Rreshti i fundit përmban filtrat e grupmoshës.
+- Ilustrimet janë orientuese. Nuk përcaktojnë identitetin e barit, pamjen
+  e tabletës ose të paketimit, dozën apo përshtatshmërinë për një grupmoshë.
+  Emri dhe forma nga regjistri mbeten të lexueshme edhe pa figurat.
 
 ### Pamja dhe numri i barnave
 

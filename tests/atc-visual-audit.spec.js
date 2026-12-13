@@ -98,7 +98,8 @@ for (const profile of [
     await group.click();
     await expect(page.locator('[data-group-choice]')).toHaveCount(14);
     await expect(page.locator('[data-group-choice][aria-current]')).toContainText('Sistemi nervor');
-    await expect(page.locator('#atcCategoryGuide')).toBeHidden();
+    await expect(page.locator('#atcPickerArt')).toHaveAttribute('data-art','V');
+    await expect(page.locator('[data-group-choice] .atc-art')).toHaveCount(14);
     await page.keyboard.press('Escape');
     await expect(group).toBeFocused();
     await expect(page.locator('#atcMedicineList .atc-strength')).toHaveText(['20 mg', '40 mg']);
@@ -168,7 +169,8 @@ for (const profile of [
     await changeGroup(page, 'A');
     await expect(page.locator('#atcPath')).toBeHidden();
     await expect(page.locator('#atcPathRegistry')).toHaveAttribute('href','/index.html?atc=A');
-    await expect(page.locator('#atcSelection .atc-emblem svg')).toBeVisible();
+    await expect(page.locator('#atcSelection .atc-emblem .atc-art')).toHaveAttribute('data-art','A');
+    await expect(page.locator('#atcSubstancesTitle [data-art="molecule"]')).toBeVisible();
     await expect(page.locator('#atcMedicineList .atc-strength')).toHaveText(['20 mg', '40 mg']);
     await page.evaluate(() => window.scrollTo(0,0));
     const medicines = await page.locator('#atcMedicines').boundingBox();
@@ -240,9 +242,67 @@ test('group search and keyboard selection stay within the mobile picker', async 
   await expect(page.locator('#atcGroupCode')).toHaveText('G');
   await expect(page.locator('#atcCategoryPicker')).toBeHidden();
   await page.locator('#atcShowCategories').click();
-  await expect(page.locator('#atcCategoryGuide')).toBeVisible();
+  await expect(page.locator('#atcPickerArt')).toHaveAttribute('data-art','G');
   await expect(page.locator('[data-category-code="G01"]')).toBeVisible();
   await assertNoDocumentOverflow(page, 'group menu');
+});
+
+test('illustrations load once and long drug details keep a usable mobile reading area', async ({page}) => {
+  const assets = [];
+  page.on('request', request => {
+    if (request.url().includes('atc-illustrations')) assets.push(request.url());
+  });
+  await mockAtc(page);
+  const forms = ['Tabletë','Capsule','Injection','Eye drops','Oral suspension','Cream','Other'];
+  const records = forms.map((form,i) => ({
+    id:String(i), atc:'A11DB', tradeName:'PRODUKT TESTUES ' + 'EMËR'.repeat(20),
+    form, strength:'250 mg+250 mg+1 mg', activeSubstance:'Substancë testuese me emër të gjatë ' + i,
+    approvedPopulation:'Adult only', packaging:'Paketim '.repeat(20), manufacturer:'Prodhues testues',
+    drugClass:'Klasa testuese', use:'Përdorim '.repeat(20),
+    sourceFields:[{label:'Teksti origjinal',value:'Burim testues'}],
+  }));
+  await page.route('**/api/drug-search**', route => {
+    const query = Object.fromEntries(new URL(route.request().url()).searchParams);
+    if (query.view === 'registry-facets') return sendSubstances(route, records, query);
+    if (query.view === 'registry-detail') return route.fulfill({json:{row:records[Number(query.id)]}});
+    return route.fulfill({json:{rows:records, pagination:{total:records.length,totalPages:1}}});
+  });
+  await page.route('**/api/dosage**', route => route.fulfill({json:{drugId:'0', adult:{dose:'Tekst testues'}}}));
+  await page.setViewportSize({width:390, height:844});
+  await page.goto(BASE + '/klasifikimi.html#A');
+  const icons = page.locator('#atcMedicineList .atc-art');
+  await expect(icons).toHaveCount(forms.length);
+  expect(await icons.evaluateAll(nodes => nodes.map(el => el.dataset.art))).toEqual(
+    ['tablet','capsule','vial','drops','syrup','tube','box']);
+  const url = await icons.first().evaluate(el => getComputedStyle(el).backgroundImage);
+  expect(url).toContain('atc-illustrations');
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(entry => entry.name.includes('atc-illustrations') && entry.decodedBodySize > 0).length)).toBe(1);
+  const quick = page.locator('#atcSubstanceQuick');
+  await expect(quick.locator('button:visible')).toHaveCount(2);
+  await page.setViewportSize({width:320,height:620});
+  await expect(quick.locator('button:visible')).toHaveCount(1);
+  expect(await quick.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+  await page.locator('.atc-medicine-button').first().click();
+  const drawer = page.locator('#atcDrugDrawer');
+  await expect(drawer.locator('#atcDrugArt')).toHaveAttribute('data-art','tablet');
+  await expect(drawer.locator('#atcDrugCode')).toHaveText('ATC A11DB');
+  await expect(drawer.getByText(records[0].strength)).toBeVisible();
+  const body = drawer.locator('#atcDrugBody');
+  for (const viewport of [{width:320,height:620},{width:740,height:320},{width:1440,height:940}]) {
+    await page.setViewportSize(viewport);
+    await expect.poll(() => body.evaluate(el => el.clientHeight)).toBeGreaterThan(viewport.height * .45);
+    expect(await drawer.evaluate(el => [el,el.querySelector('header'),el.querySelector('#atcDrugBody')]
+      .every(box => box.scrollWidth <= box.clientWidth + 1))).toBeTruthy();
+  }
+  await drawer.getByRole('button',{name:'Burimet'}).click();
+  await expect(drawer.getByText('Burim testues')).toBeVisible();
+  await expect(drawer.locator('#atcDrugSections [aria-current]')).toHaveText('Burimet');
+  await drawer.getByRole('button',{name:'Të dhënat'}).click();
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBe(0);
+  await drawer.getByRole('button',{name:'Mbyll'}).click();
+  await expect(page.locator('.atc-medicine-button').first()).toBeFocused();
+  expect(assets).toHaveLength(1);
 });
 
 test('late ATC counts preserve the current search result and keyboard focus', async ({page}) => {
@@ -311,6 +371,10 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await expect(shared.locator('.atc-age')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await shared.click();
   await expect(drawer.locator('#atcDrugPopulation')).toHaveText('Fëmijë dhe të rritur');
+  await expect(drawer.getByText('Fëmijë dhe të rritur', {exact:true})).toHaveCount(1);
+  await expect(drawer.locator('#atcDrugSections [aria-current]')).toHaveText('Të dhënat');
+  await expect(drawer.locator('#atcDrugSections [data-art="adult"]')).toBeVisible();
+  await expect(drawer.locator('#atcDrugSections [data-art="child"]')).toBeVisible();
   await expect(drawer.locator('#atcDrugPopulation')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await expect(drawer.locator('[data-drug-dosage]').first()).toHaveAttribute('data-drug-dosage','adult');
   await expect(drawer.locator('[data-drug-dosage="pediatric"]')).toBeAttached();
@@ -353,7 +417,9 @@ test('only exclusively pediatric products are highlighted and filtered before pa
   await expect(page.locator('#atcPathRegistry')).toHaveAttribute('href','/index.html?atc=N');
   await list.getByText('TEST KIDS').click();
   await expect(drawer.getByRole('heading', {name:'Të dhënat e barit'})).toBeVisible();
-  await expect(drawer.locator('#atcDrugPopulation')).toHaveText('Kartela e barit');
+  await expect(drawer.locator('#atcDrugPopulation')).toBeHidden();
+  await expect(drawer.locator('#atcDrugCode')).toHaveText('ATC N02AA01');
+  await expect(drawer.locator('#atcDrugArt')).toHaveAttribute('data-art','syrup');
   expect(errors).toEqual([]);
 });
 
@@ -423,6 +489,7 @@ test('adult and shared filters are exact, survive ATC navigation and reset clean
   const drawer = page.getByRole('dialog');
   for (const [shortcut, section] of [['Fëmijë','pediatric'],['Të rritur','adult']]) {
     await drawer.getByRole('button',{name:shortcut,exact:true}).click();
+    await expect(drawer.locator('#atcDrugSections [aria-current]')).toHaveText(shortcut);
     await expect(drawer.locator('[data-drug-dosage="' + section + '"] h3')).toBeFocused();
   }
   await page.keyboard.press('Escape');

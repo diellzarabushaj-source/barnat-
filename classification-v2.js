@@ -7,25 +7,6 @@
   const ICON_CHEVRON_RIGHT = ATC_ICON('<path d="M9.5 5.5 16 12l-6.5 6.5"/>');
   const ICON_CHECK = ATC_ICON('<path d="m5 12 4 4 10-10"/>');
 
-  // Static artwork for the 14 top-level groups. The code and name always
-  // come from the catalog, including when a new group has no artwork yet.
-  const GROUP_SYMBOLS = Object.freeze({
-    A:'<path d="M8 2v3.5c0 2 2.5 2.6 2.5 5.4 0 2-1.7 3.1-3.4 3.1H6a3.5 3.5 0 0 0-3.5 3.5V22m3 0v-3.5c0-1.3 1.1-2 2.3-1.4 2.1 1 3.5 3.2 6.8 3.2 4.1 0 7-3.6 7-8.6 0-4.4-2.6-7.4-6-7.4-2 0-2.8 1.7-3.9 1.3-.6-.2-.7-.9-.7-1.6V2"/><path d="M18 11c.4 2.7-.6 5-2.9 5.8"/>',
-    B:'<path d="M12 2S4.5 10 4.5 14a7.5 7.5 0 0 0 15 0C19.5 10 12 2 12 2Z"/><path d="M8 14a4 4 0 0 0 4 4"/>',
-    C:'<path d="M4 11C-.5 4 7.6-.6 12 6 16.4-.6 24.5 4 20 11M5 15l7 6 7-6"/><path d="M2 12h6l2-3 3 7 2-4h7"/>',
-    D:'<path d="M2 7c3-4 7 4 10 0s7 4 10 0v12H2ZM2 12c3-4 7 4 10 0s7 4 10 0M7 3v5m10-5v5"/>',
-    G:'<path d="M10 8C10 2 3 1 2 9c-1 6 5 9 7 5l-1-3 2-3Zm4 0c0-6 7-7 8 1 1 6-5 9-7 5l1-3-2-3ZM8 11c3 0 3 4 3 10m5-10c-3 0-3 4-3 10"/>',
-    H:'<path d="M12 10C10 7 6 3 4 5s1 6 1 8-2 6 1 7 4-5 6-5 3 6 6 5 1-5 1-7 3-6 1-8-6 2-8 5Zm0-7v3m0 13v2"/>',
-    J:'<rect x="3" y="7" width="18" height="10" rx="5" transform="rotate(-40 12 12)"/><path d="m8 14 2-1m4-3 2-1M3 7l2 1m2-5 1 2m11 11 2 1m-6 2 1 2"/>',
-    L:'<path d="M12 2c3 2 6 3 9 3 0 9-2 13-9 17C5 18 3 14 3 5c3 0 6-1 9-3Z"/><path d="M12 8v7m-3.5-3.5h7"/>',
-    M:'<path d="M14 5a3 3 0 1 1 6 0 3 3 0 1 1-1 6h-2l-6 6v2a3 3 0 1 1-6 0 3 3 0 1 1 0-6h2l7-7Z"/>',
-    N:'<path d="M12 5a3 3 0 0 0-6 0 4 4 0 0 0-2.5 6.5A4.5 4.5 0 0 0 6 19a3.2 3.2 0 0 0 6-.8Zm0 0a3 3 0 0 1 6 0 4 4 0 0 1 2.5 6.5A4.5 4.5 0 0 1 18 19a3.2 3.2 0 0 1-6-.8M6 5q0 3 2 3m10-3q0 3-2 3M8 14q1-3 4-3m4 5q0-3-4-3"/>',
-    P:'<rect x="7" y="6" width="10" height="15" rx="5"/><path d="m9 6-2-3m8 3 2-3M3 7l4 4m10 0 4-4M3 14h4m10 0h4M3 21l4-4m10 0 4 4M7 11h10m-5 0v10"/>',
-    R:'<path d="M12 2v8l-5 4m5-4 5 4M8 6C5 7 2 13 2 19c0 4 8 1 8-2V7q0-2-2-1Zm8 0c3 1 6 7 6 13 0 4-8 1-8-2V7q0-2 2-1Z"/>',
-    S:'<path d="M2 12Q12-3 22 12 12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/>',
-    V:'<rect x="2" y="6" width="20" height="15" rx="3"/><path d="M8 6V3h8v3m-4 4v7m-3.5-3.5h7"/>',
-  });
-
   const SEARCH_ALIASES = Object.freeze({
     'dhimbje':['N02'], 'analgjezik':['N02'], 'qetesues dhimbjeje':['N02'],
     'migrene':['N02C'], 'migrenë':['N02C'],
@@ -229,9 +210,8 @@
       : code.length === 3 ? 'Kategoria terapeutike'
         : code.length === 4 ? 'Nënndarja farmakologjike'
           : 'Nënndarja kimike';
-    const symbol = GROUP_SYMBOLS[state.group] || GROUP_SYMBOLS.V;
     el.selection.innerHTML = `
-      <span class="atc-emblem" aria-hidden="true">${ATC_ICON(symbol)}</span>
+      <span class="atc-emblem" aria-hidden="true"><i class="atc-art" data-art="${escapeHtml(state.group)}"></i></span>
       <div class="hero-copy">
         <small><span class="hero-code">${escapeHtml(code)}</span>${escapeHtml(level)}</small>
         <h2>${escapeHtml(name)}</h2>
@@ -269,7 +249,7 @@
       const current = state.group === code;
       return `<li class="atc-option">
         <a href="#${code}" class="atc-category-choice" data-group-choice="${code}" ${current ? 'aria-current="location"' : ''}>
-          <span class="atc-anatomy" aria-hidden="true">${ATC_ICON(GROUP_SYMBOLS[code] || GROUP_SYMBOLS.V)}</span>
+          <span class="atc-anatomy" aria-hidden="true"><i class="atc-art" data-art="${escapeHtml(code)}"></i></span>
           <span class="atc-anatomy-code">${code}</span>
           <strong>${escapeHtml(name)}</strong>
           <small class="category-count">${groupCount(code)}</small>
@@ -346,11 +326,11 @@
     const groupMode = trigger === el.groupSelect;
     el.picker.dataset.mode = groupMode ? 'groups' : 'categories';
     el.categorySearch.value = '';
-    el.categorySearch.placeholder = groupMode ? 'Kërko grupin ose kodin…' : 'Kërko kategorinë ose nënndarjen…';
+    el.categorySearch.placeholder = groupMode ? 'Kërko grupin ose kodin…' : 'Emri ose kodi ATC…';
     el.categorySearch.setAttribute('aria-label', groupMode ? 'Kërko grupin anatomik' : 'Kërko në kategoritë e grupit');
     el.closeCategories.setAttribute('aria-label', groupMode ? 'Mbyll grupet' : 'Mbyll kategoritë');
     el.categoryEmpty.textContent = groupMode ? 'Nuk u gjet asnjë grup.' : 'Nuk u gjet asnjë kategori ose nënndarje në këtë grup.';
-    $('atcCategoryGuide').hidden = groupMode;
+    $('atcPickerArt').dataset.art = groupMode ? 'V' : state.group;
     el.categoryPanelTitle.textContent = groupMode ? 'Grupet anatomike' : `${state.group} · ${groups()[state.group]}`;
     renderCategories();
     trigger.setAttribute('aria-expanded','true');
