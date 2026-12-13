@@ -882,6 +882,74 @@
     }
   }
 
+  // Compare complete combinations only. Keep repetitions and every qualifier
+  // within parentheses, and never change the original registry filter values.
+  const combinationNames = new Map();
+  const componentNames = new Map([
+    ...['Clavulanate', 'Potassium clavulanate', 'Clavulanate potassium',
+      'Clavulanic acid as potassium clavulanate', 'Clavulanic acid (as potassium salt)',
+      'Acid klavulanik', 'Acidi klavulanik', 'Klavulanat', 'Klavulanat kaliumi']
+      .map(value => [names.key(value), 'Clavulanic acid']),
+    ...['Amoxicillin trihydrate', 'Amoxicillin sodium', 'Amoksicilinë', 'Amoksicilin']
+      .map(value => [names.key(value), 'Amoxicillin']),
+  ]);
+  function combinationParts(value) {
+    let depth = 0, start = 0;
+    const parts = [];
+    for (const token of value.matchAll(/[()]|;|\s+(?:and|&|dhe)\s+|[+/]/gi)) {
+      const index = token.index;
+      const mark = token[0];
+      if (mark === '(') { depth++; continue; }
+      if (mark === ')') { if (--depth < 0) return; continue; }
+      if (depth) continue;
+      if (mark === '+' || mark === '/') {
+        // Leave units, charges, ratios and other ambiguous punctuation intact.
+        if (!/[\p{L}\d)]$/u.test(value.slice(start, index).trimEnd()) ||
+            !/^\p{L}/u.test(value.slice(index + 1).trimStart())) continue;
+      }
+      parts.push(value.slice(start, index).trim());
+      start = index + mark.length;
+    }
+    if (depth || !parts.length) return;
+    parts.push(value.slice(start).trim());
+    if (parts.some(part => !part || /^(?:\(?equiv(?:alent)?\b|as\s)/i.test(part))) return;
+    return parts.map(names.canonicalName);
+  }
+
+  function signature(parts) {
+    return JSON.stringify(parts.map(part => names.fold(componentNames.get(names.fold(part)) || part)).sort());
+  }
+  for (const family of new Set(byName.values())) {
+    const size = family.name.split(' + ').length;
+    if (size < 2) continue;
+    for (const value of family.values) {
+      const parts = combinationParts(value);
+      if (parts?.length !== size) continue;
+      const key = signature(parts);
+      // An ambiguous signature must never resolve to a different combination.
+      if (!combinationNames.has(key)) combinationNames.set(key, family);
+      else if (combinationNames.get(key) !== family) combinationNames.set(key, null);
+    }
+  }
+
+  function familyFor(value) {
+    const exact = byName.get(names.fold(value));
+    if (exact) return exact;
+    const parts = combinationParts(value);
+    if (!parts) {
+      // Commas can mark descriptors. Only accept a full, reviewed match.
+      if (!value.includes(',')) return;
+      const list = combinationParts(value.replace(/,\s+/g, '; '));
+      return list && combinationNames.get(signature(list));
+    }
+    const key = signature(parts);
+    if (combinationNames.has(key)) return combinationNames.get(key);
+    // For unlisted mixtures only a permutation of the exact same components
+    // is accepted. Do not interpret slashes in unknown units or formulations.
+    if (value.includes('/')) return;
+    return {name:parts.sort().join(' + '), values:[]};
+  }
+
   function needsReview(value, code) {
     return review.get(code)?.has(names.key(value)) || false;
   }
@@ -902,7 +970,7 @@
         result.push({name, count:restricted, reviewCode:code});
       }
       if (!remaining) continue;
-      const family = byName.get(key);
+      const family = familyFor(name);
       const parent = family?.name || name;
       if (!parents.has(parent)) parents.set(parent, {name:parent, count:0, forms:[], family});
       const item = parents.get(parent);
@@ -919,9 +987,8 @@
   // Restrict the filter to the exact options returned by the current facets.
   // On an age change include all known variants so newly eligible ones appear.
   function selection(item, allAges = false) {
-    const values = item.forms
-      ? (allAges ? item.family.values : item.forms.map(form => form.name))
-      : [item.name];
+    const exact = item.forms ? item.forms.map(form => form.name) : [item.name];
+    const values = allAges && item.forms ? [...new Set([...item.family.values, ...exact])] : exact;
     const columnFilters = {substance:{mode:'include', values}};
     if (item.reviewCode) {
       columnFilters.atc = {mode:'include', values:[item.reviewCode]};
@@ -931,5 +998,5 @@
     }
     return columnFilters;
   }
-  return Object.freeze({group, selection, needsReview});
+  return Object.freeze({group, selection, needsReview, familyFor});
 });

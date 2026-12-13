@@ -767,7 +767,9 @@ test('combinations and unclear records stay separate from a single ingredient wi
     ['Amoxicillin', 'J01CA04'], ['Amoxicillin trihydrate','J01CA04'],
     ['Amoxicillin; Clavulanic acid','J01CR02'], ['Amoxicillin Trihydrate; Potassium Clavulanate','J01CR02'],
     ['Amoxicillin','J01CR02'], ['Amoxicillin; TEST','J01CR02'],
-  ].map(([activeSubstance,atc],i) => ({id:String(i),tradeName:'TEST ' + i, activeSubstance,atc}));
+    ['Clavulanic acid; Amoxicillin','J01CR02'], ['Potassium clavulanate + Amoxicillin trihydrate','J01CR02'],
+  ].map(([activeSubstance,atc],i) => ({id:String(i),tradeName:'TEST ' + i, activeSubstance,atc,
+    approvedPopulation:i < 6 ? 'Adult only' : 'Pediatric and adult both'}));
   await page.route('**/api/drug-search**', route => {
     const query = Object.fromEntries(new URL(route.request().url()).searchParams);
     if (query.view === 'registry-facets') return sendSubstances(route, rows, query);
@@ -781,10 +783,29 @@ test('combinations and unclear records stay separate from a single ingredient wi
   const products = page.locator('#atcMedicineList strong');
   const registry = async () => Object.fromEntries(new URL(await page.locator('#atcPathRegistry').getAttribute('href'),BASE).searchParams);
   await expect(page.locator('#atcSubstanceCount')).toHaveText('4');
+  await page.getByRole('radio', {name:'Vetëm për të rritur'}).check();
   await open.click();
-  await lines.filter({hasText:'Amoxicillin + Clavulanic acid'}).locator('.atc-substance-choice').click();
+  await page.locator('#atcSubstanceSearch').fill('Clavulanate + amoxicilin');
+  await expect(lines).toHaveCount(1);
+  const combination = lines.filter({hasText:'Amoxicillin + Clavulanic acid'});
+  await expect(combination.locator('small')).toHaveText('2 barna');
+  await combination.locator('.atc-substance-choice').click();
   await expect(products).toHaveText(['TEST 2','TEST 3']);
   expect(filterRows(rows, await registry(), {})).toEqual(rows.slice(2,4));
+  await page.getByRole('radio', {name:'Të gjitha'}).check();
+  await expect(products).toHaveText(['TEST 2','TEST 3','TEST 6','TEST 7']);
+  expect(filterRows(rows, await registry(), {})).toEqual([rows[2],rows[3],rows[6],rows[7]]);
+  await open.click();
+  await expect(combination.locator('small')).toHaveText('4 barna');
+  const toggle = combination.locator('.atc-forms-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded','false');
+  await toggle.click();
+  const forms = page.locator('.atc-substance-forms:not([hidden]) button');
+  await expect(forms).toHaveCount(4);
+  await assertNoDocumentOverflow(page, 'reordered combinations in narrow picker');
+  await forms.filter({hasText:'Clavulanic acid; Amoxicillin'}).click();
+  await expect(products).toHaveText(['TEST 6']);
+  expect(filterRows(rows, await registry(), {})).toEqual([rows[6]]);
   await open.click();
   await lines.filter({hasText:'Verifiko përbërjen'}).locator('.atc-substance-choice').click();
   await expect(products).toHaveText(['TEST 4']);

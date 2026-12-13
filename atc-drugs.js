@@ -185,7 +185,9 @@
       const query = names.canonicalName(search.value);
       const needle = fold(query);
       const match = item => fold(item.name).includes(needle);
-      const matches = options.filter(item => match(item) || item.forms?.some(match));
+      const familyName = families.familyFor(query)?.name;
+      const matches = options.filter(item => match(item) || item.forms?.some(match)
+        || (familyName?.includes(' + ') && item.family?.name === familyName));
       const correction = needle !== fold(search.value) ? `${query} · ` : '';
       summary.textContent = matches.length
         ? `${correction}${matches.length} ${matches.length === 1 ? 'substancë' : 'substanca'} · ${age?.label || 'Të gjitha grupmoshat'}`
@@ -216,10 +218,13 @@
         options = result;
         // Once fresh facets arrive, forward only variants available at this age.
         if (selected?.forms) {
-          const current = options.find(item => item.family === selected.family);
+          const current = options.find(item => item.family?.name === selected.family.name);
           if (current) {
+            const previous = selected.filters.substance.values;
             selected.filters = families.selection(current);
-            updateRegistryLink(code);
+            // A different age can introduce a previously unseen ingredient order.
+            if (selected.filters.substance.values.some(value => !previous.includes(value))) onChange();
+            else updateRegistryLink(code);
           }
         }
         strip.dataset.state = 'ready';

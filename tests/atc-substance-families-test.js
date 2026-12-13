@@ -57,6 +57,34 @@ assert.deepEqual(mixed.filter(x=>x.forms).map(x=>[x.name,x.count]), [
 ]);
 assert.equal(mixed.length,14);
 
+const orders = verify(rows(
+  'Amoxicillin; Clavulanic acid', 'Clavulanic acid; Amoxicillin', 'Clavulanate + amoxicilin',
+  'Potassium clavulanate; Amoxicillin trihydrate', 'Amoxicillin/Clavulanate', 'Amoxicillin',
+  'Clavulanic acid', 'Amoxicillin; Clavulanic acid; Third', 'Amoxicillin; Amoxicillin; Clavulanic acid',
+  'Amlodipine; Valsartan; Hydrochlorothiazide', 'Hydrochlorothiazide + Amlodipine + Valsartan',
+  'Amlodipine; Valsartan', 'Valsartan and Amlodipine',
+));
+assert.deepEqual(orders.filter(x=>x.forms).map(x=>[x.name,x.count]), [
+  ['Amlodipine + Valsartan',2], ['Amlodipine + Valsartan + Hydrochlorothiazide',2],
+  ['Amoxicillin + Clavulanic acid',5],
+]);
+assert.equal(orders.length,7);
+const salts = verify(rows('Sodium chloride; Calcium chloride; Potassium chloride',
+  'Calcium chloride dihydrate, potassium chloride, sodium chloride', 'Sodium chloride, unknown modifier'));
+assert.equal(salts.length,2);
+assert.equal(salts.find(x=>x.forms).count,2);
+
+const novel = verify(rows(
+  'Beta; Alpha; Gamma', 'Gamma + Beta + Alpha', 'Alpha; Gamma; Beta',
+  'Alpha; Beta', 'Beta+Alpha', 'Alpha', 'Beta', 'Alpha; Alpha; Beta',
+  'Alpha (one; two); Beta', 'Beta; Alpha (one; two)', 'Beta; Alpha (two; one)',
+  'Alpha (one; Beta', 'Beta; Alpha (one', 'Alpha; ; Beta',
+));
+assert.deepEqual(novel.filter(x=>x.forms).map(x=>[x.name,x.count]), [
+  ['Alpha (one; two) + Beta',2], ['Alpha + Beta',2], ['Alpha + Beta + Gamma',3],
+]);
+assert.equal(novel.length,10);
+
 const ambiguous = verify([
   {atc:'J01CA04',activeSubstance:'Amoxicillin'},
   {atc:'J01CA04',activeSubstance:'Amoxicillin trihydrate'},

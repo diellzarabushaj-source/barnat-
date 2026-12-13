@@ -69,7 +69,9 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
   dhe ← kthehet te emri kryesor. Kërkimi gjen tekstin edhe në nënlistat
   e mbyllura. Zgjedhja e një forme filtron sipas emrit të saktë.
 - Kombinimet kanë zëra të veçantë. Një produkt me dy përbërës mbetet jashtë
-  listës së secilit përbërës individual. Kartela ruan emrin e regjistrit
+  listës së secilit përbërës individual. Përbërësit e njëjtë në rend të
+  kundërt kanë një rresht të përbashkët. Kërkimi pranon të dyja renditjet.
+  Nënlista ruan rendin e secilit variant. Kartela ruan emrin e regjistrit
   dhe tregon edhe emrin në burim kur ndryshon shkrimi.
 - Ndërrimi i substancës kthen faqen e parë. Filtri i saktë ruhet gjatë
   ndryshimit të faqes, pamjes ose grupmoshës dhe te “Hap në regjistër”.
@@ -138,6 +140,10 @@ përputhet. Mos i përdor këto grupe për llogaritje doze ose zëvendësim barn
   që përmend edhe Macrogol 400 ruan shënimin e plotë në nënlistë.
   Krahaso [listën e Kosovës, nr. 1367](https://msh.rks-gov.net/wp-content/uploads/2024/12/Vendi52614574.3635.pdf#page=34)
   dhe [fletëudhëzimin e Genericon, pika 6](https://medikamente.basg.gv.at/documents/1-27541__DOTC_GEBR_INFO.pdf#page=7).
+- Për J01 u numëruan 44 produkte në 14 variante të kombinimit
+  Amoxicillin + Clavulanic acid dhe 36 produkte për Amoxicillin veçmas.
+  Krahasimi i emrave të përbërësve ruan çdo përsëritje e përbërës shtesë.
+  Për kombinimet e reja krahasohen vetëm përbërësit e plotë të ndarë qartë.
 - Për 13 produkte emri dhe fortësia kërkojnë kontroll të përbërjes.
   Ato mbeten të dukshme veçmas me shënimin “Verifiko përbërjen”.
   Për këtë dallim `registry-facets` kthen edhe numrat sipas kodit të plotë
