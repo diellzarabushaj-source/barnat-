@@ -363,7 +363,7 @@ html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme
 
 /* The list uses the full workspace at all widths. */
 .atc-browse-grid { display: grid; align-items: start; grid-template-columns: minmax(0,1fr); gap: 18px; }
-.atc-medicines, .atc-category-browser, .search-results-view, .atc-overview {
+.atc-category-browser, .search-results-view, .atc-overview {
   min-width: 0;
   border: 1px solid var(--atc-border);
   border-radius: 15px;
@@ -379,7 +379,7 @@ html.drx-unified-sidebar[data-drx-app="classification-v2"]:is(.dark, [data-theme
   gap: 10px;
 }
 .atc-section-icon { flex: none; width: 21px; height: 21px; color: var(--atc-accent); }
-.atc-browse-grid :is(.atc-medicines-head, .category-section-head) > div {
+.atc-browse-grid .atc-medicines-head > div:first-of-type {
   flex: 1;
   display: flex;
   align-items: center;
@@ -425,10 +425,54 @@ html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
   --child-accent: #fa80a2;
 }
 /* Use the medicine column's available width, including split-screen tablets. */
-.atc-medicines { container: atc-list / inline-size; }
-.atc-medicines-head { flex-wrap: wrap; }
-.atc-browse-grid .atc-medicines-head > div { min-width: 98px; }
+.atc-medicines { min-width: 0; container: atc-list / inline-size; }
+.atc-medicines-head { flex-wrap: wrap; min-height: 0; border: 0; padding: 0 0 15px; }
 .atc-medicines-head h2 { white-space: nowrap; }
+.atc-size, .atc-layout {
+  position: relative;
+  display: flex;
+  background: var(--atc-surface);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--atc-border);
+  color: var(--atc-muted);
+}
+#atcPageSize {
+  appearance: none;
+  border: 0;
+  border-radius: inherit;
+  min-height: 44px;
+  padding: 0 31px 0 12px;
+  background: transparent;
+  color: var(--atc-ink);
+  font: 580 13px/1.35 Inter, system-ui, sans-serif;
+}
+.atc-layout button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 11px;
+}
+.atc-layout button[aria-pressed="true"] {
+  background: var(--atc-tint);
+  color: var(--atc-accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--atc-chart) 32%, transparent);
+}
+.atc-layout button:hover, .atc-size:hover { color: var(--atc-accent); }
+.atc-size svg, .atc-layout svg, .atc-medicine-pagination svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#atcPageSize option { color: var(--atc-ink); background: var(--atc-surface); }
+.atc-size svg { position: absolute; right: 9px; top: 14px; width: 16px; height: 16px; pointer-events: none; }
 .atc-ages {
   display: grid;
   grid-template-columns: 1fr 1.42fr 1.5fr 1.15fr;
@@ -489,8 +533,14 @@ html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
 @media (forced-colors: active) {
   .atc-ages input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
 }
-@container atc-list (min-width: 740px) {
-  .atc-ages { flex: 0 1 min(590px, 100cqi - 184px); }
+@container atc-list (min-width: 940px) {
+  .atc-ages { flex: 0 1 min(590px, 100cqi - 390px); margin-right: 6px; }
+  .atc-size, .atc-layout { order: 1; }
+}
+@container atc-list (max-width: 380px) {
+  #atcPageSize { font-size: 12px; padding-inline: 9px 22px; }
+  .atc-size svg { right: 5px; width: 14px; }
+  .atc-browse-grid .atc-medicines-head > div:first-of-type { gap: 5px; }
 }
 @container atc-list (max-width: 553px) {
   .atc-ages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -507,11 +557,205 @@ html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
 .atc-workspace:not([data-age="all"]) .search-result-meta small, .atc-category-browser:not([data-age="all"]) .category-count { display: none; }
 [data-age="child"] #atcMedicinesCount { background: var(--child-fill); color: var(--child-ink); }
 #atcAgeReset { margin: 0 var(--atc-gutter) 16px; border-radius: 10px; }
-.atc-medicine-list { margin: 0; padding: 0; list-style: none; }
-.atc-medicine-list li + li, .category-row + .category-row, .search-result + .search-result {
-  border-top: 1px solid var(--atc-rule);
+/* Product cards share their contents and detail action with the compact list.
+   Height follows the text, including long combination products. */
+.atc-medicine-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 302px), 1fr));
+  gap: 18px;
 }
-.atc-medicine-button, .search-result {
+.atc-medicine-list li { display: flex; min-width: 0; }
+.atc-medicine-button {
+  --card-glow: #fff7b1;
+  --card-icon: var(--atc-accent);
+  --card-tile: var(--atc-tint);
+  --card-outline: var(--atc-border);
+  --card-elevation: 0 2px 4px #14214606, 0 7px 15px #15245609, 0 16px 32px #15245606;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "identity icon" "description description" "meta meta";
+  align-items: start;
+  gap: 12px 14px;
+  padding: 20px;
+  min-height: 202px;
+  background: radial-gradient(149% 95% at 19% 114%, var(--card-glow), transparent 73%), var(--atc-surface);
+  border: 1px solid var(--card-outline);
+  border-radius: 23px;
+  box-shadow: var(--card-elevation);
+  color: var(--atc-ink);
+  text-align: start;
+  scroll-margin-block: 80px 96px;
+}
+html:is(.dark, [data-theme="dark"]) .atc-medicine-button {
+  --card-glow: #51432a;
+  --card-elevation: 0 6px 15px #07031626;
+}
+.atc-medicine-list .atc-medicine-button[data-population="child"] {
+  --card-glow: color-mix(in srgb, var(--child-fill) 80%, var(--child-accent));
+  --card-icon: var(--child-ink);
+  --card-tile: var(--child-fill);
+  --card-outline: color-mix(in srgb, var(--child-accent) 36%, var(--atc-surface));
+  background-color: var(--child-paper);
+}
+.atc-form-symbol {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: var(--card-tile);
+  color: var(--card-icon);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 7%, transparent),
+              inset 0 -5px 10px color-mix(in srgb, currentColor 5%, transparent);
+}
+.atc-form-symbol svg { width: 31px; height: 31px; stroke-width: 1.5; }
+.atc-medicine-copy { display: contents; }
+.atc-product-name { grid-area: identity; min-width: 0; align-self: center; }
+.atc-product-name strong {
+  display: block;
+  font-size: 18px;
+  font-weight: 710;
+  line-height: 1.27;
+  letter-spacing: -.025em;
+}
+.atc-strength {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 610;
+  color: var(--card-icon);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.atc-medicine-copy small {
+  grid-area: description;
+  font-size: 13.5px;
+  font-weight: 450;
+  color: var(--atc-muted);
+  line-height: 1.5;
+}
+.atc-medicine-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: end;
+  border-top: 1px solid color-mix(in srgb, var(--atc-muted) 15%, transparent);
+  padding-top: 12px;
+}
+.atc-age { min-width: 0; font-size: 12px; line-height: 1.4; font-weight: 560; color: var(--atc-muted); }
+[data-population="child"] .atc-age {
+  padding: 4px 8px;
+  font-weight: 660;
+  color: var(--child-ink);
+  background: var(--child-fill);
+  border-radius: 8px;
+}
+.atc-medicine-code {
+  margin-inline-start: auto;
+  color: var(--atc-accent);
+  background: var(--atc-tint);
+  padding: 5px 8px;
+  border-radius: 8px;
+  font: 650 12px/1.45 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  max-width: 10ch;
+}
+.atc-medicine-arrow {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-inline: 2px 3px;
+  border: solid var(--atc-muted);
+  border-width: 1.7px 1.7px 0 0;
+  transform: rotate(45deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .atc-medicine-button:hover {
+    border-color: color-mix(in srgb, var(--card-icon) 45%, var(--card-outline));
+    box-shadow: 0 3px 6px #15245609, 0 14px 28px #15245612;
+  }
+  .atc-medicine-button:hover .atc-medicine-arrow { border-color: var(--card-icon); }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .atc-medicine-button, .atc-form-symbol {
+    transition: transform .35s cubic-bezier(.15,.83,.66,1), box-shadow .25s, border-color .25s;
+  }
+  [data-layout="cards"] .atc-medicine-button:hover { transform: translateY(-3px) scale(1.01); }
+  [data-layout="cards"] .atc-medicine-button:hover .atc-form-symbol { transform: rotate(-6deg) scale(1.05); }
+}
+@container atc-list (max-width: 621px) {
+  .atc-medicine-list { gap: 12px; }
+  .atc-medicine-button { min-height: 0; gap: 9px 12px; padding: 15px; border-radius: 19px; }
+  .atc-product-name strong { font-size: 17px; }
+  .atc-form-symbol { width: 46px; height: 46px; border-radius: 15px; }
+  .atc-form-symbol svg { width: 26px; height: 26px; }
+  .atc-medicine-meta { padding-top: 9px; gap: 7px; }
+}
+
+/* Keep a dense reading mode for comparing a large number of medicines. */
+[data-layout="list"] .atc-medicine-list { grid-template-columns: minmax(0,1fr); gap: 8px; }
+[data-layout="list"] .atc-medicine-button {
+  grid-template-columns: auto minmax(0,1fr);
+  grid-template-areas: "icon identity" "icon description" "icon meta";
+  grid-template-rows: auto auto auto;
+  min-height: 0;
+  gap: 4px 11px;
+  padding: 12px var(--atc-gutter);
+  border-radius: 14px;
+  background-image: none;
+  box-shadow: var(--shadow-xs);
+}
+[data-layout="list"] .atc-form-symbol { width: 36px; height: 36px; border-radius: 11px; }
+[data-layout="list"] .atc-form-symbol svg { width: 22px; height: 22px; }
+[data-layout="list"] .atc-product-name { display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 9px; }
+[data-layout="list"] .atc-product-name strong { font-size: 15px; }
+[data-layout="list"] .atc-strength { margin: 0; font-size: 13px; }
+[data-layout="list"] .atc-medicine-copy small { font-size: 13px; }
+[data-layout="list"] .atc-medicine-meta { padding-top: 0; border: 0; }
+@container atc-list (min-width: 730px) {
+  [data-layout="list"] .atc-medicine-button {
+    grid-template-columns: auto minmax(0, 1fr) 274px;
+    grid-template-areas: "icon identity meta" "icon description meta";
+    grid-template-rows: auto auto;
+    gap: 3px 15px;
+    min-height: 74px;
+  }
+  [data-layout="list"] :is(.atc-form-symbol, .atc-medicine-meta) { align-self: center; }
+}
+@container atc-list (max-width: 365px) {
+  [data-layout="list"] .atc-medicine-button { grid-template-areas: "icon identity" "description description" "meta meta"; padding-block: 9px; }
+}
+.atc-medicine-pagination:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 20px;
+  font-weight: 570;
+}
+.atc-medicine-pagination .button { border-radius: 11px; padding-inline: 15px; }
+.atc-medicine-pagination svg { width: 15px; height: 15px; }
+.atc-medicines[data-state="loading"] .atc-medicine-list::before {
+  content: "";
+  grid-column: 1 / -1;
+  height: 92px;
+  border-radius: 18px;
+  background: var(--atc-soft);
+}
+.atc-medicine-retry { margin: 12px var(--atc-gutter); }
+.atc-page :is(.atc-medicine-retry, .atc-medicine-pagination)[hidden] { display: none; }
+
+.category-row + .category-row, .search-result + .search-result { border-top: 1px solid var(--atc-rule); }
+.search-result {
   display: grid;
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -524,99 +768,9 @@ html:is(.dark, [data-theme="dark"]) :is(.atc-page, .atc-drug-drawer) {
   color: var(--atc-ink);
   text-align: start;
 }
-.atc-page :is(.atc-medicine-button, .search-result):focus-visible {
-  outline-offset: -3px;
-  border-radius: 9px;
-}
-.atc-medicine-list li:last-child button, .search-result:last-child { border-radius: 0 0 14px 14px; }
-.atc-page :is(.atc-medicine-button, .search-result):hover { background-color: var(--atc-soft); }
-.atc-form-symbol, .search-result-code {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  min-height: 40px;
-  border-radius: 11px;
-  color: var(--atc-accent);
-  background: var(--atc-tint);
-}
-.atc-form-symbol { color: #526687; background: #eff3fa; }
-html:is(.dark, [data-theme="dark"]) .atc-form-symbol { color: var(--atc-muted); background: var(--atc-soft); }
-.atc-form-symbol svg { width: 23px; height: 23px; stroke-width: 1.6; }
-.atc-medicine-copy { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-width: 0; }
-.atc-age {
-  color: var(--atc-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-[data-population="child"] .atc-age {
-  padding: 2px 7px;
-  font-size: 11.5px;
-  border-radius: 6px;
-  font-weight: 610;
-}
-.atc-page .atc-medicine-button[data-population="child"] {
-  background-color: var(--child-paper);
-  box-shadow: inset 3px 0 var(--child-accent);
-}
-.atc-page .atc-medicine-button[data-population="child"]:hover { background-color: var(--child-fill); }
-.atc-page [data-population="child"] :is(.atc-form-symbol, .atc-age) {
-  color: var(--child-ink);
-  background: var(--child-fill);
-  box-shadow: none;
-}
-.atc-product-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; }
-.atc-product-name strong { font-size: 15px; font-weight: 670; line-height: 1.35; letter-spacing: -.015em; }
-.atc-strength {
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--atc-soft);
-  font-weight: 570;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.atc-medicine-copy small { order: 1; width: 100%; color: var(--atc-muted); font-size: 13px; font-weight: 400; line-height: 1.5; }
-.atc-medicine-code { margin-inline-start: auto; color: var(--atc-accent); font: 600 12px/1.45 ui-monospace, monospace; overflow-wrap: anywhere; max-width: 10ch; }
-.atc-medicine-arrow { color: var(--atc-muted); }
-.atc-medicine-arrow { width: 9px; height: 9px; margin: 0 4px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; transform: rotate(45deg); }
-@container atc-list (min-width: 730px) {
-  .atc-medicine-copy {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 152px 9ch;
-    column-gap: 22px;
-    row-gap: 3px;
-  }
-  .atc-product-name { grid-column: 1; }
-  .atc-medicine-copy small { grid-area: 2 / 1; }
-  .atc-age { grid-area: 1 / 2 / 3; justify-self: start; }
-  .atc-medicine-code {
-    grid-area: 1 / 3 / 3;
-    padding: 5px 8px;
-    color: var(--atc-accent);
-    background: var(--atc-tint);
-    border-radius: 7px;
-  }
-  .atc-medicine-button { gap: 16px; padding-block: 15px; }
-  .atc-strength { font-size: 12.5px; }
-}
-.atc-medicine-button:is(:hover, :focus-visible) .atc-medicine-arrow { color: var(--atc-accent); }
-.atc-medicine-pagination:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px var(--atc-gutter);
-  border-top: 1px solid var(--atc-border);
-}
-.atc-medicines[data-state="loading"] .atc-medicine-list::before {
-  content: "";
-  display: block;
-  height: 55px;
-  margin: 12px var(--atc-gutter);
-  border-radius: 11px;
-  background: var(--atc-soft);
-}
-.atc-medicine-retry { margin: 12px var(--atc-gutter); }
-.atc-page :is(.atc-medicine-retry, .atc-medicine-pagination)[hidden] { display: none; }
+.atc-page .search-result:focus-visible { outline-offset: -3px; border-radius: 9px; }
+.search-result:last-child { border-radius: 0 0 14px 14px; }
+.atc-page .search-result:hover { background-color: var(--atc-soft); }
 
 /* Nested ATC picker. Only its list scrolls, so the filter stays reachable. */
 html:has(#atcCategoryPicker[open]) { overflow: hidden; }
@@ -787,18 +941,8 @@ html.drx-unified-sidebar .atc-page .metric-card :is(span, strong, small) { color
   .hero-copy h2 { font-size: 18px; letter-spacing: -.02em; }
   .atc-registry-link { width: 44px; padding: 0; }
   .atc-browse-grid :is(.atc-medicines-head, .category-section-head) { gap: 6px; padding-block: 6px 10px; }
-  .atc-medicine-copy small { order: 0; }
-  .atc-medicine-code { padding-inline-start: 4px; }
-  .atc-medicine-button { padding-block: 11px; }
-  .atc-medicine-copy { gap: 5px 6px; }
-  .atc-product-name { width: 100%; }
   .atc-medicines-head h2 { font-size: 16px; }
   .atc-browse-grid .atc-section-icon { display: none; }
-  .atc-medicine-button { grid-template-columns: 34px minmax(0,1fr) auto; gap: 5px 10px; }
-  .atc-form-symbol { align-self: start; width: 34px; min-height: 34px; border-radius: 10px; }
-  .atc-form-symbol svg { width: 20px; height: 20px; }
-  .atc-medicine-arrow { margin-inline: 1px 3px; }
-  .atc-product-name { gap: 4px 6px; }
   .search-result { gap: 9px; }
   .category-copy strong { font-size: 14px; }
   .atc-medicine-pagination .button { padding-inline: 11px; }
@@ -819,8 +963,6 @@ html.drx-unified-sidebar .atc-page .metric-card :is(span, strong, small) { color
   .atc-page { --atc-gutter: 10px; }
   .category-hero { padding: 10px; }
   .atc-browse-grid .button { padding-inline: 9px; }
-  .atc-medicine-button { grid-template-columns: minmax(0,1fr) auto; }
-  .atc-form-symbol { display: none; }
 }
 
 .atc-drug-drawer {

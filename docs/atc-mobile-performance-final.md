@@ -67,6 +67,19 @@ butonat e rrugës ATC mundësojnë kthimin te çdo nivel më lart.
   `pnpm exec playwright test tests/atc-visual-audit.spec.js --config=playwright.registry-v2.config.js`
   mbulon gjerësitë 320, 390, 820 dhe 1440 px me të dhëna testuese.
 
+### Pamja dhe numri i barnave
+
+- Pamja fillestare shfaq deri në 30 barna në faqe. Zgjedhësi lejon edhe
+  10 ose 20 barna. Ndryshimi i numrit kthen listën në faqen e parë dhe
+  ruan filtrin e grupmoshës e kodin ATC.
+- Butonat “Kartela” dhe “Listë kompakte” ndryshojnë paraqitjen e të njëjtave
+  rezultate. Faqja dhe renditja ruhen pa kërkesë të re te regjistri.
+- Numri i kolonave varet nga hapësira e panelit. Tekstet e gjata kalojnë
+  në rreshtin tjetër. Prekja e kartelës hap hollësitë e barit dhe mbyllja
+  e tyre rikthen fokusin te i njëjti bar.
+- Efekti i ngritjes së lehtë të kartelës përdoret vetëm me tregues preciz
+  dhe kur pajisja lejon animacionet. Në telefon mjafton një prekje.
+
 ### Filtri sipas grupmoshës
 
 Lista dhe kartela lexojnë grupmoshën nga fusha `approvedPopulation` me të
@@ -87,7 +100,7 @@ doze nuk përdoren për të përcaktuar grupmoshën.
   zgjedhjen dhe kthehet në faqen e parë. “Hap në regjistër” përcjell kodin
   dhe të njëjtin filtër. Numri pranë “Barnat” i përket listës së filtruar.
   Numrat e përgjithshëm pranë kategorive fshihen kur filtri është aktiv.
-- Vetëm barnat ekskluzivisht pediatrike kanë rresht rozë dhe dozologjinë
+- Vetëm barnat ekskluzivisht pediatrike kanë sfond rozë dhe dozologjinë
   pediatrike të parën. Në kartelat për të dyja grupmoshat, butonat “Të rritur”
   dhe “Fëmijë” e çojnë fokusin te seksionet përkatëse. Të dy seksionet
   ruajnë tekstin burimor dhe mesazhet për dozat që mungojnë.

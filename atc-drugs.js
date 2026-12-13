@@ -1,7 +1,6 @@
 (() => {
   'use strict';
 
-  const PAGE_SIZE = 10;
   const clean = value => String(value ?? '').trim();
 
   // Use the same population values as the registry's column filter. Never infer
@@ -167,6 +166,8 @@
     const list = get('atcMedicineList');
     const retry = get('atcMedicineRetry');
     const resetAge = get('atcAgeReset');
+    const pageSize = get('atcPageSize');
+    const layouts = get('atcLayout').querySelectorAll('[data-layout-choice]');
     const pagination = get('atcMedicinePagination');
     const previous = get('atcMedicinePrevious');
     const next = get('atcMedicineNext');
@@ -187,6 +188,13 @@
       else title.scrollIntoView({ block:'nearest' });
     }
 
+    function setLayout(layout) {
+      medicines.dataset.layout = layout;
+      for (const option of layouts) {
+        option.setAttribute('aria-pressed', String(option.dataset.layoutChoice === layout));
+      }
+    }
+
     function renderRow(row) {
       const item = node('li');
       const button = node('button', undefined, 'atc-medicine-button');
@@ -199,15 +207,17 @@
       copy.append(identity);
       const description = [row.activeSubstance, row.form].map(clean).filter(Boolean).join(' · ');
       if (description) copy.append(node('small', description));
+      const footer = node('span', undefined, 'atc-medicine-meta');
       const age = population(row);
       if (age) {
         button.dataset.population = age.key;
-        copy.append(node('span', age.label, 'atc-age'));
+        footer.append(node('span', age.label, 'atc-age'));
       }
-      copy.append(node('span', clean(row.atc), 'atc-medicine-code'));
+      footer.append(node('span', clean(row.atc), 'atc-medicine-code'));
       const arrow = node('span', undefined, 'atc-medicine-arrow');
       arrow.setAttribute('aria-hidden', 'true');
-      button.append(formSymbol(clean(row.form)), copy, arrow);
+      footer.append(arrow);
+      button.append(formSymbol(clean(row.form)), copy, footer);
       button.addEventListener('click', () => void openDetail(row, button));
       item.append(button);
       return item;
@@ -231,7 +241,7 @@
       resetAge.hidden = true;
       pagination.hidden = true;
       const query = new URLSearchParams({
-        view:'registry-page', atc:selectedCode, page:String(page), pageSize:String(PAGE_SIZE), includeTotal:'true', sort:'name',
+        view:'registry-page', atc:selectedCode, page:String(page), pageSize:pageSize.value, includeTotal:'true', sort:'name',
       });
       applyAgeFilter(query, age);
       try {
@@ -352,6 +362,12 @@
     }
 
     retry.addEventListener('click', () => void loadPage());
+    for (const option of layouts) {
+      option.addEventListener('click', () => setLayout(option.dataset.layoutChoice));
+    }
+    pageSize.addEventListener('change', () => {
+      if (started && code) void loadPage(1);
+    });
     previous.addEventListener('click', () => { reveal(); void loadPage(page - 1); });
     next.addEventListener('click', () => { reveal(); void loadPage(page + 1); });
     drawer.addEventListener('click', event => { if (event.target === drawer) drawer.close(); });

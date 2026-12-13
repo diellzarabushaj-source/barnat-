@@ -18,9 +18,9 @@
     "drx-dashboard-stripe.css": "drx-dashboard-stripe-v8-device-status-20261206"
   },
   "klasifikimi.html": {
-    "classification-v2.css": "20261213-atc-category-picker",
+    "classification-v2.css": "20261213-atc-drug-cards",
     "registry-column-model.js": "20261006-substances",
-    "atc-drugs.js": "20261213-atc-age-groups",
+    "atc-drugs.js": "20261213-atc-drug-cards",
     "classification-v2.js": "20261213-atc-category-picker",
     "drx-runtime-telemetry.js": "20261009-rum-v1",
     "sidebar-taxonomy-v3.js": "sidebar-taxonomy-v10-device-status-20261206",
