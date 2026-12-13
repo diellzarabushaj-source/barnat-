@@ -6,13 +6,13 @@
 
   // Use the same population values as the registry's column filter. Never infer
   // a child's age group from a trade name, formulation or published dosage.
+  const pediatricOnly = 'Vetëm pediatrik';
   const populations = new Map([
-    ['Vetëm pediatrik', {key:'child', children:true, label:'Vetëm për fëmijë'}],
-    ['Të rritur + pediatrik', {key:'both', children:true, label:'Fëmijë dhe të rritur'}],
+    [pediatricOnly, {key:'child', label:'Vetëm për fëmijë'}],
+    ['Të rritur + pediatrik', {key:'both', label:'Fëmijë dhe të rritur'}],
     ['Vetëm të rritur', {key:'adult', label:'Vetëm për të rritur'}],
   ]);
-  const childValues = [...populations.keys()].filter(value => populations.get(value).children);
-  const childrenFilter = JSON.stringify({population:{mode:'include', values:childValues}});
+  const childrenFilter = JSON.stringify({population:{mode:'include', values:[pediatricOnly]}});
   function population(row) {
     return populations.get(window.DrxRegistryColumns?.populationLabel(row.approvedPopulation));
   }
@@ -233,7 +233,7 @@
         if (controller.signal.aborted) return;
         if (!Array.isArray(payload.rows)) throw new Error('Përgjigjja nuk përmban listën e barnave.');
         const rows = payload.rows.filter(row => clean(row?.id) && clean(row.tradeName) && clean(row.atc).toUpperCase().startsWith(selectedCode));
-        if (childrenOnly && rows.some(row => !population(row)?.children)) {
+        if (childrenOnly && rows.some(row => population(row)?.key !== 'child')) {
           throw new Error('Rezultatet nuk përputhen me grupmoshën.');
         }
         const meta = payload.pagination || {};
@@ -243,10 +243,10 @@
         count.textContent = count.hidden ? '' : meta.total.toLocaleString('sq-XK');
         status.classList.toggle('sr-only', rows.length > 0);
         if (rows.length) {
-          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${childrenOnly ? ' për fëmijë' : ''} · ${selectedCode}`;
+          status.textContent = `${count.textContent} ${meta.total === 1 ? 'bar' : 'barna'}${childrenOnly ? ' vetëm për fëmijë' : ''} · ${selectedCode}`;
         } else {
           status.textContent = childrenOnly
-            ? 'Për këtë kod nuk ka barna të shënuara për fëmijë. Prek sërish “Për fëmijë” për t’i parë të gjitha.'
+            ? 'Për këtë kod nuk ka barna të shënuara vetëm për fëmijë. Hiqe filtrin për t’i parë të gjitha.'
             : 'Nuk ka barna të publikuara për këtë kod ATC.';
         }
         previous.disabled = page <= 1;
@@ -257,7 +257,7 @@
         if (controller.signal.aborted) return;
         medicines.dataset.state = 'error';
         status.classList.remove('sr-only');
-        status.textContent = childrenOnly ? 'Lista për fëmijë nuk u ngarkua.' : 'Barnat nuk u ngarkuan.';
+        status.textContent = childrenOnly ? 'Lista e barnave vetëm për fëmijë nuk u ngarkua.' : 'Barnat nuk u ngarkuan.';
         retry.hidden = false;
       } finally {
         if (!controller.signal.aborted) list.removeAttribute('aria-busy');
@@ -327,8 +327,7 @@
         const result = await cardRequest;
         if (controller.signal.aborted) return;
         const card = clean(result?.payload?.drugId) === clean(row.id) ? result.payload : null;
-        const preferPediatric = age?.key === 'child' || (childrenOnly && age?.key === 'both');
-        feedback.replaceWith(...clinicalSections(detail, card, preferPediatric));
+        feedback.replaceWith(...clinicalSections(detail, card, age?.key === 'child'));
         const source = sourceSection(detail);
         if (source) body.append(source);
         refreshSectionNav();

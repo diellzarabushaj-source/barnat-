@@ -159,11 +159,11 @@ test('late ATC counts preserve the current search result and keyboard focus', as
   await expect(page.locator('[data-category-card="N01"] .category-count')).not.toHaveText('0 barna');
 });
 
-test('age labels and child filter use the registry population before pagination', async ({page}) => {
+test('only exclusively pediatric products are highlighted and filtered before pagination', async ({page}) => {
   const {filterRows} = require('../lib/registry-column-data.js');
   const rows = Array.from({length:21}, (_, i) => ({
     id:String(i), tradeName:i === 0 ? 'TEST KIDS' : 'PRODUKT TESTUES ' + i, form:'Syrup', atc:'N02AA01',
-    approvedPopulation:i === 0 ? null : i < 10 ? 'Adult only' : i % 2 ? 'Pediatric and adult both' : 'Pediatric only',
+    approvedPopulation:i === 0 ? null : i < 10 ? (i % 2 ? 'Adult only' : 'Pediatric and adult both') : 'Pediatric only',
   }));
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -183,26 +183,43 @@ test('age labels and child filter use the registry population before pagination'
     drugId:new URL(route.request().url()).searchParams.get('id'), pediatric:{dose:'Tekst testues'},
   }}));
   await page.goto(BASE + '/klasifikimi.html#N02');
-  const filter = page.getByRole('button', {name:'Për fëmijë', exact:true});
+  const filter = page.getByRole('button', {name:'Vetëm për fëmijë', exact:true});
   const list = page.locator('#atcMedicineList');
   const count = page.locator('#atcMedicinesCount');
   const drawer = page.getByRole('dialog');
   await expect(count).toHaveText('21');
   await expect(list.getByText('TEST KIDS')).toBeVisible();
   await expect(list.locator('.atc-age')).toHaveCount(9);
-  await expect(list.locator('.atc-age').first()).toHaveText('Vetëm për të rritur');
+  const adult = list.locator('[data-population="adult"]').first();
+  const shared = list.locator('[data-population="both"]').first();
+  await expect(adult.locator('.atc-age')).toHaveText('Vetëm për të rritur');
+  await expect(shared.locator('.atc-age')).toHaveText('Fëmijë dhe të rritur');
+  const neutral = await adult.locator('.atc-age').evaluate(el => getComputedStyle(el).color);
+  await expect(shared.locator('.atc-age')).toHaveCSS('color',neutral);
+  await expect(shared.locator('.atc-age')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await shared.click();
+  await expect(drawer.locator('#atcDrugPopulation')).toHaveText('Fëmijë dhe të rritur');
+  await expect(drawer.locator('#atcDrugPopulation')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(drawer.locator('[data-drug-dosage]').first()).toHaveAttribute('data-drug-dosage','adult');
+  await expect(drawer.locator('[data-drug-dosage="pediatric"]')).toBeAttached();
+  await expect(drawer.locator('[data-pediatric]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await filter.click();
   await expect(filter).toHaveAttribute('aria-pressed','true');
   await expect(count).toHaveText('11');
   await expect(list.locator('.atc-age')).toHaveCount(10);
-  await expect(list.getByText('Vetëm për fëmijë')).toHaveCount(5);
-  await expect(list.getByText('Fëmijë dhe të rritur')).toHaveCount(5);
+  await expect(list.getByText('Vetëm për fëmijë')).toHaveCount(10);
+  await expect(list.getByText('Fëmijë dhe të rritur')).toHaveCount(0);
   await expect(page.locator('[data-category-card="N02"] .category-count')).toBeHidden();
   const link = new URL(await page.locator('#atcPathRegistry').getAttribute('href'), BASE);
-  expect(filterRows(rows, Object.fromEntries(link.searchParams), {})).toHaveLength(11);
+  expect(filterRows(rows, Object.fromEntries(link.searchParams), {})).toEqual(rows.slice(10));
   await assertNoDocumentOverflow(page,'child filter');
-  await list.locator('[data-population="both"]').first().click();
-  await expect(drawer.locator('#atcDrugPopulation')).toHaveText('Fëmijë dhe të rritur');
+  const child = list.locator('[data-population="child"]').first();
+  await expect(child.locator('.atc-age')).not.toHaveCSS('color',neutral);
+  await expect(child.locator('.atc-age')).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await child.click();
+  await expect(drawer.locator('#atcDrugPopulation')).toHaveText('Vetëm për fëmijë');
+  await expect(drawer.locator('#atcDrugPopulation')).not.toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await drawer.getByRole('button', {name:'Për fëmijë'}).click();
   await expect(drawer.getByRole('heading', {name:'Dozologjia pediatrike'})).toBeFocused();
   await expect(drawer.locator('[data-drug-dosage]').first()).toHaveAttribute('data-drug-dosage','pediatric');
@@ -212,7 +229,7 @@ test('age labels and child filter use the registry population before pagination'
   await expect(list.locator('.atc-age')).toHaveText(['Vetëm për fëmijë']);
   await expect(page.locator('#atcMedicinePage')).toHaveText('Faqja 2 / 2');
   await page.locator('#atcGroupSelect').selectOption('A');
-  await expect(page.locator('#atcMedicinesStatus')).toContainText('nuk ka barna të shënuara për fëmijë');
+  await expect(page.locator('#atcMedicinesStatus')).toContainText('nuk ka barna të shënuara vetëm për fëmijë');
   await expect(count).toHaveText('0');
   await page.locator('#atcGroupSelect').selectOption('N');
   await expect(count).toHaveText('11');
@@ -226,8 +243,13 @@ test('age labels and child filter use the registry population before pagination'
   expect(errors).toEqual([]);
 });
 
-test('a response that ignored the child filter cannot show adult or unknown products', async ({page}) => {
+test('the pediatric-only filter rejects a shared product even if the server returns it', async ({page}) => {
   await mockAtc(page);
+  await page.route('**/api/drug-search**', route => {
+    if (!new URL(route.request().url()).searchParams.has('columnFilters')) return route.fallback();
+    const row = {id:'1', tradeName:'PRODUKT TESTUES', atc:'N02AA01', approvedPopulation:'Pediatric and adult both'};
+    return route.fulfill({json:{rows:[row], pagination:{total:1}}});
+  });
   await page.goto(BASE + '/klasifikimi.html#N');
   await expect(page.locator('#atcMedicinesCount')).toHaveText('2');
   await page.locator('#atcChildren').click();
