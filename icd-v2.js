@@ -99,6 +99,7 @@
     suggestionError: '',
     suggestionOpen: false,
     activeSuggestion: -1,
+    keyboardCode: '',
     searchSeed: [],
     hotQuick: [],
     hotSymptoms: [],
@@ -157,7 +158,7 @@
       'appShell','sidebar','sidebarBackdrop','menuButton','sidebarClose','logoutButton','avatarInitials','sourceStatus','syncText',
       'metricNodes','metricChapters','metricCategories','metricCoverage','metricCoverageNote',
       'icdPath','icdPathItems','icdPathReset','icdSearch','icdSearchBox','icdSearchClear','icdSuggestions','icdStatusText',
-      'icdRetryButton','icdFilterChapter','icdFilterBlock','icdFilterLevel','icdFilterReset','chapterList','chapterCount','clinicalQuickHub','nodeHero','clinicalActionPanel','nodeList','nodeSectionTitle','nodeCount','nodeKicker','toast',
+      'icdRetryButton','icdFilterChapter','icdFilterBlock','icdFilterLevel','icdFilterReset','chapterList','chapterCount','clinicalQuickHub','nodeHero','clinicalActionPanel','nodeList','nodeSectionTitle','nodeCount','icdWithin','icdLanguages','toast',
     ].forEach(id => { el[id] = document.getElementById(id); });
   }
 
@@ -237,7 +238,11 @@
   function splitRange(node) {
     const title = nodeTitle(node);
     const match = title.match(CODE_RANGE);
-    if (!match) return { title, range:'' };
+    // The SQ chapter titles often omit the range present in the source title.
+    if (!match) {
+      const source = node?.level === 'chapter' && clean(node.englishTitle).match(CODE_RANGE);
+      return { title, range:source ? source[1].replace(/\s+/g, '') : '' };
+    }
     const stripped = title.slice(0, match.index).trim();
     return stripped ? { title:stripped, range:match[1].replace(/\s+/g, '') } : { title, range:'' };
   }
@@ -268,6 +273,10 @@
     }
   }
 
+  function chapterIllustration(code) {
+    return `<span class="icd-art" data-art="${escapeHtml(code)}" aria-hidden="true"></span>`;
+  }
+
   function renderChapters() {
     renderFilterOptions();
     el.chapterCount.textContent = formatNumber(state.chapters.length);
@@ -280,8 +289,8 @@
       const active = code === state.chapter;
       const { title, range } = splitRange(node);
       return `<button class="chapter-row ${active ? 'is-active' : ''}" type="button" role="option" aria-selected="${active}" data-chapter="${escapeHtml(code)}">
-        <span class="chapter-code">${escapeHtml(code)}</span>
-        <span class="chapter-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(range || levelLabel('chapter'))}</small></span>
+        ${chapterIllustration(code)}
+        <span class="chapter-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(code)}${range ? ' · '+escapeHtml(range) : ''}</small></span>
       </button>`;
     }).join('');
   }
@@ -311,17 +320,21 @@
     el.nodeHero.hidden = false;
     const code = clean(node.code);
     const { title, range } = splitRange(node);
+    const chapter = node.level === 'chapter';
+    const detail = ['category','subcategory'].includes(node.level);
+    const subtitle = chapter ? '' : nodeSubtitle(node);
     el.nodeHero.innerHTML = `
-      ${['category','subcategory'].includes(node.level)?'<button type="button" class="icd-back-to-search" id="icdBackToSearch">Kërko diagnozë tjetër</button>':''}
-      <span class="hero-code">${escapeHtml(code)}</span>
+      ${detail?'<button type="button" class="icd-back-to-search" id="icdBackToSearch">Kërko diagnozë tjetër</button>':''}
+      ${chapter ? chapterIllustration(code) : `<span class="hero-code">${escapeHtml(code)}</span>`}
       <span class="hero-copy">
-        <span class="hero-kicker">${escapeHtml(levelLabel(node.level))}${range ? ` · <b>${escapeHtml(range)}</b>` : ''}</span>
-        <h2>${escapeHtml(clean(node.latinTitle) || title)}</h2>
-        ${node.latinTitle ? `<p>${escapeHtml(title)}${node.englishTitle ? ` · ${escapeHtml(node.englishTitle)}` : ''}</p>` : nodeSubtitle(node) ? `<p>${escapeHtml(nodeSubtitle(node))}</p>` : ''}
+        <span class="hero-kicker">${escapeHtml(levelLabel(node.level))}${chapter?' '+escapeHtml(code):''}${range ? ` · <b>${escapeHtml(range)}</b>` : ''}</span>
+        <h2>${escapeHtml(title)}</h2>
+        ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
       </span>
       <span class="hero-actions">
-        ${['category','subcategory'].includes(node.level) ? '<button class="button button-secondary" type="button" id="icdCopyDiagnosis">Kopjo diagnozën</button>' : ''}
-        ${['category','subcategory'].includes(node.level) ? '<button class="button button-secondary" type="button" id="icdUseInPrescription">Vendos në recetë</button>' : ''}
+        ${detail ? '<button class="button button-secondary" type="button" id="icdCopyDiagnosis">Kopjo diagnozën</button>' : ''}
+        ${detail ? '<button class="button button-secondary" type="button" id="icdUseInPrescription">Vendos në recetë</button>' : ''}
+        ${detail && !state.loading && state.rows.length ? `<button type="button" class="button button-secondary" data-show-children>${state.rows.length} nënkode ↓</button>` : ''}
         <a class="button button-secondary" href="/index.html?q=${encodeURIComponent(code)}">Kërko në barna</a>
       </span>`;
     const memoryCode=document.getElementById('icdMemoryCode');
@@ -486,7 +499,7 @@
     const inherited = payload.inherited && payload.inheritedFrom
       ? `<span class="clinical-action-inherited">Udhëzim nga ${escapeHtml(payload.inheritedFrom)}</span>`
       : '';
-    const actionKicker = guidance.urgent ? 'URGJENCË QKMF · Stabilizim + transfer' : 'QKMF · Clinical Action';
+    const actionKicker = guidance.urgent ? 'URGJENCË QKMF · Stabilizim + transfer' : 'Udhëzim klinik · QKMF';
     const practical = guidance.practical || null;
     const practicalCard = practical && Array.isArray(practical.steps) && practical.steps.length ? `
         <article class="clinical-action-card is-practical" id="clinicalPractical">
@@ -553,7 +566,7 @@
           ${inherited}
           <span class="clinical-action-code">${escapeHtml(clean(guidance.code))}</span>
           <button class="clinical-head-button" type="button" data-clinical-copy="all">Kopjo komplet</button>
-          <button class="clinical-head-button is-muted" type="button" data-clinical-clear>Pastro</button>
+          <button class="clinical-head-button is-muted" type="button" data-clinical-clear>Mbyll udhëzimin</button>
         </div>
       </div>
 
@@ -687,37 +700,54 @@
     const chapter = state.chapters.find(c => clean(c.code) === state.chapter);
     if (chapter) trail.push(chapter);
     trail.push(...state.path);
-    el.icdPath.hidden = !trail.length;
+    el.icdPath.hidden = trail.length < 2;
     el.icdPathItems.innerHTML = trail.map((node, index) => {
       const current = index === trail.length - 1;
       const sep = index ? `<span class="icd-path-sep" aria-hidden="true">${CHEVRON_RIGHT}</span>` : '';
-      return `${sep}<button class="icd-path-node ${current ? 'is-current' : ''}" type="button" data-path-index="${index}" title="${escapeHtml(nodeTitle(node))}"><strong>${escapeHtml(clean(node.code))}</strong><span>${escapeHtml(nodeTitle(node))}</span></button>`;
+      return `${sep}<button class="icd-path-node ${current ? 'is-current' : ''}" type="button" data-path-index="${index}" aria-label="${escapeHtml(node.code+' · '+nodeTitle(node))}" title="${escapeHtml(nodeTitle(node))}"><strong>${escapeHtml(clean(node.code))}</strong><span>${escapeHtml(nodeTitle(node))}</span></button>`;
     }).join('');
   }
 
   function renderRows() {
-    el.nodeCount.textContent = formatNumber(state.rows.length);
+    const parent = clean(currentNode()?.code);
+    if (el.icdWithin.dataset.parent !== parent) {
+      el.icdWithin.value = '';
+      el.icdWithin.dataset.parent = parent;
+    }
+    const hasRows = !state.loading && state.rows.length > 0;
+    el.icdWithin.parentElement.hidden = !hasRows || state.rows.length < 5;
+    el.icdLanguages.hidden = !hasRows || !state.rows.some(nodeSubtitle);
+    el.nodeCount.closest('.node-section-head').hidden = !state.loading && !hasRows;
+    el.nodeList.hidden = !state.loading && !hasRows;
     if (state.loading) {
-      el.nodeList.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>';
+      el.nodeCount.textContent = '…';
+      el.nodeList.innerHTML = '<div class="skeleton-row"></div>'.repeat(4);
       return;
     }
-    if (!state.rows.length) {
-      el.nodeList.innerHTML = `<div class="icd-empty">
-        <div class="icd-empty-icon">${SEARCH_GLYPH}</div>
-        <h3>Nuk ka nënndarje</h3>
-        <p>Ky është niveli i fundit i kësaj dege.</p>
-      </div>`;
+    const query = el.icdWithin.parentElement.hidden ? '' : catalogQuery(el.icdWithin.value);
+    const tokens = searchNormalize(query).split(' ').filter(Boolean);
+    const rows = tokens.length ? state.rows.filter(node => {
+      const text = suggestionHaystack(node);
+      return tokens.every(token => text.includes(token));
+    }) : state.rows;
+    el.nodeCount.textContent = tokens.length ? `${rows.length} / ${state.rows.length}` : formatNumber(rows.length);
+    if (hasRows && !rows.length) {
+      el.nodeList.innerHTML = '<div class="icd-empty">Asnjë përputhje në këtë listë. <button type="button" data-clear-list>Shfaq të gjitha</button></div>';
       return;
     }
-    el.nodeList.innerHTML = state.rows.map(node => {
+    const languages = el.icdLanguages.getAttribute('aria-pressed') === 'true';
+    el.nodeList.innerHTML = rows.map(node => {
       const code = clean(node.code);
-      const hasChildren = Number(node.childCount || 0) > 0;
-      return `<button class="node-row" type="button" data-code="${escapeHtml(code)}" ${hasChildren ? '' : 'data-leaf="true"'}>
-        <span class="node-code">${escapeHtml(code)}</span>
-        <span class="node-copy"><strong>${escapeHtml(nodeTitle(node))}</strong>${nodeSubtitle(node) ? `<small>${escapeHtml(nodeSubtitle(node))}</small>` : ''}</span>
+      const count = Number(node.childCount || 0);
+      const primary = searchNormalize(code + ' ' + nodeTitle(node));
+      const matchedTranslation = tokens.some(token => !primary.includes(token));
+      const subtitle = languages || matchedTranslation ? nodeSubtitle(node) : '';
+      return `<button class="node-row" type="button" data-code="${escapeHtml(code)}">
+        <span class="node-code">${highlightSearchText(code, query)}</span>
+        <span class="node-copy"><strong>${highlightSearchText(nodeTitle(node), query)}</strong>${subtitle ? `<small>${highlightSearchText(subtitle, query)}</small>` : ''}</span>
         <span class="node-meta">
-          <span class="node-level">${escapeHtml(levelLabel(node.level))}${hasChildren ? ` · ${formatNumber(node.childCount)}` : ''}</span>
-          ${hasChildren ? `<span class="node-open" aria-hidden="true">${CHEVRON_RIGHT}</span>` : ''}
+          ${count ? `<span class="node-level" aria-label="${count} nënndarje">${formatNumber(count)}<span class="icd-count-label"> ${count === 1 ? 'nënkod' : 'nënkode'}</span></span>` : ''}
+          <span class="node-open" aria-hidden="true">${CHEVRON_RIGHT}</span>
         </span>
       </button>`;
     }).join('');
@@ -726,13 +756,11 @@
   function renderSection() {
     const node = currentNode();
     if (!node) {
-      el.nodeKicker.textContent = 'Fillo';
       el.nodeSectionTitle.textContent = 'Zgjidh një kapitull';
       return;
     }
     /* Koka e listës thoshte fjalë për fjalë titullin e hero-s dy dhjetëra pikselë
        më lart. Tani thotë çfarë përmban lista, jo se ku ndodhemi. */
-    el.nodeKicker.textContent = 'Nënndarjet';
     el.nodeSectionTitle.textContent = childLevelLabel() || nodeTitle(node);
   }
 
@@ -741,8 +769,15 @@
   function childLevelLabel() {
     if (state.loading || !state.rows.length) return '';
     const levels = [...new Set(state.rows.map(row => clean(row.level)).filter(Boolean))];
-    if (levels.length !== 1) return 'Nyjet e nivelit tjetër';
+    if (levels.length !== 1) return 'Nënndarjet';
     return LEVEL_PLURALS[levels[0]] || levelLabel(levels[0]);
+  }
+
+  // Normalize only entire code-shaped inputs. Free text and AI requests retain the original.
+  function catalogQuery(value) {
+    const raw = clean(value);
+    const parts = raw.match(/^([a-z])\s*(\d{2})(?:\s*[.,]?\s*(\d{1,2}))?$/i);
+    return parts ? parts[1].toUpperCase() + parts[2] + (parts[3] ? '.' + parts[3] : '') : raw;
   }
 
   function searchNormalize(value) {
@@ -1174,21 +1209,15 @@
   }
 
   function suggestionTranslations(node) {
+    // The exact Latin title is shown in the title line. Never reuse a parent's
+    // Latin term as the translation of its child.
+    const en = clean(node.englishTitle);
+    const la = clean(node.latinTitle);
     const primary = nodeTitle(node);
     const items = [];
-    const sq = clean(node?.albanianDraft);
-    const en = clean(node?.englishTitle);
-    const la = clean(node?.latinTitle);
-    const latinParent = clean(node?.latinParentTitle);
-    const latinParentCode = clean(node?.latinParentCode);
-    if (sq && sq !== primary) items.push({ lang:'SQ', text:sq, kind:'exact' });
-    if (en) items.push({ lang:'EN', text:en, kind:'exact' });
-    if (la) {
-      items.push({ lang:'LA', text:la, kind:'exact' });
-    } else if (latinParent) {
-      items.push({ lang:`LA (${latinParentCode})`, text:latinParent, kind:'parent' });
-    } else {
-      items.push({ lang:'LA', text:'—', kind:'missing' });
+    if (la && searchNormalize(la) !== searchNormalize(primary)) items.push({ lang:'LA', text:la });
+    if (en && searchNormalize(en) !== searchNormalize(primary) && en !== la && (!la || node.searchMatch?.field === 'en')) {
+      items.push({ lang:'EN', text:en });
     }
     return items;
   }
@@ -1265,11 +1294,14 @@
   }
 
   function suggestionTranslationHtml(node, query) {
-    return suggestionTranslations(node).filter(item => !node.latinTitle || !['LA','SQ'].includes(item.lang)).map(item => `
-      <small class="icd-suggestion-translation is-${escapeHtml(item.kind)}"
-        ${item.kind === 'parent' ? 'title="Latin i kategorisë prind — jo titull specifik i nënkodit"' : ''}>
-        <b>${escapeHtml(item.lang)}</b><span>${highlightSearchText(item.text, query)}</span>
-      </small>`).join('');
+    return suggestionTranslations(node).map(({lang, text}) => {
+      const latin = lang === 'LA';
+      const verified = latin && ['verified-resource','reviewed-memory'].includes(node.latinVerification);
+      return `<span class="icd-suggestion-translation ${latin ? 'icd-suggestion-titleline' : ''}">
+        <b${verified ? ' title="Latinisht e verifikuar" aria-label="Latinisht e verifikuar"' : ''}>${lang}</b>
+        <strong lang="${lang.toLowerCase()}">${highlightSearchText(text,query)}</strong>
+      </span>`;
+    }).join('');
   }
 
   function resetDescriptionConversation(){
@@ -1310,32 +1342,39 @@
     }
 
     el.icdSuggestions.hidden = false;
-    const interpreted = clean(state.suggestionMeta?.interpretedAs);
+    const ambiguousSymptom = Boolean(state.suggestionMeta?.symptomIntent?.ambiguous);
+    const interpreted = ambiguousSymptom ? '' : clean(state.suggestionMeta?.interpretedAs);
     const interpretation = interpreted && searchNormalize(interpreted) !== searchNormalize(query)
       ? ` · kuptuar si <strong>${escapeHtml(interpreted)}</strong>`
       : '';
     const analysis=state.suggestionMeta?.descriptionAnalysis;
-    const head = `<div class="icd-suggestion-head"><span>${state.suggestionLoading ? 'Duke rafinuar…' : `${formatNumber(state.suggestions.length)} sugjerime`}${interpretation}</span><strong>↑ ↓ Enter</strong></div>`;
-    const symptom = state.suggestionMeta?.symptomIntent || null;
+    const total = state.suggestions.length;
+    const results = total === 1 ? '1 sugjerim' : `${formatNumber(total)} sugjerime`;
+    const head = `<div class="icd-suggestion-head"><span>${state.suggestionLoading ? 'Duke rafinuar…' : results}${interpretation}</span><strong>↑ ↓ Enter</strong></div>`;
+    // A low-confidence fuzzy intent may be unrelated to a strong catalog hit.
+    const symptom = ambiguousSymptom ? null : state.suggestionMeta?.symptomIntent;
     const symptomTypo = symptom && ['fuzzy-phrase','fuzzy-tokens'].includes(clean(symptom.match_type));
     const symptomBanner = symptom
-      ? `<div class="icd-symptom-intent ${symptom.ambiguous ? 'is-ambiguous' : ''}" role="note">
-          <span class="icd-symptom-intent-icon" aria-hidden="true">✦</span>
+      ? `<div class="icd-symptom-intent" role="note">
           <span class="icd-symptom-intent-copy">
-            <strong>E kuptova si: ${escapeHtml(clean(symptom.label_sq))}${symptom.symptom_code ? ` · ${escapeHtml(clean(symptom.symptom_code))}` : ''}</strong>
-            <small>${symptom.ambiguous
-              ? 'Termi është i paqartë; po tregoj kërkimin ICD pa zgjedhur diagnozë.'
-              : `${symptomTypo ? 'Typo i korrigjuar · ' : ''}Kandidatët më poshtë janë orientues nga simptoma, jo diagnozë përfundimtare.`}</small>
+            <strong>${symptomTypo ? 'Përputhje e mundshme · ' : 'E kuptova si: '}${escapeHtml(clean(symptom.label_sq))}</strong>
+            <small>Sugjerime sipas simptomës. Kërkohet vlerësim klinik.</small>
           </span>
         </div>`
       : '';
 
+    el.icdSearch.removeAttribute('aria-activedescendant');
     if (!state.suggestions.length) {
       if (state.suggestionError) {
         el.icdSuggestions.innerHTML = `<div class="icd-suggestion-empty"><strong>${escapeHtml(state.suggestionError)}</strong><button type="button" class="button button-secondary icd-retry" data-search-retry>Provo përsëri</button></div>`;
         return;
       }
-      el.icdSuggestions.innerHTML = head + symptomBanner + `<div class="icd-suggestion-empty"><strong>${state.suggestionLoading ? 'Po kërkoj…' : analysis ? 'Shto një sqarim' : 'Nuk gjeta përputhje të sigurt'}</strong><span>${analysis?'Plotëso përshkrimin në kërkim dhe provo përsëri.':'Provo kod, Shqip, English ose Latin — edhe me një typo tjetër.'}</span></div>`;
+      const scoped = !analysis && (state.filterChapter || state.filterBlock || state.filterLevel);
+      const retryAll = scoped && !state.suggestionLoading
+        ? '<button type="button" class="button button-secondary" data-search-all>Kërko pa filtra</button>' : '';
+      const help = analysis ? 'Plotëso përshkrimin dhe provo përsëri.' : scoped
+        ? 'Provo të njëjtin kërkim në të gjithë kapitujt.' : 'Provo një emër tjetër ose kodin ICD‑10.';
+      el.icdSuggestions.innerHTML = head + symptomBanner + `<div class="icd-suggestion-empty"><strong>${state.suggestionLoading ? 'Po kërkoj…' : analysis ? 'Shto një sqarim' : 'Nuk gjeta përputhje të sigurt'}</strong>${state.suggestionLoading ? '' : `<span>${help}</span>${retryAll}`}</div>`;
       return;
     }
 
@@ -1346,18 +1385,18 @@
       const isDifferential = clean(node?.searchMatch?.type) === 'symptom-differential';
       const isAiDescription=Boolean(node.aiDescription);
       const isReviewedContext=Boolean(node.descriptionContext);
-      const best = index === 0 && !isDifferential && !isAiDescription && !isReviewedContext;
+      const best = index === 0 && !requiresChoice(state.suggestionMeta, node);
       const match = clean(node?.searchMatch?.label) || 'Përputhje';
       const source = matchSourceLabel(node);
       const translations = suggestionTranslationHtml(node, query);
-      const parent = node.level === 'subcategory' ? clean(node.parentCode) : '';
       const childCount = Number(node?.childCount || 0);
       const relationReason = clean(node.descriptionContext?.reason||node.aiDescription?.reason||node?.symptomRelation?.reason_sq);
-      const hierarchyHint = parent
-        ? `<span class="icd-family-hint"><b>${escapeHtml(parent)}</b><span aria-hidden="true">→</span><strong>${escapeHtml(clean(node.code))}</strong></span>`
-        : childCount > 0
-          ? `<span class="icd-family-hint"><strong>${formatNumber(childCount)}</strong> nënkode</span>`
-          : '';
+      const symptomCode = /^R\d/.test(node.code) || node.searchMatch?.type === 'symptom-code' || node.aiDescription?.kind === 'symptom' || isReviewedContext;
+      const warning = isReviewedContext
+        ? (node.descriptionContext.conditional ? clean(node.descriptionContext.confirmationLabel) || 'Konfirmo burimin' : 'Përputhje e simptomës')
+        : isAiDescription ? 'Sugjerim AI' : node.memoryVerification === 'pending' ? 'Propozim · i paverifikuar' : '';
+      const meaningfulMatch = node.memoryVerification || isAiDescription || isReviewedContext || node.searchMatch?.field === 'alias';
+      const fuzzy = source.startsWith('Typo');
       const section = isReviewedContext?'Simptoma · konfirmo kontekstin':isAiDescription ? (node.aiDescription.kind==='symptom'?'Kodi i simptomës · AI':'Diagnoza të mundshme · AI') : isDifferential
         ? 'Nga simptoma · diagnoza të mundshme'
         : node.level === 'category'
@@ -1365,26 +1404,26 @@
           : node.level === 'subcategory'
             ? 'Nënkategoritë'
             : 'Konteksti ICD';
-      const sectionHead = section !== previousSection
+      const sectionHead = section !== previousSection && (isReviewedContext || isAiDescription || isDifferential)
         ? `<div class="icd-suggestion-section ${isDifferential ? 'is-differential' : ''}" role="presentation">${escapeHtml(section)}</div>`
         : '';
       previousSection = section;
       return `${sectionHead}<button class="icd-suggestion-row is-${escapeHtml(clean(node.level))} ${isDifferential ? 'is-differential' : ''} ${best ? 'is-best' : ''} ${active ? 'is-active' : ''}" type="button" role="option"
-        id="icd-suggestion-${index}" aria-selected="${active}" data-suggestion-index="${index}" data-code="${escapeHtml(clean(node.code))}">
-        <span class="icd-suggestion-code">${highlightSearchText(clean(node.code), query)}</span>
+        id="icd-suggestion-${index}" title="${escapeHtml([best ? 'Përputhja më e mirë' : isDifferential ? 'Kandidat diferencial' : '', section, source, match].filter(Boolean).join(' · '))}" aria-selected="${active}" data-suggestion-index="${index}" data-code="${escapeHtml(clean(node.code))}">
+        <span class="icd-suggestion-code">${highlightSearchText(clean(node.code), catalogQuery(query))}</span>
         <span class="icd-suggestion-copy">
-          <span class="icd-suggestion-titleline"><strong>${highlightSearchText(clean(node.latinTitle) || nodeTitle(node), query)}</strong>${isReviewedContext?`<em class="is-pending">${node.descriptionContext.conditional?escapeHtml(clean(node.descriptionContext.confirmationLabel)||'Konfirmo burimin'):'Përputhje e simptomës'}</em>`:isAiDescription?'<em class="is-pending">Sugjerim AI</em>':node.memoryVerification==='pending'?'<em class="is-pending">Propozim · i paverifikuar</em>':best ? '<em>Përputhja më e mirë</em>' : isDifferential ? '<em class="is-differential">Kandidat diferencial</em>' : ''}</span>
-          ${node.latinTitle?`<span class="icd-suggestion-sq">${highlightSearchText(nodeTitle(node),query)}</span>`:''}
-          <span class="icd-concept-kind">${/^R\d/.test(node.code)||node.searchMatch?.type==='symptom-code'||node.aiDescription?.kind==='symptom'||isReviewedContext?'Simptomë / shenjë':'Koncept ICD · kërkon konfirmim klinik'}${['verified-resource','reviewed-memory'].includes(node.latinVerification)?' · Latinisht e verifikuar':''}</span>
-          ${node.latinProposal?`<span class="icd-suggestion-sq">LA · propozim i paverifikuar: ${escapeHtml(node.latinProposal)}</span>`:''}
-          ${relationReason ? `<span class="icd-symptom-reason">${escapeHtml(relationReason)}</span>` : ''}
-          ${hierarchyHint}
+          <strong class="icd-suggestion-primary">${highlightSearchText(nodeTitle(node),query)}</strong>
           ${translations}
+          ${symptomCode ? '<span class="icd-concept-kind">Simptomë / shenjë</span>' : ''}
+          ${warning ? `<span class="icd-warning">${escapeHtml(warning)}</span>` : ''}
+          ${node.latinProposal ? `<span class="icd-warning">LA · propozim i paverifikuar · ${escapeHtml(node.latinProposal)}</span>` : ''}
+          ${relationReason ? `<span class="icd-symptom-reason">${escapeHtml(relationReason)}</span>` : ''}
+          ${meaningfulMatch ? `<span class="icd-match-chip">${escapeHtml(match)}</span>` : ''}
+          ${fuzzy ? '<span class="icd-match-source">Shkrim i përafërt</span>' : ''}
         </span>
         <span class="icd-suggestion-meta">
-          ${source ? `<span class="icd-match-source ${isDifferential ? 'is-symptom' : ''}">${escapeHtml(source)}</span>` : ''}
-          <span class="icd-match-chip">${escapeHtml(match)}</span>
-          <span class="icd-level-chip">${escapeHtml(levelLabel(node.level))}</span>
+          ${childCount > 0 ? `<span class="icd-family-hint">${formatNumber(childCount)} nënkode</span>` : ''}
+          <span class="node-open" aria-hidden="true">${CHEVRON_RIGHT}</span>
         </span>
       </button>`;
     }).join('');
@@ -1497,12 +1536,24 @@
     renderRows();
     try {
       const rows = await fetchChildrenRows(key);
-      if (requestId !== state.requestId) return;
+      // A parallel search must not strand the underlying branch in its skeleton.
+      if (requestId !== state.requestId) {
+        if (clean(currentNode()?.code) === key && state.loading) {
+          state.rows = rows;
+          state.loading = false;
+          renderSection();
+          renderRows();
+          renderHero();
+        }
+        return;
+      }
       state.rows = rows;
       setStatus(`${formatNumber(state.rows.length)} nyje nën ${key}`);
     } catch (error) {
-      if (requestId !== state.requestId) return;
+      if (requestId !== state.requestId && clean(currentNode()?.code) !== key) return;
       state.rows = [];
+      state.loading = false;
+      renderRows();
       setStatus(error?.message || 'Hierarkia nuk u ngarkua.', 'error');
     } finally {
       if (requestId === state.requestId) {
@@ -1699,12 +1750,21 @@
     });
   }
 
+  function requiresChoice(meta, first) {
+    return !first || meta?.ambiguity || meta?.semanticMemory?.ambiguous || meta?.symptomIntent?.ambiguous ||
+      first.memoryVerification === 'pending' || first.aiDescription || first.descriptionContext ||
+      first.searchMatch?.type === 'symptom-differential';
+  }
+
   function applySuggestionData(query, data, { fromCache = false } = {}) {
     state.searching = true;
     state.query = query;
     state.suggestions = Array.isArray(data?.rows) ? data.rows : (Array.isArray(data?.suggestions) ? data.suggestions : []);
     state.suggestionMeta = data || null;
-    state.activeSuggestion = state.suggestions.length ? 0 : -1;
+    // Refined results can reorder or drop the row chosen with the keyboard.
+    state.activeSuggestion = state.keyboardCode && !data?.descriptionAnalysis && !data?.ambiguity && !state.suggestions[0]?.aiDescription
+      ? state.suggestions.findIndex(row => row.code === state.keyboardCode)
+      : requiresChoice(data, state.suggestions[0]) ? -1 : 0;
     renderSuggestions();
 
     const top = state.suggestions[0];
@@ -1719,13 +1779,15 @@
     if (!workspaceReady || value.length < 2 || (localPreview && !state.suggestionOpen)) return;
     clearTimeout(searchTimer);
     state.suggestionError = '';
+    if (!localPreview) state.keyboardCode = '';
     state.suggestionOpen = true;
 
     searchAbortController?.abort();
     searchAbortController = null;
     const requestId = ++state.requestId;
 
-    const cached = cachedSuggestions(value);
+    const lookup = catalogQuery(value);
+    const cached = cachedSuggestions(lookup);
     if (cached) {
       state.suggestionLoading = false;
       applySuggestionData(value, cached, { fromCache:true });
@@ -1739,13 +1801,13 @@
     state.suggestionOpen = true;
     state.suggestionLoading = true;
 
-    const preview = localPreview || immediatePreview(value);
+    const preview = localPreview || immediatePreview(lookup);
     // A failed request for a new expression must not retain a different query's
     // diagnoses while the network or AI is unavailable.
     if (!localPreview) {
       state.suggestions = preview.rows;
       state.suggestionMeta = preview.meta;
-      state.activeSuggestion = preview.rows.length ? 0 : -1;
+      state.activeSuggestion = requiresChoice(preview.meta, preview.rows[0]) ? -1 : 0;
       renderSuggestions();
     }
     if (preview.rows.length) {
@@ -1754,11 +1816,11 @@
       setStatus(`Duke kërkuar «${value}»…`, 'busy');
     }
     try {
-      const { payload } = await fetchJson(endpoint('suggest', { q:value }), 13000, controller.signal, 'default');
+      const { payload } = await fetchJson(endpoint('suggest', { q:lookup }), 13000, controller.signal, 'default');
       if (requestId !== state.requestId) return;
       const data = payload.data;
       if (!Array.isArray(data?.rows) && !Array.isArray(data?.suggestions)) throw new Error('Kërkimi nuk u ngarkua plotësisht.');
-      cacheSuggestions(value, data);
+      cacheSuggestions(lookup, data);
       state.suggestionLoading = false;
       applySuggestionData(value, data);
     } catch (error) {
@@ -1789,6 +1851,7 @@
     const next = ((index % state.suggestions.length) + state.suggestions.length) % state.suggestions.length;
     const previous = state.activeSuggestion;
     state.activeSuggestion = next;
+    state.keyboardCode = state.suggestions[next].code;
     const oldRow = previous >= 0 ? document.getElementById(`icd-suggestion-${previous}`) : null;
     const newRow = document.getElementById(`icd-suggestion-${next}`);
     oldRow?.classList.remove('is-active');
@@ -1807,6 +1870,7 @@
     searchAbortController?.abort();
     searchAbortController = null;
     state.searching = false;
+    state.reveal = false;
     state.query = '';
     state.suggestions = [];
     state.suggestionMeta = null;
@@ -1814,6 +1878,7 @@
     state.suggestionError = '';
     state.suggestionOpen = false;
     state.activeSuggestion = -1;
+    state.keyboardCode = '';
     if (!preserveInput && el.icdSearch?.value) el.icdSearch.value = '';
     updateSearchClear();
     renderSuggestions();
@@ -1825,25 +1890,28 @@
      së kapitullit përmbajtja mbetej një ekran e gjysmë më poshtë, pas tetë
      rreshtave të listës. Zgjedhja e sjell atë vetë në pamje. */
   function revealNodePanel() {
-    if (!window.matchMedia('(max-width:940px)').matches) return;
+    if (!window.matchMedia('(max-width:940px)').matches) {
+      if (el.nodeHero.getBoundingClientRect().top < 60) el.nodeHero.scrollIntoView({block:'start'});
+      return;
+    }
     el.icdSearch?.blur();
     for(const id of ['icdFilterPanel','icdChapterBrowser','icdMemoryTools','icdMemoryReview']){
       const panel=document.getElementById(id);if(panel)panel.open=false;
     }
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    requestAnimationFrame(() => el.nodeHero?.scrollIntoView({ block:'start', behavior }));
+    requestAnimationFrame(() => el.nodeHero?.scrollIntoView({ block:'start', behavior:'instant' }));
   }
 
   function selectChapter(code, options = {}) {
     clearSearch();
     state.chapter = clean(code);
+    state.rows = [];
+    state.loading = Boolean(state.chapter);
     if(options.filterScope){state.filterChapter=state.chapter;state.filterBlock='';}
     state.path = [];
     clearClinicalGuidance();
     writeHash(state.chapter);
     render();
     state.reveal = Boolean(options.reveal);
-    if(state.reveal){state.reveal=false;revealNodePanel();}
     if (state.chapter) void loadChildren(state.chapter);
     else state.reveal = false;
   }
@@ -1855,6 +1923,7 @@
     if (state.searching) {
       // Nga kërkimi hyjmë te dega e vërtetë, jo te një listë e sheshtë.
       clearSearch();
+      if (node.level === 'chapter') { selectChapter(node.code, {reveal:true}); return true; }
       const chapter = clean(node.chapter) || clean(node.code).charAt(0);
       const known = state.chapters.find(c => clean(c.code) === chapter);
       state.chapter = known ? chapter : state.chapter;
@@ -1868,6 +1937,7 @@
     void loadClinicalGuidance(clean(node.code));
 
     if (!Number(node.childCount || 0)) {
+      state.reveal = false;
       state.rows = [];
       state.loading = false;
       setStatus(`${clean(node.code)} · kodi i zgjedhur`);
@@ -1876,8 +1946,8 @@
       return true;
     }
 
+    state.loading = true;
     render();
-    state.reveal=false;revealNodePanel();
     await loadChildren(clean(node.code));
     return true;
   }
@@ -1904,6 +1974,7 @@
   }
 
   function goToPathIndex(index) {
+    if (state.searching) clearSearch();
     const chapterOffset = state.chapters.some(c => clean(c.code) === state.chapter) ? 1 : 0;
     if (index < chapterOffset) { selectChapter(state.chapter); return; }
     state.path = state.path.slice(0, index - chapterOffset + 1);
@@ -1946,6 +2017,7 @@
   function bindEvents() {
     const compact=window.matchMedia('(max-width:940px)');
     const setDisclosures=()=>{
+      el.icdSearch.placeholder=compact.matches ? 'Kod ose simptomë…' : 'Kodi, diagnoza ose simptoma…';
       for(const id of ['icdFilterPanel','icdChapterBrowser']){
         const panel=document.getElementById(id);if(panel)panel.open=!compact.matches;
       }
@@ -1964,7 +2036,7 @@
       const query=clean(el.icdSearch.value);
       if(query.length>=2){void runSearch(query);return;}
       if(state.filterBlock){const block=state.blocks.find(item=>clean(item.code)===state.filterBlock);if(block){state.chapter=clean(block.chapter);state.path=[block];render();void loadChildren(block.code);}return;}
-      selectChapter(state.filterChapter);
+      selectChapter(state.filterChapter || state.chapters[0]?.code);
     };
     el.icdFilterChapter?.addEventListener('change',()=>{el.icdFilterBlock.value='';state.filterChapter=el.icdFilterChapter.value;state.filterBlock='';renderFilterOptions();changeFilters();});
     el.icdFilterBlock?.addEventListener('change',changeFilters);
@@ -1994,9 +2066,29 @@
       if (button) selectChapter(button.dataset.chapter, { reveal:true,filterScope:true });
     });
 
+    el.nodeHero.addEventListener('click', event => {
+      if (!event.target.closest('[data-show-children]')) return;
+      el.nodeSectionTitle.scrollIntoView({block:'start'});
+      el.nodeSectionTitle.focus({preventScroll:true});
+    });
+    el.icdWithin.addEventListener('input', renderRows);
+    el.icdLanguages.addEventListener('click', () => {
+      const show = el.icdLanguages.getAttribute('aria-pressed') !== 'true';
+      el.icdLanguages.setAttribute('aria-pressed', String(show));
+      renderRows();
+    });
     el.nodeList.addEventListener('click', event => {
+      if (event.target.closest('[data-clear-list]')) {
+        el.icdWithin.value = '';
+        renderRows();
+        el.icdWithin.focus();
+        return;
+      }
       const button = event.target.closest('[data-code]');
-      if (button) void openNode(button.dataset.code);
+      if (button) {
+        if (state.searching) clearSearch();
+        void openNode(button.dataset.code);
+      }
     });
 
     el.icdPathItems.addEventListener('click', event => {
@@ -2009,6 +2101,7 @@
       state.chapter = '';
       state.path = [];
       state.rows = [];
+      state.loading = false;
       clearClinicalGuidance();
       writeHash('');
       setStatus(`${formatNumber(state.chapters.length)} kapituj`);
@@ -2016,6 +2109,7 @@
     });
 
     el.icdSearch.addEventListener('input', () => {
+      state.keyboardCode = '';
       clearTimeout(searchTimer);
       searchAbortController?.abort();searchAbortController=null;
       ++state.requestId;state.suggestionLoading=false;state.suggestionError='';
@@ -2030,10 +2124,10 @@
       state.query = value;
       state.suggestionOpen = true;
       state.suggestionLoading = true;
-      const preview = immediatePreview(value);
+      const preview = immediatePreview(catalogQuery(value));
       state.suggestionMeta = preview.meta;
       state.suggestions = preview.rows;
-      state.activeSuggestion = preview.rows.length ? 0 : -1;
+      state.activeSuggestion = requiresChoice(preview.meta, preview.rows[0]) ? -1 : 0;
       renderSuggestions();
       updateSearchClear();
       searchTimer = setTimeout(() => void runSearch(value, preview), SEARCH_NETWORK_DELAY_MS);
@@ -2050,6 +2144,11 @@
       if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){
         event.preventDefault();document.getElementById('icdUnderstandTerm')?.click();return;
       }
+      if (!state.suggestionOpen && state.suggestions.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        state.suggestionOpen = true;
+        state.activeSuggestion = -1;
+        renderSuggestions();
+      }
       if (!state.suggestionOpen || !state.suggestions.length) {
         if (event.key === 'Enter' && clean(el.icdSearch.value).length >= 2) {
           event.preventDefault();
@@ -2062,13 +2161,12 @@
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const direction = event.key === 'ArrowDown' ? 1 : -1;
-        setActiveSuggestion(state.activeSuggestion + direction);
+        setActiveSuggestion(state.activeSuggestion < 0 && direction < 0 ? -1 : state.activeSuggestion + direction);
         return;
       }
       if (event.key === 'Enter') {
         event.preventDefault();
-        const index = state.activeSuggestion >= 0 ? state.activeSuggestion : 0;
-        const node = state.suggestions[index];
+        const node = state.suggestions[state.activeSuggestion];
         if (node) void openNode(clean(node.code));
         return;
       }
@@ -2096,6 +2194,11 @@
       prefetchChildren(state.suggestions[Number(button.dataset.suggestionIndex)]);
     });
     el.icdSuggestions?.addEventListener('click', event => {
+      if (event.target.closest('[data-search-all]')) {
+        el.icdFilterReset.click();
+        el.icdSearch.focus({preventScroll:true});
+        return;
+      }
       if (event.target.closest('[data-search-retry]')) {
         el.icdSearch.focus({preventScroll:true});
         void runSearch(el.icdSearch.value);
@@ -2143,7 +2246,9 @@
     document.querySelectorAll('[data-search-example]').forEach(button => {
       button.addEventListener('click', () => {
         const value = clean(button.dataset.searchExample);
+        button.closest('details').open = false;
         el.icdSearch.value = value;
+        updateSearchClear();
         el.icdSearch.focus();
         state.suggestionOpen = true;
         void runSearch(value);

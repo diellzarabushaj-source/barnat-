@@ -492,3 +492,91 @@ for (const phase of ['preview', 'refined']) test(`keyboard, copying and the exis
  await page.locator('#icdUseInPrescription').click();await expect(page).toHaveURL(/recetat\.html#ndertimi/);await expect(page.locator('#appShell')).toHaveAttribute('aria-busy','false');
  await expect(page.locator('#rxDiagnosis')).toHaveValue(/I10|Hipertension/);await expect(page.locator('#rxSave')).toBeDisabled();
 });
+
+for (const width of [320, 1440]) {
+ test('chapter filter, names and child navigation stay local at '+width,async({page})=>{
+  await page.setViewportSize({width,height:820});
+  const api=await setup(page);
+  const list=page.locator('#nodeList');
+  const within=page.locator('#icdWithin');
+  await expect(within).toBeVisible();
+  await expect(list.locator('.node-copy small')).toHaveCount(0);
+  await within.fill('zorreve');
+  await expect(list.locator('[data-code="A00-A09"]')).toBeVisible();
+  await within.fill('A15');
+  await expect(list.locator('.node-row')).toHaveCount(1);
+  await expect(list.locator('.node-row')).toHaveAttribute('data-code','A15-A19');
+  await page.locator('#icdLanguages').click();
+  await expect(list.locator('.node-copy small')).toContainText('EN');
+  await within.fill('zzzxxx');
+  await list.locator('[data-clear-list]').click();
+  await expect(within).toHaveValue('');
+  await list.locator('[data-code="A00-A09"]').click();
+  await expect(list.locator('[data-code="A00"]')).toBeVisible();
+  await expect(page.locator('#nodeHero')).toContainText('A00-A09');
+  await expect(page.locator('#icdSearch')).toHaveValue('');
+  await expect(page.locator('#icdPath')).toBeVisible();
+  await page.locator('#icdPathItems button').first().click();
+  await expect(list.locator('[data-code="A00-A09"]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(api.mutations).toEqual([]);
+ });
+
+ test('code punctuation and ambiguous symptom hints at '+width,async({page})=>{
+  await page.setViewportSize({width,height:820});
+  const api=await setup(page);
+  const input=page.locator('#icdSearch'),first=page.locator('.icd-suggestion-row').first();
+  const head=page.locator('.icd-suggestion-head');
+  for(const query of ['e 11,9','E119','e11.9']){
+   await input.fill(query);
+   await expect(first).toHaveAttribute('data-code','E11.9');
+   await expect(head).toContainText('sugjerim');
+   await expect(input).toHaveValue(query);
+  }
+  await input.fill('diabet');
+  await expect(page.locator('#icdStatusText')).toContainText('për «diabet»');
+  await expect(first).toHaveAttribute('data-code','E11');
+  await expect(first.locator('.icd-suggestion-primary')).toContainText('Diabet');
+  await expect(page.locator('#icdSuggestions')).not.toContainText('Dhimbje shpine');
+  await input.press('Escape');
+  await expect(page.locator('#icdSuggestions')).toBeHidden();
+  await input.press('ArrowDown');
+  await expect(first).toHaveAttribute('aria-selected','true');
+  await input.press('Enter');
+  await expect(page.locator('#nodeHero')).toContainText('E11');
+  await page.locator('[data-show-children]').click();
+  await expect(page.locator('#nodeSectionTitle')).toBeFocused();
+  await expect(page.locator('#nodeList [data-code="E11.9"]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(api.mutations).toEqual([]);
+ });
+}
+
+test('repeating a scoped search without filters retains the original input',async({page})=>{
+ await page.setViewportSize({width:1280,height:820});
+ const api=await setup(page);
+ await page.locator('#icdFilterChapter').selectOption('I');
+ await page.locator('#icdFilterLevel').selectOption('chapter');
+ await page.locator('#icdSearch').fill('E11.9');
+ await page.locator('[data-search-all]').click();
+ await expect(page.locator('#icdSearch')).toHaveValue('E11.9');
+ await expect(page.locator('#icdFilterCount')).toBeHidden();
+ await expect(page.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','E11.9');
+ expect(api.mutations).toEqual([]);
+});
+
+test('ambiguous AI candidates require explicit navigation before Enter opens one',async({page})=>{
+ await setup(page);
+ const input=page.locator('#icdSearch');
+ await input.fill('pom ne majte');
+ await page.locator('#icdUnderstandTerm').click();
+ await page.locator('#icdTermOnly').check();
+ await page.locator('#icdAiContinue').click();
+ await expect(page.locator('.icd-suggestion-row')).toContainText('Sugjerim AI');
+ await input.press('Enter');
+ await expect(page.locator('#icdSuggestions')).toBeVisible();
+ await expect(input).not.toHaveAttribute('aria-activedescendant',/.+/);
+ await input.press('ArrowUp');
+ await input.press('Enter');
+ await expect(page.locator('#nodeHero')).toContainText('R07.4');
+});
