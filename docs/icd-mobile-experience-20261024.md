@@ -2,7 +2,15 @@
 
 The existing ICD interface now prioritizes search and the selected diagnosis on phones. The desktop catalog, sidebar, search engine, clinical content and prescription handoff remain in the same application.
 
-## Changes
+## Catalog update, December 2026
+
+- The search box accepts a code, diagnosis or symptom. Only complete code-shaped queries are normalized for the catalog. For example, `e 11,9` and `E119` resolve through the same lookup as `E11.9`. The field retains the original wording. AI still requires consent.
+- Suggestions lead with the local display name. A low-confidence symptom match cannot label an unrelated catalog result. Symptoms, possible diagnoses, pending terminology and AI suggestions retain distinct labels. With no highlighted result, use the arrow keys or choose a row explicitly.
+- Chapters show the code range from the source title when available. The list filter searches only the loaded branch, including English and Latin names. EN / LA toggles translations. Choosing a subcode shortcut jumps past the clinical panel to the full list.
+- On small screens the chapter menu and search filters open independently. Empty scoped searches can repeat the original query without filters. Chapter illustrations reuse the decorative ATC atlas. The text and codes remain usable without the image.
+- Run `pnpm exec playwright test tests/icd-query-memory-browser.spec.js --config=playwright.registry-v2.config.js --workers=1`. The fixture uses the local hierarchy snapshot with simulated authentication, terminology and model responses.
+
+## Original changes
 
 - At widths up to 940 px, filters and chapter browsing are native disclosures. Active filters have a count and a separate one-tap reset.
 - Repeated introductory text is removed on phones. Search results use the page scroll rather than a nested scrollbox. Verification and symptom/differential distinctions remain visible.
