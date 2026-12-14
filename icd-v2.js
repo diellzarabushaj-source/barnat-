@@ -159,6 +159,7 @@
       'appShell','sidebar','sidebarBackdrop','menuButton','sidebarClose','logoutButton','avatarInitials','sourceStatus','syncText',
       'metricNodes','metricChapters','metricCategories','metricCoverage','metricCoverageNote',
       'icdPath','icdPathItems','icdPathReset','icdSearch','icdSearchBox','icdSearchClear','icdSuggestions','icdStatusText',
+      'icdChapterBrowser','chapterQuery','chapterEmpty','chapterTotal',
       'icdRetryButton','icdFilterChapter','icdFilterBlock','icdFilterLevel','icdFilterReset','chapterList','chapterCount','clinicalQuickHub','nodeHero','clinicalActionPanel','nodeList','nodeSectionTitle','nodeCount','icdWithin','icdLanguages','toast',
     ].forEach(id => { el[id] = document.getElementById(id); });
   }
@@ -281,6 +282,7 @@
   function renderChapters() {
     renderFilterOptions();
     el.chapterCount.textContent = formatNumber(state.chapters.length);
+    if (el.chapterTotal) el.chapterTotal.textContent = el.chapterCount.textContent;
     if (!state.chapters.length) {
       el.chapterList.innerHTML = '<div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>';
       return;
@@ -294,6 +296,75 @@
         <span class="chapter-copy"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(code)}${range ? ' · '+escapeHtml(range) : ''}</small></span>
       </button>`;
     }).join('');
+    if (el.chapterQuery?.value) filterChapters();
+  }
+
+  // Limit this filter to the already loaded directory. Matching a range
+  // locates the chapter only and never selects or validates a diagnosis.
+  function filterChapters() {
+    const query = searchNormalize(catalogQuery(el.chapterQuery.value));
+    const words = query.split(' ');
+    const roman = /^[ivx]+$/.test(query);
+    const code = query.match(/^([a-z]\d{2})(?: ?\d{1,2})?$/)?.[1].toUpperCase();
+    let count = 0;
+    const rows = el.chapterList.children;
+    state.chapters.forEach((node, index) => {
+      const { title, range } = splitRange(node);
+      const [start, end] = range.split(/[–—-]/);
+      const label = searchNormalize([title, range, node.englishTitle, node.latinTitle].join(' '));
+      const inRange = code && start && end && code >= start && code <= end;
+      const matches = roman ? node.code === query.toUpperCase()
+        : inRange || words.every(word => label.includes(word));
+      rows[index].hidden = !matches;
+      if (matches) count++;
+    });
+    el.chapterEmpty.hidden = !state.chapters.length || count > 0;
+    el.chapterList.scrollTop = 0;
+  }
+
+  function bindChapterBrowser(compact) {
+    const browser = el.icdChapterBrowser;
+    if (!browser || !el.chapterQuery) return;
+    const summary = browser.querySelector('summary');
+    el.chapterQuery.addEventListener('input', filterChapters);
+    const resetQuery = () => {
+      if (!el.chapterQuery.value) return;
+      el.chapterQuery.value = '';
+      filterChapters();
+    };
+    compact.addEventListener('change', resetQuery);
+    browser.addEventListener('toggle', () => {
+      if (!browser.open) { resetQuery(); return; }
+      if (!compact.matches) return;
+      const list = el.chapterList;
+      const selected = list.querySelector('[aria-selected=true]');
+      if (selected) {
+        const offset = selected.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        list.scrollTop += offset - Math.max(0, (list.clientHeight - selected.offsetHeight) / 2);
+      }
+      // Keep the toggle reachable, including on short landscape screens.
+      if (browser.getBoundingClientRect().bottom > window.innerHeight - 76) {
+        summary.scrollIntoView({block:'start', behavior:'instant'});
+      }
+    });
+    browser.addEventListener('keydown', event => {
+      if (!browser.open) return;
+      if (event.key === 'Escape' && compact.matches) {
+        event.preventDefault();
+        browser.open = false;
+        summary.focus({preventScroll:true});
+        return;
+      }
+      if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+      if (event.target === el.chapterQuery && event.key !== 'ArrowDown') return;
+      const rows = Array.from(el.chapterList.querySelectorAll('[data-chapter]:not([hidden])'));
+      if (!rows.length) return;
+      event.preventDefault();
+      const index = rows.indexOf(event.target);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1
+        : index + (event.key === 'ArrowUp' ? -1 : 1);
+      rows[Math.max(0, Math.min(next, rows.length - 1))].focus();
+    });
   }
 
   function renderFilterOptions() {
@@ -2126,8 +2197,10 @@
     const clear = document.getElementById('icdFilterClearCompact');
     if (clear) {
       clear.hidden = !count;
-      clear.textContent = [state.filterChapter && 'Kapitulli ' + state.filterChapter, state.filterBlock,
-        state.filterLevel && levelLabel(state.filterLevel)].filter(Boolean).join(' · ') + '  ×';
+      const scope = [state.filterChapter && 'Kapitulli ' + state.filterChapter, state.filterBlock,
+        state.filterLevel && levelLabel(state.filterLevel)].filter(Boolean).join(' · ');
+      clear.textContent = scope + '  ×';
+      clear.setAttribute('aria-label', 'Pastro filtrat ' + scope);
     }
   }
   function bindEvents() {
@@ -2138,6 +2211,7 @@
         const panel=document.getElementById(id);if(panel)panel.open=!compact.matches;
       }
     };
+    bindChapterBrowser(compact);
     setDisclosures();compact.addEventListener('change',setDisclosures);
     document.getElementById('icdFilterClearCompact')?.addEventListener('click',()=>el.icdFilterReset.click());
     document.addEventListener('click',event=>{
@@ -2179,7 +2253,12 @@
 
     el.chapterList.addEventListener('click', event => {
       const button = event.target.closest('[data-chapter]');
-      if (button) selectChapter(button.dataset.chapter, { reveal:true,filterScope:true });
+      if (!button) return;
+      if (compact.matches) {
+        el.icdChapterBrowser.open = false;
+        el.icdChapterBrowser.querySelector('summary').focus({preventScroll:true});
+      }
+      selectChapter(button.dataset.chapter, { reveal:true,filterScope:true });
     });
 
     el.nodeHero.addEventListener('click', event => {
