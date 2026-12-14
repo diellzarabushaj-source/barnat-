@@ -686,3 +686,83 @@ test('inline diagnosis actions use the selected code even when its parent has gu
  await expect(page).toHaveURL(/recetat\.html#ndertimi/);
  await expect(page.locator('#rxDiagnosis')).toHaveValue(/E11\.9/);
 });
+
+for (const width of [320, 390, 430, 768]) {
+ test('mobile chapter directory fits every title and code at ' + width, async ({page}) => {
+  await page.setViewportSize({width, height:width === 320 ? 568 : 844});
+  await setup(page);
+  const summary = page.locator('#icdChapterBrowser > summary');
+  const list = page.locator('#chapterList');
+  const rows = list.locator('[data-chapter]');
+  await expect(rows).toHaveCount(22);
+  await summary.click();
+  await expect(list).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  // Test the internal scroll container too. The page itself fit even when
+  // the old carousel placed most of each chapter outside its visible area.
+  const layout = await list.evaluate(container => {
+   const box = container.getBoundingClientRect();
+   const items = [...container.querySelectorAll('[data-chapter]')];
+   return {
+    horizontal:container.scrollWidth > container.clientWidth + 1,
+    vertical:container.scrollHeight > container.clientHeight,
+    clipped:items.filter(item => {
+     const row = item.getBoundingClientRect();
+     return row.left < box.left - 1 || row.right > box.right + 1 || row.height < 44 ||
+      [...item.querySelectorAll('strong,small')].some(text =>
+       text.scrollWidth > text.clientWidth + 1 || text.scrollHeight > text.clientHeight + 1);
+    }).map(item => item.dataset.chapter),
+   };
+  });
+  expect(layout).toEqual({horizontal:false, vertical:true, clipped:[]});
+  await expect(rows.last()).toHaveAttribute('data-chapter','XXII');
+  await rows.last().click();
+  await expect(list).toBeHidden();
+  await expect(page.locator('#nodeHero')).toContainText('Kapitull XXII');
+  await expect(page.locator('#icdFilterClearCompact')).toContainText('XXII');
+  await expect(page.locator('#nodeList .node-row').first()).toBeVisible();
+  await summary.click();
+  await expect(list.locator('[aria-selected=true]')).toBeInViewport({ratio:0.95});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+ });
+}
+
+test('chapter lookup stays local, clears on close and cannot hide desktop chapters', async ({page}) => {
+ await page.setViewportSize({width:390, height:740});
+ await setup(page);
+ const summary = page.locator('#icdChapterBrowser > summary');
+ const field = page.locator('#chapterQuery');
+ const matches = page.locator('#chapterList [data-chapter]:visible');
+ await summary.click();
+ await expect(matches).toHaveCount(22);
+ const lookups = [];
+ page.on('request', request => {
+  if (new URL(request.url()).searchParams.get('view') === 'suggest') lookups.push(request.url());
+ });
+ for (const [query, chapter] of [['frymemarrjes','X'], ['ix','IX'], ['D48','II'], ['d51.9','III']]) {
+  await field.fill(query);
+  await expect(matches).toHaveCount(1);
+  await expect(matches).toHaveAttribute('data-chapter',chapter);
+ }
+ await field.fill('nukgjendet');
+ await expect(page.locator('#chapterEmpty')).toBeVisible();
+ await field.press('Escape');
+ await expect(field).toBeHidden();
+ await expect(summary).toBeFocused();
+ await summary.click();
+ await expect(field).toHaveValue('');
+ await expect(matches).toHaveCount(22);
+ await field.fill('qarkullimit');
+ await field.press('ArrowDown');
+ await expect(matches).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#nodeHero')).toContainText('Kapitull IX');
+ await expect(page.locator('#icdSearch')).toHaveValue('');
+ await expect(page.locator('#nodeList .node-row').first()).toBeVisible();
+ await summary.click();
+ await field.fill('gjaku');
+ await page.setViewportSize({width:1024,height:768});
+ await expect(field).toBeHidden();
+ await expect(matches).toHaveCount(22);
+ expect(lookups).toEqual([]);
+});
