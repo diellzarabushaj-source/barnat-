@@ -2,6 +2,13 @@
 
 The existing ICD interface now prioritizes search and the selected diagnosis on phones. The desktop catalog, sidebar, search engine, clinical content and prescription handoff remain in the same application.
 
+## Inline ICD lists, December 2026
+
+- Choose a block to display its categories immediately below it. Choose a category with children to show a plain ordered list of subcodes. The main codes retain their colored labels. Multiple branches may be open together. Selecting the same row again folds it, and Escape closes the nearest disclosure.
+- The chapter title, address and scroll position stay in place. Filtering hides unmatched branches without discarding their expanded children. EN / LA updates all open levels. Selecting a different chapter or a main search result starts a fresh list.
+- A leaf row or the information button beside a category opens actions for that exact code. Copy, prescription handoff and medicine lookup use the row identity. Clinical guidance is requested on demand. Its anchors are local to that panel, including when an inherited guide has the same content as the parent.
+- Branches use the existing authenticated children endpoint. Concurrent requests for one code are deduplicated. Late responses cannot open a closed branch or replace a new chapter. Retry is local to the affected row. No medical source records or search rankings change.
+
 ## Catalog update, December 2026
 
 - The search box accepts a code, diagnosis or symptom. Only complete code-shaped queries are normalized for the catalog. For example, `e 11,9` and `E119` resolve through the same lookup as `E11.9`. The field retains the original wording. AI still requires consent.
