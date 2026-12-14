@@ -2,6 +2,13 @@
 
 The existing ICD interface now prioritizes search and the selected diagnosis on phones. The desktop catalog, sidebar, search engine, clinical content and prescription handoff remain in the same application.
 
+## Chapter directory on phones, 14 December 2026
+
+- Up to 940 px wide, open **Shfleto kapitujt** for a vertical list. Each row shows the whole title, chapter number and source range. A check marks the selected chapter. Opening the directory brings that row into view.
+- Use the field inside the directory to narrow the list by title, Roman numeral or code. An entry such as `D51.9` identifies a chapter by its published range. This local filter neither validates the code nor selects a diagnosis. Closing the directory or switching to desktop clears this field.
+- Choosing a chapter closes the list. The active filters appear below the main search field and can be cleared together. Blocks and subcodes still open inline. The desktop sidebar and medical records are unchanged.
+- The mobile directory tests in `tests/icd-query-memory-browser.spec.js` measure overflow inside the list and in all 22 titles. They also cover returning to the last chapter, filtering with and without diacritics, keyboard navigation and switching to desktop.
+
 ## Inline ICD lists, December 2026
 
 - Choose a block to display its categories immediately below it. Choose a category with children to show a plain ordered list of subcodes. The main codes retain their colored labels. Multiple branches may be open together. Selecting the same row again folds it, and Escape closes the nearest disclosure.
