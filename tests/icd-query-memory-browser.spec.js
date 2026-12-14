@@ -500,24 +500,60 @@ for (const width of [320, 1440]) {
   const list=page.locator('#nodeList');
   const within=page.locator('#icdWithin');
   await expect(within).toBeVisible();
-  await expect(list.locator('.node-copy small')).toHaveCount(0);
+  await expect(list.locator('.node-copy small:visible')).toHaveCount(0);
   await within.fill('zorreve');
   await expect(list.locator('[data-code="A00-A09"]')).toBeVisible();
   await within.fill('A15');
-  await expect(list.locator('.node-row')).toHaveCount(1);
-  await expect(list.locator('.node-row')).toHaveAttribute('data-code','A15-A19');
+  await expect(list.locator('.node-row:visible')).toHaveCount(1);
+  await expect(list.locator('.node-row:visible')).toHaveAttribute('data-code','A15-A19');
   await page.locator('#icdLanguages').click();
-  await expect(list.locator('.node-copy small')).toContainText('EN');
+  await expect(list.locator('.node-copy small:visible')).toContainText('EN');
   await within.fill('zzzxxx');
   await list.locator('[data-clear-list]').click();
   await expect(within).toHaveValue('');
-  await list.locator('[data-code="A00-A09"]').click();
-  await expect(list.locator('[data-code="A00"]')).toBeVisible();
-  await expect(page.locator('#nodeHero')).toContainText('A00-A09');
+  await page.locator('#icdLanguages').click();
+  const row=code=>list.locator(`[data-code="${code}"]`);
+  await page.locator('#nodeHero').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const url=page.url(), title=await page.locator('#nodeHero h2').innerText();
+  const top=async()=>Math.round((await row('A00-A09').boundingBox()).y);
+  const start=await top();
+  await row('A00-A09').click();
+  await expect(row('A00-A09')).toHaveAttribute('aria-expanded','true');
+  await expect(row('A00')).toBeVisible();
+  await expect(row('A15-A19')).toBeVisible();
+  await row('A00').click();
+  await expect(row('A00.0')).toBeVisible();
+  await expect(list.locator('.is-subcode .node-row')).toHaveCount(3);
+  expect(Math.abs((await top())-start)).toBeLessThanOrEqual(2);
+  expect(await row('A00.0').locator('.node-code').evaluate(x=>getComputedStyle(x).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await row('A00').locator('.node-code').evaluate(x=>getComputedStyle(x).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(page.locator('#nodeHero h2')).toHaveText(title);
   await expect(page.locator('#icdSearch')).toHaveValue('');
-  await expect(page.locator('#icdPath')).toBeVisible();
-  await page.locator('#icdPathItems button').first().click();
-  await expect(list.locator('[data-code="A00-A09"]')).toBeVisible();
+  await expect(page.locator('#icdPath')).toBeHidden();
+  await expect(page).toHaveURL(url);
+  await row('A01').click();
+  await expect(row('A01.0')).toBeVisible();
+  await expect(row('A00.0')).toBeVisible();
+  await page.locator('#icdLanguages').click();
+  await expect(row('A00.0').locator('small')).toBeVisible();
+  await within.fill('A15');
+  await expect(row('A00.0')).toBeHidden();
+  await within.fill('A00');
+  await expect(row('A00.0')).toBeVisible();
+  await row('A00.0').click();
+  await list.locator('[data-copy-code]').click();
+  expect(await page.evaluate(()=>window.__qaCopied)).toMatch(/^A00\.0 · /);
+  await row('A00.0').press('Escape');
+  await expect(list.locator('[data-copy-code]')).toBeHidden();
+  await row('A00').press('Enter');
+  await expect(row('A00.0')).toBeHidden();
+  await expect(row('A01.0')).toBeVisible();
+  await row('A00-A09').click();
+  await expect(row('A00')).toBeHidden();
+  await expect(within).toHaveValue('A00');
+  await row('A00-A09').click();
+  await expect(row('A01.0')).toBeVisible();
+  await expect(page).toHaveURL(url);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   expect(api.mutations).toEqual([]);
  });
@@ -579,4 +615,74 @@ test('ambiguous AI candidates require explicit navigation before Enter opens one
  await input.press('ArrowUp');
  await input.press('Enter');
  await expect(page.locator('#nodeHero')).toContainText('R07.4');
+});
+
+test('closing a loading group neither reopens it nor duplicates the request',async({page})=>{
+ await setup(page);
+ let done, reads=0;
+ const paused=new Promise(resolve=>{done=resolve;});
+ await page.route('**/api/icd?**',async route=>{
+  const query=new URL(route.request().url()).searchParams;
+  if(query.get('view')==='children'&&query.get('parent')==='A00-A09'){reads++;await paused;}
+  await route.fallback();
+ });
+ const block=page.locator('#nodeList [data-code="A00-A09"]');
+ await block.click();
+ try {
+  await expect.poll(()=>reads).toBe(1);
+  await block.click();
+  await expect(block).toHaveAttribute('aria-expanded','false');
+ } finally {done();}
+ await expect(page.locator('#nodeList [aria-busy]')).toHaveCount(0);
+ await expect(page.locator('#nodeList [data-code="A00"]')).toBeHidden();
+ await block.click();
+ await expect(page.locator('#nodeList [data-code="A00"]')).toBeVisible();
+ expect(reads).toBe(1);
+});
+
+test('a failed inline group retries locally without resetting other groups',async({page})=>{
+ await setup(page);
+ const row=code=>page.locator(`#nodeList [data-code="${code}"]`);
+ await row('A15-A19').click();
+ await expect(row('A15')).toBeVisible();
+ let fail=true;
+ await page.route('**/api/icd?**',async route=>{
+  if(fail&&new URL(route.request().url()).searchParams.get('parent')==='A00-A09'){
+    fail=false;return route.fulfill({status:503,json:{error:'offline'}});
+  }
+  await route.fallback();
+ });
+ await row('A00-A09').click();
+ await page.locator('.icd-branch-message button').click();
+ await expect(row('A00')).toBeVisible();
+ await expect(row('A15')).toBeVisible();
+});
+
+test('inline diagnosis actions use the selected code even when its parent has guidance',async({page})=>{
+ await page.setViewportSize({width:320,height:844});
+ await setup(page);
+ await page.locator('#icdSearch').fill('E11');
+ await page.locator('.icd-suggestion-row[data-code="E11"]').first().click();
+ await page.locator('#nodeList [data-code="E11.9"]').click();
+ await page.locator('[data-inline-guide]').click();
+ const detail=page.locator('#nodeList .icd-code-detail:visible');
+ await expect(detail.locator('.clinical-action-head')).toBeVisible();
+ await expect(page.locator('#clinicalActionPanel .clinical-action-head')).toBeVisible();
+ const section=detail.locator('.clinical-action-nav a').first();
+ const hash=await section.getAttribute('href');
+ await expect(detail.locator(hash)).toHaveCount(1);
+ const url=page.url();
+ await section.click();
+ await expect(page).toHaveURL(url);
+ await expect(detail.locator(hash)).toBeInViewport();
+ await expect(page.locator('#nodeHero .hero-code')).toHaveText('E11');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ await detail.locator('[data-clinical-clear]').click();
+ await expect(detail.locator('.clinical-action-panel')).toBeHidden();
+ await expect(page.locator('#clinicalActionPanel')).toBeVisible();
+ await detail.locator('[data-copy-code]').click();
+ expect(await page.evaluate(()=>window.__qaCopied)).toMatch(/^E11\.9 · /);
+ await detail.locator('[data-prescribe-code]').click();
+ await expect(page).toHaveURL(/recetat\.html#ndertimi/);
+ await expect(page.locator('#rxDiagnosis')).toHaveValue(/E11\.9/);
 });

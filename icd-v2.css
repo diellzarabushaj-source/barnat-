@@ -2058,21 +2058,17 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
 #nodeList{padding:0;gap:0;border:1px solid #e0e5f3;border-radius:13px}
 #nodeList .node-row{
  grid-template-columns:80px minmax(0,1fr) auto;gap:14px;align-items:center;min-height:59px;padding:11px 13px;
- border:none;border-bottom:1px solid #e7ebf6;border-radius:0;box-shadow:none;transform:none;text-align:left
+ border:none;border-radius:0;box-shadow:none;transform:none;text-align:left
 }
 #nodeSectionTitle{scroll-margin-top:86px}
-#clinicalActionPanel .clinical-action-head p{font-size:12px;line-height:1.5;color:#4a5d78;display:block;overflow:visible;white-space:normal}
-#clinicalActionPanel .clinical-action-kicker{font-size:11px}
-#clinicalActionPanel .clinical-red-flags li{font-size:13px;line-height:1.5}
-#clinicalActionPanel .clinical-action-nav a{min-height:44px;font-size:12px}
-#clinicalActionPanel .clinical-action-head-meta{gap:6px}
+:is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-action-head p{font-size:12px;line-height:1.5;color:#4a5d78;display:block;overflow:visible;white-space:normal}
+:is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-action-kicker{font-size:11px}
+:is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-red-flags li{font-size:13px;line-height:1.5}
+:is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-action-nav a{min-height:44px;font-size:12px}
+:is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-action-head-meta{gap:6px}
 #icdPathItems .icd-path-node span{font-size:12px}
 #icdPathItems .icd-path-node strong{font-size:12px}
 .icd-chapter-browser>summary{border-radius:14px 14px 0 0}
-#nodeList .node-row:first-child{border-radius:12px 12px 0 0}
-#nodeList .node-row:last-child{border-bottom:0;border-radius:0 0 12px 12px}
-#nodeList .node-row:only-child{border-radius:12px}
-#nodeList .node-row:is(:hover,:focus-visible){background:#f7f7ff}
 #nodeList .node-meta{grid-column:auto;display:flex;align-items:center;gap:4px}
 #nodeList .node-level{font-size:12px;font-weight:550;color:#546683;min-width:24px;text-align:center;padding:3px;border:0;background:none}
 :is(#nodeList,#icdSuggestions) .node-open{display:grid;color:#5d6791;width:21px}
@@ -2097,7 +2093,7 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
  #icdPathItems .icd-path-node{flex-shrink:0;min-height:44px}
  #icdPathItems .icd-path-node span{display:none}
  #icdPathItems .icd-path-node strong{font-size:12px;white-space:nowrap}
- #clinicalActionPanel .clinical-head-button{min-height:44px;font-size:11.5px;padding-inline:8px;white-space:normal}
+ :is(#clinicalActionPanel,#nodeList .clinical-action-panel) .clinical-head-button{min-height:44px;font-size:11.5px;padding-inline:8px;white-space:normal}
  #nodeHero .icd-art{width:44px}
  #nodeHero:has(.hero-actions a:only-child) .hero-actions{display:flex;grid-column:2;justify-content:start}
  #nodeHero .hero-actions [data-show-children]+a{grid-column:auto}
@@ -2108,7 +2104,7 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
  #icdSuggestions .icd-suggestion-code,#nodeList .node-code{font-size:12px}
  #icdSuggestions .icd-suggestion-primary,#nodeList .node-copy strong{font-size:14px}
  #icdSuggestions .icd-suggestion-translation strong{font-size:12.5px}
- :is(#nodeList,#icdSuggestions) .node-open{width:14px}
+ :is(#nodeList,#icdSuggestions) .node-open{width:16px}
 }
 @media(max-width:550px){
  .node-panel .icd-within{order:1;flex-basis:100%;width:100%;margin:0}
@@ -2125,3 +2121,68 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
  #nodeList .node-row{grid-template-columns:63px minmax(0,1fr) auto}
  #nodeList .node-code{font-size:11px}
 }
+
+/* In-place ICD disclosures. Ranges, main codes and plain subcodes use the
+   same column alignment even when the diagnosis wraps across several lines. */
+#nodeList .icd-branches{min-width:0;margin:0;padding:0;list-style:none}
+#nodeList .icd-branch{list-style:none;margin:0;padding:0;min-width:0}
+#nodeList :is(.icd-branch,.icd-children,.icd-code-detail,.icd-empty,.node-copy small)[hidden]{display:none}
+#nodeList>.icd-branches>.icd-branch{border-bottom:1px solid #e3e8f5}
+#nodeList>.icd-branches>.icd-branch:nth-last-child(1 of :not([hidden])){border-bottom:none}
+#nodeList>.icd-branches>.icd-branch:nth-child(1 of :not([hidden]))>.icd-branch-line{border-radius:12px 12px 0 0}
+#nodeList>.icd-branches>.icd-branch:nth-last-child(1 of :not([hidden]))>.icd-branch-line:not(:has([aria-expanded=true])){border-bottom-left-radius:12px;border-bottom-right-radius:12px}
+#nodeList .icd-branch-line{display:flex;min-width:0;align-items:stretch;background:white}
+#nodeList .icd-branch-line>.node-row{flex:1;min-width:0;background:none;cursor:pointer;border:0;border-radius:inherit}
+#nodeList .icd-branch-line .node-open{transition:transform .16s ease}
+#nodeList .icd-branch-line:has(+.icd-children) .node-row[aria-expanded=true] .node-open,
+#nodeList .icd-branch-line:has(.icd-branch-info) .node-row[aria-expanded=true] .node-open{transform:rotate(90deg);color:#4935d1}
+#nodeList .icd-branch-info{flex:0 0 44px;display:grid;place-items:center;align-self:center;height:44px;color:#627592;border:0;background:none;border-radius:10px;cursor:pointer}
+#nodeList .icd-branch-info .icon{width:18px;height:18px}
+#nodeList .icd-branch-info[aria-expanded=true],#nodeList .icd-branch-info:hover{color:#4533c8;background:#efedff}
+#nodeList .is-block>.icd-branch-line:has([aria-expanded=true]){background:linear-gradient(90deg,#eeebff,#f8f8ff);box-shadow:inset 3px 0 #5844de}
+#nodeList .is-block>.icd-branch-line>.node-row[aria-expanded=true] .node-code{color:white;background:#5140d8}
+#nodeList .is-block>.icd-branch-line>.node-row[aria-expanded=true] strong{color:#3527ab}
+#nodeList .icd-children>.icd-branches{margin:4px 13px 8px 26px;padding-left:13px;border-left:1px solid #d9d5fb}
+#nodeList .icd-children .icd-branch+.icd-branch{border-top:1px solid #edf0f7}
+#nodeList .is-category>.icd-branch-line>.node-row{grid-template-columns:60px minmax(0,1fr) auto;padding-block:9px;min-height:54px;gap:12px}
+#nodeList .is-category>.icd-branch-line .node-code{color:#4333bd;background:#eae8ff;min-height:32px;font-size:13px}
+#nodeList .is-category>.icd-branch-line .node-copy strong{font-weight:630}
+#nodeList .is-category>.icd-branch-line>.node-row[aria-expanded=true] .node-code{color:white;background:#5845d8}
+#nodeList .is-category>.icd-branch-line>.node-row[aria-expanded=true] strong{color:#4230b9}
+#nodeList .is-category>.icd-children>.icd-branches{border-color:#e1e6ef;margin:0 0 7px 42px;padding-left:12px}
+#nodeList .is-subcode>.icd-branch-line>.node-row{grid-template-columns:58px minmax(0,1fr) auto;gap:10px;min-height:46px;padding-block:10px}
+#nodeList .is-subcode>.icd-branch-line .node-code{display:block;background:none;color:#546582;padding:0;min-height:0;text-align:left;font-weight:540}
+#nodeList .is-subcode>.icd-branch-line .node-copy strong{font-size:14px;font-weight:450;color:#30425c;line-height:1.5}
+#nodeList .is-subcode>.icd-branch-line .node-open{color:#71829c}
+#nodeList .icd-branch-line>.node-row:focus-visible{outline-offset:-2px}
+#nodeList .icd-code-detail{margin:0 10px 10px;padding:10px 12px;border-radius:10px;background:#f7f8fc;color:#43566f}
+#nodeList .icd-code-detail>p{margin:0 0 7px;overflow-wrap:anywhere;line-height:1.5;font-size:13px}
+#nodeList .icd-branch-line:has(small:not([hidden]))+.icd-code-detail>p{display:none}
+#nodeList .icd-code-actions{display:flex;flex-wrap:wrap;gap:7px}
+#nodeList .icd-code-actions>*,#nodeList .icd-branch-message button{display:flex;align-items:center;justify-content:center;min-height:40px;padding:6px 14px;border:1px solid #dce2f3;border-radius:9px;color:#4134bc;font:inherit;font-size:13px;font-weight:560;background:#fff;text-decoration:none;cursor:pointer}
+#nodeList .icd-code-actions>:is(:hover,[aria-expanded=true]){border-color:#b7b0f7;background:#efedff}
+#nodeList .icd-code-detail .clinical-action-panel{margin:10px 0 0;min-width:0;max-width:100%}
+#nodeList .icd-branch-message{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#445877;font-size:13px;line-height:1.4;padding:12px 16px}
+@media(hover:hover) and (pointer:fine){
+ #nodeList .icd-branch-line>.node-row:hover{background:#5543de08}
+ #nodeList .node-row:hover .node-open{color:#4d3bcc;background:transparent}
+}
+@media(max-width:940px){
+ #nodeList .icd-children>.icd-branches{margin:2px 4px 6px 15px;padding-left:6px}
+ #nodeList .is-category>.icd-children>.icd-branches{margin-left:29px;padding-left:5px}
+ #nodeList .icd-code-actions>*{min-height:44px;padding:6px 10px}
+ #nodeList .icd-branch-message button{min-height:44px}
+}
+@media(max-width:550px){
+ #nodeList .icd-children>.icd-branches{margin-right:0;margin-left:9px;padding-left:1px}
+ #nodeList .is-category>.icd-children>.icd-branches{margin-left:16px;padding-left:1px}
+ #nodeList :is(.is-category,.is-subcode)>.icd-branch-line>.node-row{gap:7px;padding:9px 6px;grid-template-columns:46px minmax(0,1fr) auto}
+ #nodeList .is-category>.icd-branch-line .node-code{font-size:12px}
+ #nodeList .is-subcode>.icd-branch-line .node-code{font-size:12px;letter-spacing:-.02em}
+ #nodeList .is-subcode>.icd-branch-line .node-copy strong{font-size:13.5px}
+ #nodeList .icd-code-detail{margin:0 3px 8px;padding:8px}
+ #nodeList .icd-code-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #nodeList .icd-code-detail .clinical-action-head-meta{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #nodeList .icd-code-detail .clinical-head-button{padding-inline:5px;white-space:normal;min-height:44px;grid-row:auto}
+}
+@media(prefers-reduced-motion:reduce){#nodeList .icd-branch-line .node-open{transition:none}}

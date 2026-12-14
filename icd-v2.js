@@ -25,6 +25,7 @@
   const LEVELS = Object.freeze({ chapter:'Kapitull', block:'Bllok', category:'Kategori', subcategory:'Nënkategori' });
   const ICON = body => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
   const CHEVRON_RIGHT = ICON('<path d="M9.5 5.5 16 12l-6.5 6.5"/>');
+  const INFO_GLYPH = ICON('<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.25"/>');
   const SEARCH_GLYPH = ICON('<circle cx="11" cy="11" r="6.6"/><path d="m16 16 4.4 4.4"/>');
   const CLINICAL_GROUPS = Object.freeze([
     { id:'core', label:'Kryesore' },
@@ -485,16 +486,19 @@
       return;
     }
 
-    const payload = state.clinicalGuidance;
+    fillClinicalPanel(el.clinicalActionPanel, state.clinicalGuidance);
+  }
+
+  function fillClinicalPanel(panel, payload) {
     const guidance = payload?.guidance;
     if (!payload?.available || !guidance) {
-      el.clinicalActionPanel.hidden = true;
-      el.clinicalActionPanel.classList.remove('is-urgent');
-      el.clinicalActionPanel.innerHTML = '';
+      panel.hidden = true;
+      panel.classList.remove('is-urgent');
+      panel.innerHTML = '';
       return;
     }
 
-    el.clinicalActionPanel.classList.toggle('is-urgent', Boolean(guidance.urgent));
+    panel.classList.toggle('is-urgent', Boolean(guidance.urgent));
 
     const inherited = payload.inherited && payload.inheritedFrom
       ? `<span class="clinical-action-inherited">Udhëzim nga ${escapeHtml(payload.inheritedFrom)}</span>`
@@ -555,7 +559,7 @@
         </div>`
       : '';
 
-    el.clinicalActionPanel.innerHTML = `
+    panel.innerHTML = `
       <div class="clinical-action-head">
         <div>
           <span class="clinical-action-kicker">${escapeHtml(actionKicker)}</span>
@@ -708,49 +712,189 @@
     }).join('');
   }
 
+  // Every action uses the selected row, even with several diagnoses expanded.
+  function renderCodeDetail(details, selected) {
+    const node = withRememberedLatin(selected);
+    const code = clean(node.code);
+    const subtitle = nodeSubtitle(node);
+    const guideId = details.id + '-guide';
+    details.innerHTML = `
+      ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
+      <div class="icd-code-actions">
+        <button type="button" data-copy-code>Kopjo</button>
+        <button type="button" data-prescribe-code>Në recetë</button>
+        <a href="/index.html?q=${encodeURIComponent(code)}">Barnat</a>
+        <button type="button" data-inline-guide aria-controls="${guideId}" aria-expanded="false">Udhëzimi</button>
+      </div>
+      <section class="clinical-action-panel" id="${guideId}" aria-live="polite" hidden></section>`;
+    details.querySelector('[data-copy-code]').addEventListener('click', () => void copyDiagnosis(node));
+    details.querySelector('[data-prescribe-code]').addEventListener('click', () => useInPrescription(node));
+    const guide = details.querySelector('[data-inline-guide]');
+    const panel = details.querySelector('.clinical-action-panel');
+    guide.addEventListener('click', async () => {
+      if (!toggleDisclosure(guide, panel) || panel.childElementCount) return;
+      panel.innerHTML = '<div class="icd-branch-message">Po ngarkohet udhëzimi…</div>';
+      try {
+        const data = guidanceCache.get(code) ||
+          (await fetchJson(endpoint('guidance', {code}), 5000, null, 'default')).payload.data;
+        if (!panel.isConnected) return;
+        if (!data?.available || !data.guidance) {
+          panel.innerHTML = '<div class="icd-branch-message">Nuk ka udhëzim për këtë kod.</div>';
+          return;
+        }
+        guidanceCache.set(code, data);
+        fillClinicalPanel(panel, data);
+        // The original guidance and several inline entries may coexist.
+        for (const section of panel.querySelectorAll('[id]')) section.id = guideId + '-' + section.id;
+        for (const link of panel.querySelectorAll('.clinical-action-nav a')) link.setAttribute('href', '#' + guideId + '-' + link.hash.slice(1));
+        panel.addEventListener('click', event => handleClinicalClick(event, data.guidance, () => {
+          toggleDisclosure(guide, panel);
+          guide.focus({preventScroll:true});
+        }));
+      } catch {
+        panel.innerHTML = '<div class="icd-branch-message">Udhëzimi nuk u ngarkua. <button type="button">Provo përsëri</button></div>';
+        panel.querySelector('button').addEventListener('click', () => {
+          panel.replaceChildren();
+          panel.hidden = true;
+          guide.focus({preventScroll:true});
+          guide.click();
+        });
+      }
+    });
+  }
+
+  // The list owns its disclosures. Searching or opening a chapter is a separate
+  // navigation action. Toggling a branch never replaces the parent or its siblings.
+  let renderedRows = null;
+  let nextBranchId = 0;
+
+  function toggleDisclosure(button, panel) {
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    return !panel.hidden;
+  }
+
+  async function expandBranch(button, panel, node) {
+    if (!toggleDisclosure(button, panel) || panel.childElementCount) return;
+    const code = clean(node.code);
+    panel.innerHTML = '<div class="icd-branch-message" role="status">Po ngarkohen nënkodet…</div>';
+    panel.setAttribute('aria-busy','true');
+    try {
+      const children = await fetchChildrenRows(code);
+      if (!panel.isConnected) return;
+      if (!children.length) {
+        childrenCache.delete(code);
+        throw new Error('Empty branch');
+      }
+      panel.replaceChildren(buildCodeList(children));
+    } catch {
+      if (!panel.isConnected) return;
+      panel.innerHTML = '<div class="icd-branch-message" role="status">Nënkodet nuk u ngarkuan. <button type="button">Provo përsëri</button></div>';
+      panel.querySelector('button').addEventListener('click', () => {
+        button.focus({preventScroll:true});
+        panel.replaceChildren();
+        panel.hidden = true;
+        void expandBranch(button, panel, node);
+      });
+    } finally {
+      panel.removeAttribute('aria-busy');
+    }
+  }
+
+  function buildCodeList(rows) {
+    const list = document.createElement('ol');
+    list.className = 'icd-branches';
+    list.setAttribute('role','list');
+    for (const node of rows) {
+      const item = document.createElement('li');
+      const code = clean(node.code);
+      const count = Number(node.childCount || 0);
+      const level = node.level === 'block' ? 'block' : node.level === 'category' ? 'category' : 'subcode';
+      const id = 'icd-branch-' + (++nextBranchId);
+      const subtitle = nodeSubtitle(node);
+      const detail = level !== 'block';
+      const info = detail && count > 0;
+      const unit = level === 'block' ? 'kategori' : count === 1 ? 'nënkod' : 'nënkode';
+      item.className = 'icd-branch is-' + level;
+      item.innerHTML = `
+        <div class="icd-branch-line">
+          <button class="node-row" type="button" data-code="${escapeHtml(code)}" aria-expanded="false" aria-controls="${id}">
+            <span class="node-code">${escapeHtml(code)}</span>
+            <span class="node-copy"><strong>${escapeHtml(nodeTitle(node))}</strong>${subtitle ? `<small ${el.icdLanguages.getAttribute('aria-pressed') === 'true' ? '' : 'hidden'}>${escapeHtml(subtitle)}</small>` : ''}</span>
+            <span class="node-meta">
+              ${count ? `<span class="node-level" aria-label="${count} ${unit}">${formatNumber(count)}<span class="icd-count-label"> ${unit}</span></span>` : ''}
+              <span class="node-open" aria-hidden="true">${count ? CHEVRON_RIGHT : INFO_GLYPH}</span>
+            </span>
+          </button>
+          ${info ? `<button type="button" class="icd-branch-info" title="Detajet e ${escapeHtml(code)}" aria-label="Detajet e ${escapeHtml(code)}" aria-expanded="false" aria-controls="${id}-info">${INFO_GLYPH}</button>` : ''}
+        </div>
+        ${info ? `<div id="${id}-info" class="icd-code-detail" hidden></div>` : ''}
+        <div id="${id}" class="${count ? 'icd-children' : 'icd-code-detail'}" hidden></div>`;
+      const row = item.querySelector('.node-row');
+      const panel = item.lastElementChild;
+      if (count) {
+        row.addEventListener('click', () => void expandBranch(row, panel, node));
+      }
+      if (detail) {
+        const trigger = info ? item.querySelector('.icd-branch-info') : row;
+        const details = item.querySelector('.icd-code-detail');
+        trigger.addEventListener('click', () => {
+          if (toggleDisclosure(trigger, details) && !details.childElementCount) renderCodeDetail(details, node);
+        });
+      }
+      list.append(item);
+    }
+    return list;
+  }
+
   function renderRows() {
     const parent = clean(currentNode()?.code);
     if (el.icdWithin.dataset.parent !== parent) {
       el.icdWithin.value = '';
       el.icdWithin.dataset.parent = parent;
+      renderedRows = null;
     }
     const hasRows = !state.loading && state.rows.length > 0;
     el.icdWithin.parentElement.hidden = !hasRows || state.rows.length < 5;
-    el.icdLanguages.hidden = !hasRows || !state.rows.some(nodeSubtitle);
+    el.icdLanguages.hidden = !hasRows;
     el.nodeCount.closest('.node-section-head').hidden = !state.loading && !hasRows;
     el.nodeList.hidden = !state.loading && !hasRows;
-    if (state.loading) {
-      el.nodeCount.textContent = '…';
-      el.nodeList.innerHTML = '<div class="skeleton-row"></div>'.repeat(4);
+    if (!hasRows) {
+      renderedRows = null;
+      el.nodeCount.textContent = state.loading ? '…' : '0';
+      el.nodeList.innerHTML = state.loading ? '<div class="skeleton-row"></div>'.repeat(4) : '';
       return;
+    }
+    if (renderedRows !== state.rows) {
+      renderedRows = state.rows;
+      el.nodeList.innerHTML = '<div class="icd-empty" hidden>Asnjë përputhje në këtë listë. <button type="button" data-clear-list>Shfaq të gjitha</button></div>';
+      el.nodeList.prepend(buildCodeList(state.rows));
     }
     const query = el.icdWithin.parentElement.hidden ? '' : catalogQuery(el.icdWithin.value);
     const tokens = searchNormalize(query).split(' ').filter(Boolean);
-    const rows = tokens.length ? state.rows.filter(node => {
-      const text = suggestionHaystack(node);
-      return tokens.every(token => text.includes(token));
-    }) : state.rows;
-    el.nodeCount.textContent = tokens.length ? `${rows.length} / ${state.rows.length}` : formatNumber(rows.length);
-    if (hasRows && !rows.length) {
-      el.nodeList.innerHTML = '<div class="icd-empty">Asnjë përputhje në këtë listë. <button type="button" data-clear-list>Shfaq të gjitha</button></div>';
-      return;
-    }
     const languages = el.icdLanguages.getAttribute('aria-pressed') === 'true';
-    el.nodeList.innerHTML = rows.map(node => {
-      const code = clean(node.code);
-      const count = Number(node.childCount || 0);
-      const primary = searchNormalize(code + ' ' + nodeTitle(node));
-      const matchedTranslation = tokens.some(token => !primary.includes(token));
-      const subtitle = languages || matchedTranslation ? nodeSubtitle(node) : '';
-      return `<button class="node-row" type="button" data-code="${escapeHtml(code)}">
-        <span class="node-code">${highlightSearchText(code, query)}</span>
-        <span class="node-copy"><strong>${highlightSearchText(nodeTitle(node), query)}</strong>${subtitle ? `<small>${highlightSearchText(subtitle, query)}</small>` : ''}</span>
-        <span class="node-meta">
-          ${count ? `<span class="node-level" aria-label="${count} nënndarje">${formatNumber(count)}<span class="icd-count-label"> ${count === 1 ? 'nënkod' : 'nënkode'}</span></span>` : ''}
-          <span class="node-open" aria-hidden="true">${CHEVRON_RIGHT}</span>
-        </span>
-      </button>`;
-    }).join('');
+    // Filter only the current level. Descendants retain their expansion state
+    // while hidden, so clearing the filter restores the exact visible branches.
+    const items = el.nodeList.firstElementChild.children;
+    let visible = 0;
+    state.rows.forEach((node, index) => {
+      const item = items[index];
+      const text = suggestionHaystack(node);
+      item.hidden = !tokens.every(token => text.includes(token));
+      if (item.hidden) return;
+      visible++;
+      const line = item.firstElementChild;
+      line.querySelector('.node-code').innerHTML = highlightSearchText(node.code, query);
+      line.querySelector('.node-copy strong').innerHTML = highlightSearchText(nodeTitle(node), query);
+      const subtitle = line.querySelector('small');
+      if (subtitle) {
+        const primary = searchNormalize(node.code + ' ' + nodeTitle(node));
+        subtitle.hidden = !languages && tokens.every(token => primary.includes(token));
+        subtitle.innerHTML = highlightSearchText(nodeSubtitle(node), query);
+      }
+    });
+    el.nodeCount.textContent = tokens.length ? `${visible} / ${items.length}` : formatNumber(visible);
+    el.nodeList.lastElementChild.hidden = Boolean(visible);
   }
 
   function renderSection() {
@@ -1607,6 +1751,55 @@
     }
   }
 
+  function useInPrescription(node) {
+    if (!node || !['category','subcategory'].includes(node.level)) return;
+    try{
+      sessionStorage.setItem('medindex_rx_diagnosis_context_v2',JSON.stringify({version:2,system:'ICD-10-WHO 2019',source:'medindex-icd-browser',code:node.code,level:node.level,titleSq:node.albanianDraft||nodeTitle(node),titleEn:node.englishTitle||'',translationStatus:node.translationStatus||'',sourceUrl:node.sourceUrl||'',childCount:node.childCount||0,selectedAt:Date.now()}));
+      location.assign('/recetat.html#ndertimi');
+    }catch{showToast('Kodi nuk u kalua në recetë. Provo përsëri.');}
+  }
+
+  async function copyDiagnosis(selected) {
+    const node = withRememberedLatin(selected);
+    if (!node) return;
+    const lines=[clean(node.code)+' · '+(clean(node.latinTitle)||nodeTitle(node))];
+    if(node.latinTitle)lines.push(nodeTitle(node));
+    try{await navigator.clipboard.writeText(lines.join('\n'));showToast('Diagnoza u kopjua.');}catch{showToast('Kopjimi nuk u lejua nga shfletuesi.');}
+  }
+
+  async function handleClinicalClick(event, guidance, close) {
+    const navLink = event.target.closest('.clinical-action-nav a[href^="#"]');
+    if (navLink) {
+      const target = document.getElementById(navLink.hash.slice(1));
+      if (target) {
+        event.preventDefault();
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+        target.scrollIntoView({ block:'start', behavior });
+      }
+      return;
+    }
+    const clearButton = event.target.closest('[data-clinical-clear]');
+    if (clearButton) { close(); return; }
+    const button = event.target.closest('[data-clinical-copy]');
+    if (!button || !guidance) return;
+    const textValue = clinicalCopyText(clean(button.dataset.clinicalCopy), guidance);
+    if (!textValue) return;
+    try {
+      await navigator.clipboard.writeText(textValue);
+      showToast('U kopjua në clipboard.');
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = textValue;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+      showToast('U kopjua në clipboard.');
+    }
+  }
+
   function installTerminologyTools() {
     window.addEventListener('focus',()=>{
       if(Date.now()-terminologyLoadedAt<300000)return;
@@ -1716,20 +1909,9 @@
     cancel.addEventListener('click',()=>{cancelTerminologyAi();status.textContent='Kërkimi me AI u ndërpre.';aiButton.focus();});
     el.icdSearch.addEventListener('input',()=>{cancelTerminologyAi();resetDescriptionConversation();aiButton.disabled=clean(el.icdSearch.value).length<3;});
     consent.addEventListener('keydown',event=>{if(event.key==='Escape'){hideConsent();aiButton.focus();}});
-    document.addEventListener('click',async event=>{
-      if(event.target.closest('#icdUseInPrescription')){
-        const node=currentNode();if(!node||!['category','subcategory'].includes(node.level))return;
-        try{
-          sessionStorage.setItem('medindex_rx_diagnosis_context_v2',JSON.stringify({version:2,system:'ICD-10-WHO 2019',source:'medindex-icd-browser',code:node.code,level:node.level,titleSq:node.albanianDraft||nodeTitle(node),titleEn:node.englishTitle||'',translationStatus:node.translationStatus||'',sourceUrl:node.sourceUrl||'',childCount:node.childCount||0,selectedAt:Date.now()}));
-          location.assign('/recetat.html#ndertimi');
-        }catch{showToast('Kodi nuk u kalua në recetë. Provo përsëri.');}
-        return;
-      }
-      if(!event.target.closest('#icdCopyDiagnosis'))return;
-      const node=withRememberedLatin(currentNode());if(!node)return;
-      const lines=[clean(node.code)+' · '+(clean(node.latinTitle)||nodeTitle(node))];
-      if(node.latinTitle)lines.push(nodeTitle(node));
-      try{await navigator.clipboard.writeText(lines.join('\n'));showToast('Diagnoza u kopjua.');}catch{showToast('Kopjimi nuk u lejua nga shfletuesi.');}
+    document.addEventListener('click',event=>{
+      if (event.target.closest('#icdUseInPrescription')) useInPrescription(currentNode());
+      if (event.target.closest('#icdCopyDiagnosis')) void copyDiagnosis(currentNode());
     });
     const list=document.getElementById('icdTermReviewList');
     const load=document.getElementById('icdLoadTermReview');
@@ -2075,7 +2257,18 @@
     el.icdLanguages.addEventListener('click', () => {
       const show = el.icdLanguages.getAttribute('aria-pressed') !== 'true';
       el.icdLanguages.setAttribute('aria-pressed', String(show));
+      el.nodeList.querySelectorAll('.icd-children .node-copy small').forEach(item => { item.hidden = !show; });
       renderRows();
+    });
+    el.nodeList.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      const expanded = event.target.closest('[aria-expanded="true"]');
+      const content = event.target.closest('.clinical-action-panel, .icd-code-detail, .icd-children');
+      const trigger = expanded || (content && el.nodeList.querySelector(`[aria-controls="${content.id}"]`));
+      if (!trigger) return;
+      event.preventDefault();
+      trigger.click();
+      trigger.focus({preventScroll:true});
     });
     el.nodeList.addEventListener('click', event => {
       if (event.target.closest('[data-clear-list]')) {
@@ -2083,11 +2276,6 @@
         renderRows();
         el.icdWithin.focus();
         return;
-      }
-      const button = event.target.closest('[data-code]');
-      if (button) {
-        if (state.searching) clearSearch();
-        void openNode(button.dataset.code);
       }
     });
 
@@ -2210,38 +2398,8 @@
       if (node) void openNode(clean(node.code));
     });
 
-    el.clinicalActionPanel?.addEventListener('click', async event => {
-      const navLink = event.target.closest('.clinical-action-nav a[href^="#"]');
-      if (navLink) {
-        const target = document.querySelector(navLink.getAttribute('href'));
-        if (target) {
-          event.preventDefault();
-          const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-          target.scrollIntoView({ block:'start', behavior });
-        }
-        return;
-      }
-      const clearButton = event.target.closest('[data-clinical-clear]');
-      if (clearButton) { clearClinicalGuidance(); return; }
-      const button = event.target.closest('[data-clinical-copy]');
-      if (!button || !state.clinicalGuidance?.guidance) return;
-      const textValue = clinicalCopyText(clean(button.dataset.clinicalCopy), state.clinicalGuidance.guidance);
-      if (!textValue) return;
-      try {
-        await navigator.clipboard.writeText(textValue);
-        showToast('U kopjua në clipboard.');
-      } catch {
-        const textarea = document.createElement('textarea');
-        textarea.value = textValue;
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        textarea.remove();
-        showToast('U kopjua në clipboard.');
-      }
-    });
+    el.clinicalActionPanel?.addEventListener('click', event =>
+      handleClinicalClick(event, state.clinicalGuidance?.guidance, clearClinicalGuidance));
 
     document.querySelectorAll('[data-search-example]').forEach(button => {
       button.addEventListener('click', () => {
