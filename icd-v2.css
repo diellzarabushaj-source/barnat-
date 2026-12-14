@@ -1941,14 +1941,27 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .icd-search-command{display:grid
 }
 
 /* ICD directory. Keep the lookup and its optional tools in one place. */
-.icd-heading{display:flex;align-items:baseline;gap:15px;margin-bottom:14px}
+.icd-heading{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.icd-heading h1{display:flex;align-items:center;gap:10px}
+.icd-heading h1 .icd-art{width:36px;background-position:100% 80%}
 .icd-heading h1{margin:0;color:var(--ink);font-size:22px;letter-spacing:-.035em;font-weight:680}
 .icd-heading span{font-size:13px;color:#526581}
-html.drx-unified-sidebar[data-drx-app="icd-v2"] .icd-search-stage{margin:0 0 16px;border-radius:16px;padding:20px 20px 6px}
+html.drx-unified-sidebar[data-drx-app="icd-v2"] .icd-search-stage{position:relative;margin:0 0 16px;border-radius:18px;padding:18px 20px 6px;
+ background:radial-gradient(ellipse 650px 140px at 10% 0%,#eeedff 0%,transparent 94%),#fff;
+ box-shadow:0 4px 18px #25255908;border:1px solid #dce1f6
+}
 .icd-search-stage .icd-search-command{max-width:none}
 #icdSearchBox{background:transparent;box-shadow:none;min-width:0;height:52px;align-self:center}
 #icdSearchBox #icdSearch{box-sizing:border-box;height:100%;border-radius:12px;background:#fff;border:1px solid #c5cfe7;box-shadow:0 2px 6px #25326106;padding-left:46px}
-#icdSearchBox #icdSearch:focus{outline:0;border-color:#5542dc;box-shadow:0 0 0 3px #5946ee20}
+#icdSearchBox #icdSearch:focus{border-color:#5641dc;box-shadow:0 0 0 4px #5c47df1c,0 5px 15px #34229709}
+#icdSearchBox #icdSearch:focus-visible{outline:2px solid #5946d9!important;outline-offset:-2px!important}
+#icdSearchBox #icdSearch::-webkit-search-cancel-button{display:none}
+#icdSearchBox #icdSearchClear{height:44px;width:44px;border:0;background:transparent;color:#596987;font-size:22px}
+#icdSearchBox #icdSearchClear:hover{color:#4434c3;background:#f6f5ff}
+#icdUnderstandTerm:not(:disabled){color:#4230bc;border-color:#c6bff8;background:linear-gradient(120deg,#f5f3ff,#eeebff)}
+#icdUnderstandTerm:hover:not(:disabled){background:#e5e1ff}
+#icdFilterPanel>summary svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#icdFilterPanel .icd-filter-bar select:has(option:checked:not([value=""])){background-color:#f4f2ff;color:#3e2cb5;border-color:#bfb6f4}
 #icdSearchBox :is(kbd,svg,.icd-search-clear){top:50%;transform:translateY(-50%)}
 #icdSearchBox svg{left:16px}
 #icdSearchBox input::placeholder{color:#60708a}
@@ -2004,7 +2017,17 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
  color:#16577a;background:#ebf7ff;border:0;border-radius:5px;white-space:normal;overflow-wrap:anywhere
 }
 #icdSuggestions :is(.icd-warning,.icd-match-source){background:#fff3db;color:#88510e}
-#icdSuggestions .icd-suggestion-section{text-transform:none;letter-spacing:0;font-size:13px}
+#icdSuggestions .icd-suggestion-section{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;background:#f7f8fd;color:#516181;padding:8px 14px}
+#icdSuggestions .icd-exact{display:inline-flex;align-items:center;gap:6px;color:#126958;font-weight:650;margin-right:10px}
+#icdSuggestions .icd-exact::before{content:"";width:9px;height:5px;transform:rotate(-45deg) translateY(-1px);border:solid currentColor;border-width:0 0 2px 2px}
+#icdSuggestions .icd-suggestion-copy mark{border-radius:3px;background:#e7e3ff;color:#3a28ab;padding:0}
+#icdSuggestions .icd-suggestion-translation mark{background:transparent;color:inherit}
+#icdSuggestions .is-category .icd-suggestion-primary{font-weight:670}
+#icdSuggestions .is-subcode:not(.is-active) .icd-suggestion-code{color:#4c607e;background:transparent;font-weight:550}
+#icdSuggestions .is-subcode .icd-suggestion-primary{font-weight:510;color:#293d5a}
+#icdSuggestions .icd-suggestion-row.is-subcode{padding-block:10px}
+#icdSuggestions .icd-suggestion-head span{overflow-wrap:anywhere}
+html.icd-query-open #icdStatusText{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;margin:0;padding:0}
 #icdSuggestions .icd-suggestion-head{font-size:12px;color:#475e7d}
 #icdSuggestions .icd-suggestion-empty button,#nodeList [data-clear-list]{font:inherit;color:#4232bf;background:#f1efff;min-height:44px;border-radius:8px;border:0;padding:6px 12px;cursor:pointer}
 
@@ -2074,17 +2097,28 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
 :is(#nodeList,#icdSuggestions) .node-open{display:grid;color:#5d6791;width:21px}
 @media(max-width:940px){
  html.drx-unified-sidebar[data-drx-app="icd-v2"] .icd-search-stage{padding:14px 14px 4px}
- .icd-heading{margin-bottom:10px}
- .icd-heading h1{font-size:19px}
+ .icd-heading{min-height:44px;margin:-6px 88px 6px 0}
+ .icd-heading h1{font-size:18px;gap:6px}
+ .icd-heading h1 .icd-art{width:28px}
+ #icdFilterPanel>summary{width:auto;position:absolute;top:8px;right:12px;gap:6px;padding:0 3px;color:#4437bc}
+ #icdFilterPanel>summary::before{display:none}
+ #icdFilterPanel[open]>summary{color:#182e55}
+ #icdFilterCount{margin:0}
+ .icd-filter-clear-compact:not([hidden]){position:static;max-width:100%;margin:0 0 8px;padding:6px 12px}
+ #icdFilterPanel .icd-filter-bar{padding:6px 0}
+ #icdFilterReset{display:none}
  .icd-heading span{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
  #icdSearchBox,#icdUnderstandTerm{height:48px}
  #icdSearchBox #icdSearch{padding:0 36px 0 36px;font-size:16px}
  #icdSearchBox svg{left:10px;width:18px}
  #icdSearchBox .icd-search-clear{right:0}
+ #icdSearchBox #icdSearch:placeholder-shown{padding-right:4px}
+ #icdSearchBox #icdSearch:not(:placeholder-shown){padding-right:44px}
+ #icdSearchBox #icdSearch::placeholder{font-size:14px}
  #icdUnderstandTerm{padding:0 10px;min-width:48px}
  #icdUnderstandTerm svg{width:15px}
  #icdFilterPanel .icd-filter-bar :is(select,button){font-size:16px}
- .icd-filter-section{margin:0}
+ .icd-filter-section{position:static;margin:0}
  .icd-tools{column-gap:16px}
  .icd-tools>details>summary{font-size:12px;gap:5px}
  .icd-chapter-browser>summary{justify-content:start;gap:12px}
@@ -2116,8 +2150,10 @@ html.drx-unified-sidebar[data-drx-app="icd-v2"] .metrics-row,#icdStatusText:not(
  #nodeList .node-level{min-width:18px}
 }
 @media(max-width:370px){
- #icdUnderstandTerm svg{display:none}
- #icdSearchBox #icdSearch:placeholder-shown{padding-right:4px}
+ #icdUnderstandTerm svg,.icd-heading h1 .icd-art{display:none}
+ #icdUnderstandTerm{width:48px}
+ #icdSearchBox #icdSearch::placeholder{font-size:13px}
+ .icd-heading h1{font-size:17px}
  #nodeList .node-row{grid-template-columns:63px minmax(0,1fr) auto}
  #nodeList .node-code{font-size:11px}
 }

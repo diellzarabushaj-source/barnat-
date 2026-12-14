@@ -2,6 +2,14 @@
 
 The existing ICD interface now prioritizes search and the selected diagnosis on phones. The desktop catalog, sidebar, search engine, clinical content and prescription handoff remain in the same application.
 
+## Search and mobile performance, 14 December 2026
+
+- The lookup accepts a complete pasted code with optional ICD or ICD-10 prefix, spaces, a decimal comma or no dot. The original input remains visible. Normalization applies only to a complete code or block range. Explicit AI requests continue using the original wording and consent flow.
+- The local index uses existing catalog titles and aliases. Code lookup bypasses fuzzy title matching. For text, exact and prefix matches run first. The shared lexical scorer runs on at most 36 candidates in each local index. An exact short abbreviation suppresses unrelated fuzzy spelling guesses. Approximate code corrections require explicit selection.
+- Local suggestions respect chapter, block and level filters. Tap the active scope to clear filters and repeat the search. An exact code is marked separately from its children and parent. Closing a pending search leaves it closed when the results arrive.
+- After authentication the first chapter can reuse the complete block list in the navigation response. Incomplete snapshots still fetch children. Stored categories are prepared outside the initial render. The offline preview covers loaded categories, common codes and cached branches. Uncached subcodes may still need a connection.
+- Regression coverage lives in `tests/icd-query-memory-browser.spec.js` and `tests/icd-lexical-relevance-test.js`. The changes affect lookup and presentation only. They leave the published ICD source, guidance, personal dictionary and prescription format intact.
+
 ## Inline ICD lists, December 2026
 
 - Choose a block to display its categories immediately below it. Choose a category with children to show a plain ordered list of subcodes. The main codes retain their colored labels. Multiple branches may be open together. Selecting the same row again folds it, and Escape closes the nearest disclosure.

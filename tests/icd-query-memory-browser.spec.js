@@ -686,3 +686,81 @@ test('inline diagnosis actions use the selected code even when its parent has gu
  await expect(page).toHaveURL(/recetat\.html#ndertimi/);
  await expect(page.locator('#rxDiagnosis')).toHaveValue(/E11\.9/);
 });
+
+test('phone previews stay on the typed code or alias without the network, even with filters',async({page})=>{
+ await page.setViewportSize({width:320,height:540});
+ const children=[];
+ page.on('request',request=>{
+  const query=new URL(request.url()).searchParams;
+  if(query.get('view')==='children')children.push(query.get('parent'));
+ });
+ const api=await setup(page);
+ await expect(page.locator('#nodeList [data-code="A00-A09"]').first()).toBeVisible();
+ expect(children).not.toContain('I');
+ await page.waitForFunction(()=>['medindex.icd.category-seed.v1','medindex.icd.qkmf-hot.v1'].every(key=>localStorage.getItem(key)));
+ await page.route('**/api/icd?**',route=>new URL(route.request().url()).searchParams.get('view')==='suggest'
+  ? route.abort('internetdisconnected') : route.fallback());
+ const search=page.locator('#icdSearch'),rows=page.locator('.icd-suggestion-row');
+ for(const [input,expected] of [['A15','A15'],['HTA','I10'],['DM2','E11'],['SPOK','J44'],['diabet','E11'],['i 1 0','I10'],['A00–A09','A00-A09']]){
+  await search.fill(input);
+  await expect(rows.first()).toHaveAttribute('data-code',expected);
+  await expect(search).toHaveValue(input);
+ }
+ await search.fill('A15');
+ await expect(page.locator('.icd-exact')).toBeVisible();
+ await expect(page.locator('.icd-suggestion-row[data-code="I48"]')).toHaveCount(0);
+ await page.locator('#icdFilterPanel>summary').click();
+ await page.locator('#icdFilterChapter').selectOption('IX');
+ await search.fill('HTA');
+ await expect(rows.first()).toHaveAttribute('data-code','I10');
+ await expect(page.locator('#icdFilterClearCompact')).toContainText('Kapitulli IX');
+ await search.fill('DM2');
+ await expect(rows).toHaveCount(0);
+ await page.locator('#icdFilterClearCompact').click();
+ await expect(rows.first()).toHaveAttribute('data-code','E11');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+ expect(api.mutations).toEqual([]);
+});
+
+test('dismissal during debounce keeps the results closed and reopens the completed lookup',async({page})=>{
+ const api=await setup(page);
+ const search=page.locator('#icdSearch'),list=page.locator('#icdSuggestions');
+ const completed=page.waitForResponse(r=>new URL(r.url()).searchParams.get('q')==='diabet');
+ await search.focus();
+ await search.evaluate(el=>{
+  el.value='diabet';
+  el.dispatchEvent(new Event('input',{bubbles:true}));
+  el.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  el.blur();
+ });
+ await completed;
+ await expect(page.locator('#icdStatusText')).toContainText('për «diabet»');
+ await expect(list).toBeHidden();
+ await search.focus();
+ await expect(list.locator('.icd-suggestion-row').first()).toHaveAttribute('data-code','E11');
+ await expect(list.locator('.icd-suggestion-head')).not.toContainText('Duke rafinuar');
+ await expect(list.locator('.icd-suggestion-section').first()).toContainText('Nënkodet e E11');
+ expect(api.mutations).toEqual([]);
+});
+
+test('pasted ICD notation is preserved and an uncertain code correction needs a choice',async({page})=>{
+ const api=await setup(page);
+ const search=page.locator('#icdSearch'),first=page.locator('.icd-suggestion-row').first();
+ for(const input of ['ICD‑10: J 06,9','ICD 10 J069','j06.9']){
+  await search.fill(input);
+  await expect(first).toHaveAttribute('data-code','J06.9');
+  await expect(search).toHaveValue(input);
+  await expect(page.locator('.icd-exact')).toHaveText('Kodi i saktë');
+ }
+ await search.fill('I1O');
+ await expect(first).toHaveAttribute('data-code','I10');
+ await expect(first).toContainText('Shkrim i përafërt');
+ await expect(page.locator('.icd-exact')).toHaveCount(0);
+ await search.press('Enter');
+ await expect(page.locator('#icdSuggestions')).toBeVisible();
+ await expect(search).not.toHaveAttribute('aria-activedescendant',/.+/);
+ await search.press('ArrowDown');
+ await search.press('Enter');
+ await expect(page.locator('#nodeHero')).toContainText('I10');
+ expect(api.mutations).toEqual([]);
+});
