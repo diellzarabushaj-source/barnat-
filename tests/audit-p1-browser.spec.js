@@ -638,3 +638,45 @@ test('AKKPM quick selection, upper dose bound, conversion and stale response rej
   await expect(page.locator('.dz-result-copy')).toHaveCount(0);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
+
+test('AKKPM reference picker separates restricted brands and never reuses a combination dose',async({page})=>{
+  await page.setViewportSize({width:320,height:740});
+  await api(page);
+  await page.route('**/api/dosage?view=pediatric-common-reference*',route=>route.fulfill({json:pediatricReference}));
+  await page.route('**/api/dosage?view=pediatric-common-calculate',async route=>{
+    const result=require('../lib/pediatric-common-calculate-handler').calculate(pediatricReference,route.request().postDataJSON());
+    await route.fulfill({status:result.error?422:200,json:result});
+  });
+  await page.goto(`${baseURL}/dozologjia.html`);
+  const search=page.locator('#pediatricDrugSearch');
+  const options=page.locator('#pediatricDrugOptions');
+  const name='Vitamins B1 + B6 + B12';
+  await search.click();
+  await expect(page.getByRole('button',{name:/^Me skemë ·/})).toHaveAttribute('aria-pressed','true');
+  await expect(options.getByRole('option',{name:'Vitamin K1 · Phytomenadione'})).toHaveCount(0);
+  await page.getByRole('button',{name:/^Referenca ·/}).click();
+  await expect(options.getByRole('option',{name:'Vitamin K1 · Phytomenadione'})).toContainText('Kërkon protokoll');
+  await expect(options).not.toContainText('Pa llogaritje');
+  await search.fill('VITAGOBENS');
+  await options.getByRole('option',{name,exact:true}).click();
+  const v=marketVariant(name,v=>v.schemes.length);
+  await page.locator('#pediatricForm').selectOption(v.form.key);
+  await page.locator('#pediatricStrength').selectOption(v.id);
+  await page.locator('#pediatricWeight').fill('55');
+  await page.locator('#pediatricAgeUnit').selectOption('year');
+  await page.locator('#pediatricAge').fill('15');
+  await page.locator('#pediatricAgeConfirmed').check();
+  await page.locator('#pediatricSafetyConfirmed').check();
+  await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');
+  await search.fill('3BE');
+  const option=options.getByRole('option',{name,exact:true});
+  await expect(option).toContainText('Skema vlen për produkt tjetër');
+  await option.click();
+  await expect(page.locator('#pediatricPatient')).toBeHidden();
+  await expect(page.locator('.dz-review-heading')).toContainText('3BE · Vetëm për të rritur');
+  await expect(page.locator('.dz-market-measure')).toHaveCount(0);
+  await expect(page.locator('.dz-result-copy')).toHaveCount(0);
+  await page.locator('#pediatricAnswer .dz-result-next').click();
+  await expect(page.locator('#pediatricStrengthOptions')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

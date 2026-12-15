@@ -2160,7 +2160,7 @@ button,input,select{font:inherit}
 .dz-select-option:hover,.dz-select-option.is-active{background:#eaf0ff;color:#254790}
 .dz-select-section{display:block}
 .dz-select-option{gap:10px;justify-content:space-between}
-.dz-select-option-text{display:grid;gap:3px;min-width:0}
+.dz-select-option-text{display:grid;gap:3px;min-width:0;flex:1}
 .dz-select-option-name{overflow-wrap:anywhere}
 .dz-select-brand{font-size:12px;font-weight:500;line-height:1.45;color:#536478;overflow-wrap:anywhere}
 .dz-select-reference{flex:none;max-width:40%;padding:4px 7px;border:1px solid #c4d0e0;border-radius:6px;background:#edf2f8;color:#354d6b;font-size:11px;font-weight:650;line-height:1.4;letter-spacing:0;white-space:normal;overflow-wrap:anywhere;text-align:center}
@@ -2315,3 +2315,32 @@ button,input,select{font:inherit}
  #pediatricAnswer .dz-result-heading{flex-wrap:wrap}
  #pediatricAnswer .dz-result-context{flex:1 1 125px}
 }
+
+/* The drug picker separates calculable medicines from clinical references. */
+.dz-search-select .dz-drug-panel:not([hidden]){
+ display:flex;flex-direction:column;overflow:hidden;padding:5px;box-shadow:0 14px 34px #16254920
+}
+.dz-drug-results{display:block;overflow-y:auto;min-height:0;overscroll-behavior:contain;scroll-padding-block:42px 8px;scrollbar-width:thin;scrollbar-color:#d4d9ef transparent}
+.dz-drug-scopes:not([hidden]){
+ display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f0f2fb;padding:4px;border-radius:11px;margin:1px 1px 6px
+}
+.dz-drug-scope{background:none;border:1px solid transparent;color:#455675;font:inherit;font-weight:600;font-size:13px;line-height:1.35;min-height:44px;border-radius:8px;padding:6px 4px;cursor:pointer}
+.dz-drug-scope[aria-pressed=true]{background:white;color:#4030bc;border-color:#d7dafa;box-shadow:0 2px 4px #1724560a}
+.dz-drug-scope:focus-visible{outline:2px solid #5141c4;outline-offset:-2px}
+.dz-select-option-text :is(.dz-select-reference,.dz-select-availability),.dz-scheme-name{
+ display:flex;align-items:baseline;gap:6px;max-width:none;padding:0;border:none;border-radius:0;background:none;
+ color:#475976;font:inherit;font-size:12px;font-weight:520;line-height:1.45;white-space:normal;text-align:left;overflow-wrap:anywhere
+}
+.dz-select-option-text :is(.dz-select-reference,.dz-select-availability)::before,.dz-scheme-name::before{
+ content:'';display:inline-block;flex:0 0 6px;height:6px;border-radius:50%;background:#8b96b4;align-self:baseline;transform:translateY(-1px)
+}
+.dz-scheme-name{color:#076554}
+.dz-scheme-name::before{background:#15846c}
+.dz-select-option .dz-select-availability.is-available{background:#e9f7f1;border-color:transparent;color:#11634e}
+.dz-select-options .dz-select-option+.dz-select-option{border-top:1px solid #edf0fa}
+.dz-drug-panel .dz-select-group{background:#f3f5fc}
+.dz-drug-panel .dz-select-option-text{gap:3px}
+.dz-drug-panel .dz-select-option-name{font-weight:620}
+.dz-drug-panel .dz-select-option[aria-selected=true]::after{content:'✓';color:#4737c0;font-weight:700}
+.dz-drug-panel .dz-select-option.is-reference .dz-select-option-name{color:#20355c}
+@media(max-width:360px){.dz-drug-scope{font-size:12px}.dz-drug-panel .dz-select-option{padding:10px}}

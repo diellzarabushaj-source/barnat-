@@ -660,16 +660,86 @@
         "A11AA03"
       ],
       "componentPattern": "(?!)",
-      "summarySq": "Multivitamina me / pa minerale; produktet kanë përbërje të ndryshme, prandaj doza është specifike për produktin.",
+      "summarySq": "Multivitamina me / pa minerale; produktet kanë përbërje të ndryshme, prandaj doza është specifike për produktin. Vetëm shurupi Pikovit 150 mL, nga 1 deri në 14 vjeç.",
       "sources": [
+        {
+          "authority": "KRKA · Bosnjë dhe Hercegovinë",
+          "title": "KRKA · Pikovit 150 mL · 4.2",
+          "url": "https://www.krka.ba/_assets/Pikovit-sirup_SPC.pdf"
+        },
+        {
+          "authority": "AKPPM · Kosovë",
+          "title": "Identifikimi i produktit në regjistër",
+          "url": "https://akppm.rks-gov.net/CMS/Medias/Lista%20zyrtare%20e%20cmimeve%20te%20produkteve%20medicinale.pdf"
+        },
         {
           "authority": "NIH ODS · kontekst ushqyes, jo SmPC e produktit",
           "title": "Multivitamin/mineral supplements",
           "url": "https://ods.od.nih.gov/factsheets/MVMS-HealthProfessional/"
         }
       ],
-      "options": [],
-      "searchTerms": "PIKOVIT ® DUOVIT®"
+      "options": [
+        {
+          "label": "Pikovit · plotësim i vitaminave",
+          "eligibilitySq": "Vetëm shurupi Pikovit 150 mL, nga 1 deri në 14 vjeç.",
+          "mode": "clinicalRules",
+          "route": "oral",
+          "sourceUrl": "https://www.krka.ba/_assets/Pikovit-sirup_SPC.pdf",
+          "rules": [
+            {
+              "doseType": "fixed",
+              "min": 5,
+              "max": 5,
+              "unit": "mL",
+              "period": "dose",
+              "minMonths": 12,
+              "minInclusive": true,
+              "maxMonths": 48,
+              "maxInclusive": false,
+              "frequency": "2 herë/ditë",
+              "maxPerDay": 10,
+              "source": "KRKA · Pikovit 150 mL · 4.2",
+              "noteSq": "Pas ushqimit. Përmban sheqer dhe E124. Nuk rekomandohet në diabet. Kontrollo intolerancat ndaj sheqernave dhe burimet e tjera të vitaminave."
+            },
+            {
+              "doseType": "fixed",
+              "min": 5,
+              "max": 5,
+              "unit": "mL",
+              "period": "dose",
+              "minMonths": 48,
+              "minInclusive": true,
+              "maxMonths": 84,
+              "maxInclusive": false,
+              "frequency": "3 herë/ditë",
+              "maxPerDay": 15,
+              "source": "KRKA · Pikovit 150 mL · 4.2",
+              "noteSq": "Pas ushqimit. Përmban sheqer dhe E124. Nuk rekomandohet në diabet. Kontrollo intolerancat ndaj sheqernave dhe burimet e tjera të vitaminave."
+            },
+            {
+              "doseType": "fixed",
+              "min": 5,
+              "max": 5,
+              "unit": "mL",
+              "period": "dose",
+              "minMonths": 84,
+              "minInclusive": true,
+              "maxMonths": 180,
+              "maxInclusive": false,
+              "frequency": "3–4 herë/ditë",
+              "maxPerDay": 20,
+              "source": "KRKA · Pikovit 150 mL · 4.2",
+              "noteSq": "Pas ushqimit. Përmban sheqer dhe E124. Nuk rekomandohet në diabet. Kontrollo intolerancat ndaj sheqernave dhe burimet e tjera të vitaminave."
+            }
+          ],
+          "marketRequirePediatricPopulation": true,
+          "marketEvidenceKey": "pikovit-150ml-krka",
+          "marketProductLabel": "Pikovit · 150 mL",
+          "safetyConfirmation": "Konfirmoj shurupin KRKA me përbërjen për 5 mL sipas fletudhëzimit vendor. Përjashtova hipervitaminozën A/D, alergjitë dhe kundërindikacionet e tjera."
+        }
+      ],
+      "searchTerms": "PIKOVIT ® DUOVIT®",
+      "auditedAt": "2026-12-15"
     },
     {
       "name": "Vitamin D3 · Cholecalciferol",
@@ -764,16 +834,56 @@
         "A11DB"
       ],
       "componentPattern": "(?!)",
-      "summarySq": "Kombinime me doza të larta; jo të këmbyeshme me vitamina individuale. Disa ampula përmbajnë edhe lidokainë.",
+      "summarySq": "Kombinime me doza të larta; jo të këmbyeshme me vitamina individuale. Disa ampula përmbajnë edhe lidokainë. Vetëm mbi 14 vjeç, për këtë kombinim dhe fortësi.",
       "sources": [
+        {
+          "authority": "AEMPS · Spanjë",
+          "title": "AEMPS · Vitagobens B1 B6 B12 · 4.2",
+          "url": "https://cima.aemps.es/cima/dochtml/ft/86153/FT_86153.html"
+        },
+        {
+          "authority": "AKPPM · Kosovë",
+          "title": "Identifikimi i produktit në regjistër",
+          "url": "https://akppm.rks-gov.net/CMS/Medias/Lista%20zyrtare%20e%20cmimeve%20te%20produkteve%20medicinale.pdf"
+        },
         {
           "authority": "NIH ODS · kontekst klinik, jo SmPC e produktit",
           "title": "Vitamins B1 + B6 + B12",
           "url": "https://ods.od.nih.gov/factsheets/VitaminB6-HealthProfessional/"
         }
       ],
-      "options": [],
-      "searchTerms": "Ancopir Ancopir Neuromultivit VITAGOBENS 3BE"
+      "options": [
+        {
+          "label": "Vitagobens · mungesë e B1, B6 dhe B12",
+          "eligibilitySq": "Vetëm mbi 14 vjeç, për këtë kombinim dhe fortësi.",
+          "mode": "clinicalRules",
+          "route": "oral",
+          "sourceUrl": "https://cima.aemps.es/cima/dochtml/ft/86153/FT_86153.html",
+          "rules": [
+            {
+              "doseType": "fixed",
+              "min": 1,
+              "max": 1,
+              "unit": "unit",
+              "period": "dose",
+              "minMonths": 168,
+              "minInclusive": false,
+              "maxMonths": 216,
+              "maxInclusive": true,
+              "frequency": "1 herë/ditë",
+              "maxPerDay": 1,
+              "source": "AEMPS · Vitagobens B1 B6 B12 · 4.2",
+              "noteSq": "Rivlerëso nëse nuk ka përmirësim pas 7 ditësh. Zakonisht deri në 2 javë. Përdorimi i zgjatur i B6 në doza të larta rrezikon neuropati."
+            }
+          ],
+          "marketRequirePediatricPopulation": true,
+          "marketEvidenceKey": "vitagobens-b1-b6-b12",
+          "marketProductLabel": "Vitagobens",
+          "safetyConfirmation": "Verifikova fletudhëzimin vendor dhe kundërindikacionet, përfshirë alergjitë/kobaltin, levodopën, sëmundjen e Leber-it, ambliopinë nga duhani, insuficiencën renale ose hepatike, shtatzëninë dhe gjidhënien."
+        }
+      ],
+      "searchTerms": "Ancopir Ancopir Neuromultivit VITAGOBENS 3BE",
+      "auditedAt": "2026-12-15"
     },
     {
       "name": "Vitamin B complex",
@@ -1053,6 +1163,40 @@
       },
       "sourceUrl": "https://medikamente.basg.gv.at/documents/10989__DOTC_GEBR_INFO.pdf",
       "populationNoteSq": ""
+    },
+    {
+      "key": "pikovit-150ml-krka",
+      "id": "70d93347-6f1e-4021-b892-2fd1b7b8da28",
+      "drugName": "Multivitamins + minerals",
+      "fields": {
+        "registry_number": "1860",
+        "trade_name": "PIKOVIT ®",
+        "active_substance": "viamin",
+        "atc_code": "A11AA03",
+        "strength": "900 IU+100 IU+50 mg+1 mg+1 mg+0.60 mg+5 mg+2 mg+1 mcg",
+        "pharmaceutical_form": "Syrup",
+        "packaging": "Glass bottle with 150ml of syrup",
+        "approved_population": "Pediatric only"
+      },
+      "sourceUrl": "https://www.krka.ba/_assets/Pikovit-sirup_SPC.pdf",
+      "populationNoteSq": "Skemë nga fletudhëzimi ndërkombëtar. Konfirmo përputhjen me produktin vendor."
+    },
+    {
+      "key": "vitagobens-b1-b6-b12",
+      "id": "d129e970-c5bf-4ba5-9df3-5ece68bdc37d",
+      "drugName": "Vitamins B1 + B6 + B12",
+      "fields": {
+        "registry_number": "2090",
+        "trade_name": "VITAGOBENS",
+        "active_substance": "Thiamine hydrochloride; Pyridoxine hydrochloride; Cyanocobalamin",
+        "atc_code": "A11DB",
+        "strength": "250 mg+250 mg+500 mcg",
+        "pharmaceutical_form": "Film coated tablet",
+        "packaging": "Blister of aluminium/PVC-ACLAR®(PCTFE) contain 30 film-coated tablets",
+        "approved_population": "Pediatric and adult both"
+      },
+      "sourceUrl": "https://cima.aemps.es/cima/dochtml/ft/86153/FT_86153.html",
+      "populationNoteSq": "Skemë nga fletudhëzimi ndërkombëtar. Konfirmo përputhjen me produktin vendor."
     }
   ],
   "componentProducts": [
@@ -1120,6 +1264,52 @@
       "basis": "cholecalciferol",
       "sources": [
         "https://medikamente.basg.gv.at/documents/10989__DOTC_GEBR_INFO.pdf"
+      ]
+    },
+    {
+      "drugName": "Multivitamins + minerals",
+      "id": "70d93347-6f1e-4021-b892-2fd1b7b8da28",
+      "fields": {
+        "registry_number": "1860",
+        "trade_name": "PIKOVIT ®",
+        "active_substance": "viamin",
+        "atc_code": "A11AA03",
+        "strength": "900 IU+100 IU+50 mg+1 mg+1 mg+0.60 mg+5 mg+2 mg+1 mcg",
+        "pharmaceutical_form": "Syrup",
+        "packaging": "Glass bottle with 150ml of syrup",
+        "approved_population": "Pediatric only"
+      },
+      "value": 1,
+      "unit": "mL",
+      "perML": 1,
+      "basis": "",
+      "verifiedCombination": true,
+      "sources": [
+        "https://www.krka.ba/_assets/Pikovit-sirup_SPC.pdf",
+        "https://akppm.rks-gov.net/CMS/Medias/Lista%20zyrtare%20e%20cmimeve%20te%20produkteve%20medicinale.pdf"
+      ]
+    },
+    {
+      "drugName": "Vitamins B1 + B6 + B12",
+      "id": "d129e970-c5bf-4ba5-9df3-5ece68bdc37d",
+      "fields": {
+        "registry_number": "2090",
+        "trade_name": "VITAGOBENS",
+        "active_substance": "Thiamine hydrochloride; Pyridoxine hydrochloride; Cyanocobalamin",
+        "atc_code": "A11DB",
+        "strength": "250 mg+250 mg+500 mcg",
+        "pharmaceutical_form": "Film coated tablet",
+        "packaging": "Blister of aluminium/PVC-ACLAR®(PCTFE) contain 30 film-coated tablets",
+        "approved_population": "Pediatric and adult both"
+      },
+      "value": 1,
+      "unit": "unit",
+      "perML": null,
+      "basis": "",
+      "verifiedCombination": true,
+      "sources": [
+        "https://cima.aemps.es/cima/dochtml/ft/86153/FT_86153.html",
+        "https://akppm.rks-gov.net/CMS/Medias/Lista%20zyrtare%20e%20cmimeve%20te%20produkteve%20medicinale.pdf"
       ]
     }
   ]

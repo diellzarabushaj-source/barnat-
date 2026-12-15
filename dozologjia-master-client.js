@@ -7,7 +7,7 @@
   const CALCULATE_URL = '/api/dosage?view=pediatric-common-calculate';
   let referenceRevision = '';
   let referenceActive = false;
-  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=68-market-dose-safety-20261215';
+  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=69-market-product-review-20261215';
   const STATIC_FALLBACK_URL = '/data/pediatric-common-drugs-reference.json';
   const STATIC_AGE_DEFAULTS_URL = '/data/pediatric-weight-age-defaults.json';
   const CLINICAL_AUDIT_URL = '/data/pediatric-clinical-audit-v1.json';
@@ -481,10 +481,25 @@
     const scheme=variant?.schemes.find(s=>String(s.index)===byId('pediatricScheme').value);
     return {drug,entry,form,variant,scheme};
   };
+  function availabilityLabel(variants){
+    if(!variants.length)return 'Pa produkt në regjistër';
+    if(variants.every(v=>v.products.length && v.products.every(p=>p.approvedPopulation==='Adult only')))return 'Vetëm për të rritur';
+    const labels={
+      'product-unconfirmed':'Udhëzimi mungon','data-incomplete':'Verifiko fortësinë',
+      'specialist-context':'Kërkon protokoll','pediatric-restriction':'Kufizim pediatrik',
+      'registry-adult-only':'Vetëm për të rritur','combination-specific':'Kombinim pa skemë të verifikuar',
+      'formulation-specific':'Kërkon formë specifike','data-inconsistent':'Fortësi në konflikt',
+      'source-conflict':'Burime në konflikt','schedule-specific':'Kërkon skemë specifike',
+      'no-validated-regimen':'Skemë e pavërtetuar'
+    };
+    if(variants.every(v=>v.review?.labelSq==='Pikator i paverifikuar'))return 'Pikator i paverifikuar';
+    const statuses=new Set(variants.map(v=>v.review?.status));
+    return statuses.size===1?labels[[...statuses][0]]||'Vetëm referencë':'Shih kufizimet sipas produktit';
+  }
   function choices(id,items,placeholder){
     const select=byId(id);select.replaceChildren();
     const empty=node('option',placeholder);empty.value='';select.append(empty);
-    items.forEach(item=>{const option=node('option',item.label);option.value=String(item.id);if(item.availability)option.dataset.availability=item.availability;select.append(option);});
+    items.forEach(item=>{const option=node('option',item.label);option.value=String(item.id);if(item.availability)option.dataset.availability=item.availability;if(item.reason)option.dataset.referenceLabel=item.reason;select.append(option);});
     select.disabled=!items.length;
   }
   function showPatient(visible){
@@ -513,14 +528,31 @@
   function showVariantReview(variant){
     clearResult(variant.reason||'Për këtë produkt nuk ka skemë pediatrike aktive.');
     if(!variant.review)return;
-    byId('pediatricAnswer').prepend(node('strong',variant.review.labelSq,'dz-review-heading'));
+    const brands=[...new Set(variant.products.map(product=>product.name))];
+    const reason=variant.products.every(p=>p.approvedPopulation==='Adult only')
+      ? 'Vetëm për të rritur' : variant.review.labelSq;
+    const caption=brands.length===1?brands[0]+' · '+reason:reason;
+    byId('pediatricAnswer').prepend(node('strong',caption,'dz-review-heading'));
     const details=node('details',null,'dz-variant-review');
     details.append(node('summary','Burimet e kontrolluara · '+variant.review.reviewedAt));
     details.append(node('p',variant.review.scopeSq,'dz-market-note'));
     for(const source of variant.review.sources){
       const link=node('a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);
     }
-    byId('pediatricAnswer').append(details);
+    const host=byId('pediatricAnswer');
+    host.append(details);
+    // Return to a picker. Never switch a product, strength or route automatically.
+    const {entry,form}=selection();
+    const available=form.variants.some(v=>v.schemes.length);
+    const other=entry.forms.some(f=>f.variants.some(v=>v.schemes.length));
+    const target=available?'pediatricStrength':other?'pediatricForm':'pediatricDrug';
+    const action=node('button',available?'Shih fortësitë me skemë':other?'Shih format me skemë':'Kthehu te barnat','dz-result-next');
+    action.type='button';
+    action.addEventListener('click',()=>{
+      const picker=byId(target+'Search')||byId(target);
+      picker.focus();picker.click();
+    });
+    host.append(action);
   }
   function renderSources(drug){
     ['pediatricReferenceDetails','pediatricSourceDetails'].forEach(id=>{byId(id).hidden=!drug;byId(id).open=false;});
@@ -555,7 +587,11 @@
       else clearResult('Vetëm referencë. Rilidhu dhe rifresko faqen për të llogaritur.');
       return;
     }
-    choices('pediatricForm',(entry?.forms||[]).map(f=>({id:f.id,label:f.label,availability:f.variants.some(v=>v.schemes.length)?'active':'reference'})),'Zgjidh formën…');
+    const forms=(entry?.forms||[]).map(f=>{
+      const active=f.variants.some(v=>v.schemes.length);
+      return {id:f.id,label:f.label,availability:active?'active':'reference',reason:active?'':availabilityLabel(f.variants)};
+    });
+    choices('pediatricForm',forms.sort((a,b)=>Number(b.availability==='active')-Number(a.availability==='active')),'Zgjidh formën…');
     if(!entry?.forms.length)clearResult(referenceActive?'Nuk ka formë të konfirmuar në regjistrin e publikuar për këtë bar.':'Lidhja aktive mungon. Llogaritja nuk është e disponueshme.');
     else if(entry.forms.length===1){byId('pediatricForm').value=entry.forms[0].id;formChanged();}
     else nextChoice('pediatricForm','Zgjidh formën','Zgjidh formën e produktit që do të përdorësh.');
@@ -566,9 +602,18 @@
     const {form}=selection();
     choices('pediatricStrength',[],'Zgjidh fortësinë…');
     const select=byId('pediatricStrength');
-    for(const [active,title] of [[true,'Me skemë të verifikuar'],[false,'Pa llogaritje automatike']]){
+    for(const [active,title] of [[true,'Me skemë të verifikuar'],[false,'Vetëm referencë']]){
       const variants=(form?.variants||[]).filter(v=>Boolean(v.schemes.length)===active);if(!variants.length)continue;
-      const group=node('optgroup');group.label=title;variants.forEach(v=>{const option=node('option',v.label);option.value=v.id;group.append(option);});select.append(group);
+      const group=node('optgroup');group.label=title;variants.forEach(v=>{const option=node('option',v.label);option.value=v.id;
+        const brands=[...new Set(v.products.map(p=>p.name))];
+        option.dataset.brands=JSON.stringify(brands);option.dataset.searchTerms=brands.join(' ');
+        if(!active){
+          option.dataset.referenceOnly='true';
+          option.dataset.referenceLabel=availabilityLabel([v]);
+          const suffix=' · '+v.review?.labelSq;
+          option.dataset.displayName=v.label.endsWith(suffix)?v.label.slice(0,-suffix.length):v.label;
+        }
+        group.append(option);});select.append(group);
     }
     select.disabled=!form?.variants.length;
     if(form?.variants.length===1){select.value=form.variants[0].id;strengthChanged();}
@@ -778,11 +823,18 @@
           const brands=[...new Set(entry?.forms.flatMap(f=>f.variants.flatMap(v=>v.products.map(p=>p.name)))||[])];
           const option=node('option',drug.name);option.value=drug.name;
           option.dataset.searchTerms=[drug.searchTerms||'',...brands].join(' ');option.dataset.brands=JSON.stringify(brands);
-          if(entry&&!entry.forms.some(f=>f.variants.some(v=>v.schemes.length))){
-            option.dataset.referenceOnly='true';
-            const statuses=new Set(entry.forms.flatMap(f=>f.variants.map(v=>v.review?.status)).filter(Boolean));
-            const labels={'product-unconfirmed':'Udhëzimi mungon','data-incomplete':'Të dhëna të paplota','specialist-context':'Protokoll specifik','pediatric-restriction':'Kufizim pediatrik','data-inconsistent':'Të dhëna në konflikt','source-conflict':'Burime në konflikt','schedule-specific':'Skemë e veçantë','no-validated-regimen':'Pa skemë të vërtetuar'};
-            option.dataset.referenceLabel=statuses.size===1?labels[[...statuses][0]]||'Pa llogaritje':'Pa llogaritje';
+          if(entry){
+            const variants=entry.forms.flatMap(f=>f.variants);
+            const enabled=variants.filter(v=>v.schemes.length);
+            option.dataset.availability=enabled.length?'active':'reference';
+            if(!enabled.length){
+              option.dataset.referenceOnly='true';
+              option.dataset.referenceLabel=availabilityLabel(variants);
+            }else if(enabled.length<variants.length){
+              const brandsWithScheme=[...new Set(enabled.flatMap(v=>v.products.map(p=>p.name)))];
+              option.dataset.activeBrands=JSON.stringify(brandsWithScheme);
+              if(brandsWithScheme.join(' · ').length<=40)option.dataset.schemeBrands=brandsWithScheme.join(' · ');
+            }
           }
           group.append(option);
         });picker.append(group);
@@ -803,9 +855,26 @@
         });
         quick.append(button);
       }
+      // A search for a restricted brand in a mixed group must never restore
+      // a previous dose for another brand, even if the group is unchanged.
+      picker.addEventListener('pediatric:brand-reference',event=>{
+        drugChanged();
+        const {entry}=selection();
+        const matches=entry?.forms.flatMap(f=>f.variants).filter(v=>!v.schemes.length &&
+          v.products.some(p=>event.detail.includes(p.name)))||[];
+        if(matches.length===1){
+          const v=matches[0];
+          byId('pediatricForm').value=v.form.key;
+          byId('pediatricForm').dispatchEvent(new Event('change',{bubbles:true}));
+          byId('pediatricStrength').value=v.id;
+          byId('pediatricStrength').dispatchEvent(new Event('change',{bubbles:true}));
+        }else if(matches.length){
+          clearResult('Për produktet e kërkuara mungon një skemë e verifikuar. Kontrollo formën dhe fortësinë.');
+        }
+      });
       picker.addEventListener('change',drugChanged);byId('pediatricForm').addEventListener('change',formChanged);
       document.addEventListener('pediatric:choice-editing',()=>clearResult('Zgjidh një rezultat nga lista.'));
-      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else if(!selection().drug)drugChanged();else clearResult('Zgjidh formën dhe skemën.');});
+      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else if(!selection().drug||!selection().entry?.forms.length)drugChanged();else clearResult('Zgjidh formën dhe skemën.');});
       byId('pediatricStrength').addEventListener('change',strengthChanged);byId('pediatricScheme').addEventListener('change',schemeChanged);
       byId('pediatricWeight').addEventListener('input',()=>{byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;if(!byId('pediatricWeight').value.trim()){ageEdited=false;byId('pediatricAge').value='';byId('pediatricAgeUnit').value='month';byId('pediatricSafetyConfirmed').checked=false;}suggestAge();schedule();});
       byId('pediatricAge').addEventListener('input',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;schedule();});

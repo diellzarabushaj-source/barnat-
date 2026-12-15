@@ -30,6 +30,33 @@
     const list = make('span', 'dz-select-options'); list.id = select.id + 'Options'; list.hidden = true;
     list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', title);
     input.setAttribute('aria-controls', list.id);
+    const panel = isDrug ? make('span','dz-select-options dz-drug-panel') : list;
+    const tabs = make('span','dz-drug-scopes');
+    let scope = 'active';
+    let referenceMatches = new Map();
+    if (isDrug) {
+      list.className='dz-drug-results';
+      list.hidden=false;
+      panel.hidden=true;
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label','Lloji i listës');
+      for(const mode of ['active','reference']){
+        const button=make('button','dz-drug-scope');
+        button.type='button';
+        button.dataset.mode=mode;
+        button.setAttribute('aria-controls',list.id);
+        button.addEventListener('pointerdown',event=>event.preventDefault());
+        button.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          scope=mode;render();input.focus({preventScroll:true});
+        });
+        button.addEventListener('keydown',event=>{
+          if(event.key==='Escape'){event.preventDefault();close();input.focus({preventScroll:true});}
+        });
+        tabs.append(button);
+      }
+      panel.append(tabs,list);
+    }
     let open = false, editing = false, matches = [], active = -1, lastValue = select.value;
     const selectedText = () => isDrug && !select.value ? '' : select.selectedOptions[0]?.textContent || '';
     const index = new WeakMap();
@@ -47,7 +74,7 @@
     }
     function close(committed = false) {
       const cancelled = editing && !committed; editing = false;
-      open = false; list.hidden = true; input.value = selectedText();
+      open = false; panel.hidden = true; scope='active'; input.value = selectedText();
       clear.hidden = true; host.classList.remove('is-editing'); status.textContent = '';
       input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
       if (cancelled) host.dispatchEvent(new CustomEvent('pediatric:choice-cancel', {bubbles:true}));
@@ -57,8 +84,8 @@
       const top = viewport?.offsetTop || 0, bottom = top + (viewport?.height || innerHeight);
       const below = bottom - rect.bottom - 12, above = rect.top - top - 12;
       const upward = below < 180 && above > below;
-      list.classList.toggle('is-above', upward);
-      list.style.maxHeight = Math.max(100, Math.min(320, upward ? above : below)) + 'px';
+      panel.classList.toggle('is-above', upward);
+      panel.style.maxHeight = Math.max(100, Math.min(isDrug ? 390 : 320, upward ? above : below)) + 'px';
     }
     function highlight(index) {
       active = index;
@@ -71,14 +98,18 @@
     function choose(option) {
       if (!option || option.disabled || select.disabled) return;
       const unchanged = option.value === select.value, wasEditing = editing;
+      const restrictedBrands = referenceMatches.get(option);
       select.value = option.value; lastValue = select.value; close(true);
       // A search for the already-selected value must not reset patient confirmations.
-      if (!unchanged) select.dispatchEvent(new Event('change', {bubbles:true}));
+      if(restrictedBrands) {
+        select.dispatchEvent(new CustomEvent('pediatric:brand-reference',{bubbles:true,detail:restrictedBrands}));
+      }else if (!unchanged) select.dispatchEvent(new Event('change', {bubbles:true}));
       else if (wasEditing) host.dispatchEvent(new CustomEvent('pediatric:choice-cancel', {bubbles:true}));
       input.focus({preventScroll:true});
       if (matchMedia('(pointer:coarse)').matches) input.blur();
     }
     function render(query = '') {
+      referenceMatches.clear();
       const terms = normalize(query).split(' ').filter(Boolean);
       clear.hidden = !terms.length; host.classList.toggle('is-editing', Boolean(terms.length));
       const key = terms.join(' ');
@@ -88,6 +119,21 @@
       };
       matches = [...select.options].filter(option => !option.disabled &&
         (!terms.length || (option.value && terms.every(term => searchFields(option).text.includes(term)))));
+      if(isDrug){
+        const candidates=matches.filter(option=>option.value);
+        const active=candidates.filter(option=>option.dataset.availability==='active');
+        const limited=candidates.filter(option=>option.dataset.availability==='reference');
+        // Typing always searches the full register, including reference-only products.
+        tabs.hidden=Boolean(key)||!active.length||!limited.length;
+        if(!tabs.hidden){
+          for(const button of tabs.children){
+            const enabled=button.dataset.mode==='active';
+            button.textContent=enabled?'Me skemë · '+active.length:'Referenca · '+limited.length;
+            button.setAttribute('aria-pressed',String(button.dataset.mode===scope));
+          }
+          matches=scope==='active'?active:limited;
+        }else matches=candidates;
+      }
       if (isDrug && key) matches.sort((a,b) => rank(a) - rank(b));
       list.replaceChildren(); active = -1; input.removeAttribute('aria-activedescendant');
       let previousGroup = '', groupHost = list;
@@ -106,7 +152,7 @@
         const row = make('span', 'dz-select-option');
         row.id = select.id + 'Option' + index; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(option.value === select.value));
         row.setAttribute('aria-label', option.textContent);
-        const text = make('span', 'dz-select-option-text'); text.append(make('span', 'dz-select-option-name', option.textContent)); row.append(text);
+        const text = make('span', 'dz-select-option-text'); text.append(make('span', 'dz-select-option-name', option.dataset.displayName||option.textContent)); row.append(text);
         const descriptions = [];
         const {name,aliases} = searchFields(option);
         const brandMatches = key && !terms.every(term => name.includes(term))
@@ -116,14 +162,27 @@
           const note = make('span', 'dz-select-brand', brandNotes.slice(0, 2).join(' · ') + (brandNotes.length > 2 ? ' +' + (brandNotes.length - 2) : ''));
           note.id = row.id + 'Brand'; text.append(note); descriptions.push(note.id);
         }
-        if (option.dataset.referenceOnly === 'true') {
-          const badge = make('span', 'dz-select-reference', option.dataset.referenceLabel || 'Pa llogaritje'); badge.id = row.id + 'Status';
-          row.append(badge); descriptions.push(badge.id);
+        let differentBrand=false;
+        if(isDrug && brandMatches.length && option.dataset.activeBrands){
+          const enabled=new Set(JSON.parse(option.dataset.activeBrands));
+          differentBrand=!brandMatches.some(item=>enabled.has(item.brand));
+          if(differentBrand)referenceMatches.set(option,brandMatches.map(item=>item.brand));
         }
-        if(option.dataset.availability){
+        if(isDrug&&option.dataset.schemeBrands&&!brandMatches.length){
+          const note=make('span','dz-scheme-name','Me skemë · '+option.dataset.schemeBrands);
+          note.id=row.id+'Schemes';text.append(note);descriptions.push(note.id);
+        }
+        if (option.dataset.referenceOnly === 'true'||differentBrand) {
+          const badge = make('span', 'dz-select-reference', differentBrand?'Skema vlen për produkt tjetër':option.dataset.referenceLabel || 'Vetëm referencë'); badge.id = row.id + 'Status';
+          text.append(badge); descriptions.push(badge.id);
+          row.classList.add('is-reference');
+        }
+        if(!isDrug&&option.dataset.availability){
           const available=option.dataset.availability==='active';
-          const badge=make('span','dz-select-availability'+(available?' is-available':''),available?'Me skemë':'Pa llogaritje');
-          badge.id=row.id+'Availability';row.append(badge);descriptions.push(badge.id);
+          const badge=make('span','dz-select-availability'+(available?' is-available':''),available?'Me skemë':option.dataset.referenceLabel||'Vetëm referencë');
+          badge.id=row.id+'Availability';
+          if(available)row.append(badge);else text.append(badge);
+          descriptions.push(badge.id);
         }
         if (descriptions.length) row.setAttribute('aria-describedby', descriptions.join(' '));
         row.addEventListener('pointerdown', event => event.preventDefault());
@@ -139,7 +198,7 @@
     }
     function show(query = '') {
       if (select.disabled) return;
-      open = true; list.hidden = false; input.setAttribute('aria-expanded', 'true'); render(query);
+      open = true; panel.hidden = false; input.setAttribute('aria-expanded', 'true'); render(query);
     }
     function sync() {
       input.disabled = select.disabled; arrow.disabled = select.disabled;
@@ -154,7 +213,7 @@
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); close(); }
-      else if (event.key === 'Tab') close();
+      else if (event.key === 'Tab' && (!isDrug || tabs.hidden || event.shiftKey)) close();
       else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault(); if (!open) show();
         if (matches.length) highlight(active < 0 ? (event.key === 'ArrowDown' ? 0 : matches.length - 1) : (active + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
@@ -173,7 +232,7 @@
     window.addEventListener('resize', () => { if (open) position(); });
     window.visualViewport?.addEventListener('resize', () => { if (open) position(); });
     select.addEventListener('change', () => { close(true); sync(); });
-    select.before(host); host.append(select, input, clear, arrow, list, status);
+    select.before(host); host.append(select, input, clear, arrow, panel, status);
     if (isDrug) {
       const search = make('button', 'dz-open-search');
       search.type = 'button';

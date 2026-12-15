@@ -68,6 +68,54 @@ assert.deepEqual([split.split,split.perDoseMin,split.perDoseMax,split.selectedMe
 const iv=variants('Paracetamol').find(v=>v.form.route==='injectable'&&v.concentration.containerML===10&&v.schemes.length);
 assert.equal(dose('Paracetamol',iv,iv.schemes[0].index,8,1).selectedMeasure.min,6);
 assert.ok(dose('Paracetamol',iv,para.schemes[0].index,8,1).error);
+// These are whole-product schedules. Other brands, presentations, patient
+// ages and unconfirmed product checks must not inherit either schedule.
+const multi='Multivitamins + minerals',combo='Vitamins B1 + B6 + B12';
+const byId=(name,id)=>variants(name).find(v=>v.products.some(p=>Number(p.registryNumber)===id));
+const pik=byId(multi,1860),vit=byId(combo,2090);
+for(const [name,v] of [[multi,pik],[combo,vit]]){
+  assert.equal(v.schemes.length,1);
+  const index=v.schemes[0].index;
+  assert.equal(dose(name,v,index,50,14,'year',{safetyConfirmed:false}).needsSafetyConfirmation,true);
+  assert.equal(dose(name,v,index,50,14,'year',{ageConfirmed:false}).needsAgeConfirmation,true);
+  for(const other of variants(name).filter(variant=>variant!==v)){
+    assert.equal(other.schemes.length,0);
+    assert.ok(dose(name,other,index,50,15).error);
+  }
+}
+const syrup=months=>dose(multi,pik,pik.schemes[0].index,20,months,'month');
+assert.ok(syrup(11).error);
+for(const [age,max] of [[12,10],[47,10],[48,15],[83,15],[84,20],[179,20]]){
+  const result=syrup(age);
+  limits(result,5,5,max);
+  assert.equal(result.selectedMeasure.unit,'mL');
+  assert.equal(result.selectedMeasure.max,5);
+}
+assert.ok(syrup(180).error);
+const tablets=age=>dose(combo,vit,vit.schemes[0].index,55,age);
+assert.ok(tablets(14).error);
+limits(tablets(15),1,1,1);
+assert.equal(tablets(15).selectedMeasure.unit,'tabletë');
+assert.equal(tablets(18).selectedMeasure.min,1);
+assert.ok(tablets(18.1).error);
+const D3='Vitamin D3 · Cholecalciferol';
+for(const [id,value,perML] of [[1771,50000,5],[3966,14400,1],[3965,200000,1],[3964,300000,1]]){
+  const v=byId(D3,id);
+  assert.equal(v.concentration.value,value);
+  assert.equal(v.concentration.perML,perML);
+  assert.equal(v.schemes.length,0);
+  assert.ok(!v.concentration.perDrop);
+}
+for(const id of [2258,2259,3951]){
+  const v=byId(D3,id);
+  assert.equal(v.concentration.value,null);
+  assert.equal(v.schemes.length,0);
+}
+assert.notEqual(byId(D3,1770).id,byId(D3,1771).id);
+const b6=byId('Vitamin B6 · Pyridoxine',2661);
+assert.equal(b6.concentration.value,50);
+assert.equal(b6.concentration.perML,1);
+assert.equal(b6.schemes.length,0);
 const patients=[[0,3],[7,3.5],[21,4],[28,4],[65,6],[100,6],[180,9],[365,10],[730,12],[1095,14],
   [1500,16],[2000,20],[2500,25],[3000,28],[3500,35],[4000,40],[4500,50],[5500,55],[6250,75],[6500,95],[18,65,'year']];
 let blocked=0,checks=0;
@@ -92,5 +140,5 @@ for(const {name} of drugs)for(const v of variants(name)){
     assert.ok(matched,name+' '+v.label+' '+s.label);
   }
 }
-assert.deepEqual([checks,blocked],[8379,201]);
+assert.deepEqual([checks,blocked],[8421,199]);
 console.log('Pediatric AKKPM oral limits, route isolation, '+checks+' boundary checks and '+blocked+' restricted variants passed.');
