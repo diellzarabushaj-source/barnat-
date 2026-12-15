@@ -19,7 +19,8 @@
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-label', title);
     input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
     if (select.getAttribute('aria-describedby')) input.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
-    const arrow = make('button', 'dz-select-arrow', '⌄'); arrow.type = 'button'; arrow.tabIndex = -1;
+    const isDrug = select.id === 'pediatricDrug';
+    const arrow = make('button', 'dz-select-arrow'); arrow.type = 'button'; arrow.tabIndex = -1;
     arrow.setAttribute('aria-label', 'Hap zgjedhjet për ' + title);
     const clear = make('button', 'dz-select-clear', '×'); clear.type = 'button'; clear.hidden = true;
     clear.setAttribute('aria-label', 'Pastro kërkimin për ' + title);
@@ -30,7 +31,20 @@
     list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', title);
     input.setAttribute('aria-controls', list.id);
     let open = false, editing = false, matches = [], active = -1, lastValue = select.value;
-    const selectedText = () => select.selectedOptions[0]?.textContent || '';
+    const selectedText = () => isDrug && !select.value ? '' : select.selectedOptions[0]?.textContent || '';
+    const index = new WeakMap();
+    function searchFields(option) {
+      if (!index.has(option)) {
+        let brands = [];
+        try { brands = JSON.parse(option.dataset.brands || '[]'); } catch {}
+        const name = normalize(option.textContent);
+        const aliases = Array.isArray(brands) ? brands.filter(x => typeof x === 'string').map(brand => ({brand, key:normalize(brand)})) : [];
+        const keys = [name, ...aliases.map(x => x.key)];
+        const text = normalize([name, option.parentElement?.label, option.dataset.searchTerms].filter(Boolean).join(' '));
+        index.set(option, {name, aliases, keys, text});
+      }
+      return index.get(option);
+    }
     function close(committed = false) {
       const cancelled = editing && !committed; editing = false;
       open = false; list.hidden = true; input.value = selectedText();
@@ -62,11 +76,19 @@
       if (!unchanged) select.dispatchEvent(new Event('change', {bubbles:true}));
       else if (wasEditing) host.dispatchEvent(new CustomEvent('pediatric:choice-cancel', {bubbles:true}));
       input.focus({preventScroll:true});
+      if (matchMedia('(pointer:coarse)').matches) input.blur();
     }
     function render(query = '') {
       const terms = normalize(query).split(' ').filter(Boolean);
       clear.hidden = !terms.length; host.classList.toggle('is-editing', Boolean(terms.length));
-      matches = [...select.options].filter(option => !option.disabled && terms.every(term => normalize(option.textContent + ' ' + (option.parentElement?.label || '')+' '+(option.dataset.searchTerms||'')).includes(term)));
+      const key = terms.join(' ');
+      const rank = option => {
+        const {keys} = searchFields(option);
+        return keys.includes(key) ? 0 : keys.some(value => value.startsWith(key)) ? 1 : 2;
+      };
+      matches = [...select.options].filter(option => !option.disabled &&
+        (!terms.length || (option.value && terms.every(term => searchFields(option).text.includes(term)))));
+      if (isDrug && key) matches.sort((a,b) => rank(a) - rank(b));
       list.replaceChildren(); active = -1; input.removeAttribute('aria-activedescendant');
       let previousGroup = '', groupHost = list;
       matches.forEach((option, index) => {
@@ -86,11 +108,10 @@
         row.setAttribute('aria-label', option.textContent);
         const text = make('span', 'dz-select-option-text'); text.append(make('span', 'dz-select-option-name', option.textContent)); row.append(text);
         const descriptions = [];
-        let brands = [];
-        try { const value = JSON.parse(option.dataset.brands || '[]'); if (Array.isArray(value)) brands = value.filter(value => typeof value === 'string'); } catch {}
-        const brandMatches = terms.length && !terms.every(term => normalize(option.textContent).includes(term))
-          ? brands.filter(brand => terms.every(term => normalize(brand).includes(term))) : [];
-        const brandNotes = brandMatches.length ? brandMatches : option.dataset.referenceOnly === 'true' ? brands : [];
+        const {name,aliases} = searchFields(option);
+        const brandMatches = key && !terms.every(term => name.includes(term))
+          ? aliases.filter(alias => terms.every(term => alias.key.includes(term))) : [];
+        const brandNotes = (brandMatches.length ? brandMatches : option.dataset.referenceOnly === 'true' ? aliases : []).map(alias=>alias.brand);
         if (brandNotes.length) {
           const note = make('span', 'dz-select-brand', brandNotes.slice(0, 2).join(' · ') + (brandNotes.length > 2 ? ' +' + (brandNotes.length - 2) : ''));
           note.id = row.id + 'Brand'; text.append(note); descriptions.push(note.id);
@@ -113,6 +134,7 @@
       if (!matches.length) { const empty = make('span', 'dz-select-empty', 'Nuk u gjet asnjë rezultat.'); empty.setAttribute('role', 'status'); list.append(empty); }
       const count = matches.filter(option => option.value).length;
       status.textContent = count === 1 ? '1 rezultat. Shtyp Enter për ta zgjedhur.' : `${count} rezultate. Përdor shigjetat për të zgjedhur.`;
+      list.scrollTop = 0;
       position();
     }
     function show(query = '') {
@@ -121,6 +143,7 @@
     }
     function sync() {
       input.disabled = select.disabled; arrow.disabled = select.disabled;
+      if (isDrug) input.placeholder = select.disabled ? selectedText() || 'Duke ngarkuar…' : 'Emri i barit ose substanca…';
       if (!open || lastValue !== select.value || select.disabled) close(true);
       else render(input.value);
       lastValue = select.value;
@@ -151,6 +174,20 @@
     window.visualViewport?.addEventListener('resize', () => { if (open) position(); });
     select.addEventListener('change', () => { close(true); sync(); });
     select.before(host); host.append(select, input, clear, arrow, list, status);
+    if (isDrug) {
+      const search = make('button', 'dz-open-search');
+      search.type = 'button';
+      search.setAttribute('aria-label','Zgjidh barin');
+      search.title = 'Zgjidh barin · Ctrl K';
+      search.addEventListener('click', event => {
+        event.preventDefault();
+        if (select.disabled) return;
+        input.focus({preventScroll:true});
+        show();
+        input.select();
+      });
+      host.prepend(search);
+    }
     if (label) label.htmlFor = input.id;
     select.tabIndex = -1; select.setAttribute('aria-hidden', 'true'); select.dataset.searchEnhanced = 'true';
     select.classList.add('dz-select-native');

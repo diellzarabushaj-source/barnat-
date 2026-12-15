@@ -384,11 +384,20 @@ for(const width of [320,390,1440])test(`Pediatric AKKPM drug-form-strength-weigh
   await expect(page.locator('#pediatricWeight')).toHaveValue('10');
   await expect(page.locator('#pediatricAnswer')).toContainText('Konfirmo ose ndrysho');
   await page.locator('#pediatricAgeConfirmed').check();
+  await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();
+  await expect(page.locator('.dz-market-measure')).toHaveCount(0);
+  await page.locator('#pediatricSafetyConfirmed').check();
   await expect(page.locator('.dz-common-result-dose')).toHaveText('150 mg');
   await expect(page.locator('.dz-market-measure')).toHaveText('6,25 mL');
   await page.locator('#pediatricAge').fill('0.5');
   await expect(page.locator('.dz-common-result-dose')).toHaveCount(0);
   await page.locator('#pediatricAgeConfirmed').check();
+  await expect(page.locator('#pediatricAnswer')).toContainText('në ditë');
+  await page.locator('#pediatricAgeUnit').selectOption('day');
+  await page.locator('#pediatricAge').fill('15');
+  await page.locator('#pediatricAgeConfirmed').check();
+  await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();
+  await page.locator('#pediatricSafetyConfirmed').check();
   await expect(page.locator('.dz-common-result-dose')).toHaveText('100 mg');
   await page.locator('#pediatricWeight').fill('');
   await expect(page.locator('#pediatricAge')).toHaveValue('');
@@ -451,7 +460,7 @@ test('AKKPM concise indications follow actual age and verified oral product',asy
  await page.locator('#pediatricScheme').selectOption({label:'Refluks gastroezofageal'});
  await page.locator('#pediatricWeight').fill('40');await page.locator('#pediatricAgeUnit').selectOption('year');await page.locator('#pediatricAge').fill('12');await page.locator('#pediatricAgeConfirmed').check();await page.locator('#pediatricSafetyConfirmed').check();
  await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');await expect(page.locator('#pediatricAnswer')).toContainText('Nga goja');await expect(page.locator('#pediatricAnswer')).toContainText('mos e ndaj');
- await page.locator('#pediatricAge').fill('11');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAnswer')).toContainText('Nuk ka skemë');
+ await page.locator('#pediatricAge').fill('11');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAnswer')).toContainText('Nuk ka skemë');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -502,11 +511,11 @@ for(const width of [390,1440])test(`AKKPM diclofenac keeps sachets, pediatric in
  await page.locator('#pediatricForm').selectOption(supp.form.key);await page.locator('#pediatricStrength').selectOption(supp.id);await page.locator('#pediatricScheme').selectOption({label:'Dhimbje pas operacionit · rektal'});
  await expect(page.locator('#pediatricSchemeNote')).toContainText('6–12 vjeç');await page.locator('#pediatricWeight').fill('12');await page.locator('#pediatricAgeUnit').selectOption('year');await page.locator('#pediatricAge').fill('2');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricAnswer')).toContainText('6–12 vjeç');await expect(page.locator('.dz-market-measure')).toHaveCount(0);
  await page.locator('#pediatricScheme').selectOption({label:'Dhimbje me inflamacion · Voltaren · 2–5 vjeç'});await expect(page.locator('#pediatricSchemeNote')).toContainText('13 deri nën 20 kg');await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('#pediatricAnswer')).toContainText('13 deri nën 20 kg');
- await page.locator('#pediatricWeight').fill('13');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('1 supozitor');await expect(page.locator('#pediatricAnswer')).toContainText('12,5 mg');await expect(page.locator('#pediatricAnswer')).toContainText('2 herë/ditë');
+ await page.locator('#pediatricWeight').fill('13');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('1 supozitor');await expect(page.locator('#pediatricAnswer')).toContainText('12,5 mg');await expect(page.locator('#pediatricAnswer')).toContainText('2 herë/ditë');
  const sachet=marketVariant('Diclofenac',v=>v.products.some(p=>p.id==='23bc3fce-378b-4f56-969b-c1ffd88e2af6'));
  await page.locator('#pediatricForm').selectOption(sachet.form.key);await page.locator('#pediatricStrength').selectOption(sachet.id);await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricForm option:checked')).toHaveText('Pluhur për tretje · qese');await expect(page.locator('#pediatricSchemeNote')).toContainText('14 deri në 18 vjeç');
  await page.locator('#pediatricWeight').fill('50');await page.locator('#pediatricAgeUnit').selectOption('year');await page.locator('#pediatricAge').fill('14');await page.locator('#pediatricAgeConfirmed').check();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('1 qese');await expect(page.locator('#pediatricAnswer')).toContainText('50 mg');await expect(page.locator('#pediatricAnswer')).toContainText('100 mg/24 orë');await expect(page.locator('.dz-market-measure')).not.toContainText('mL');
- await page.locator('#pediatricAge').fill('13');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAnswer')).toContainText('14 deri në 18 vjeç');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator('#pediatricAge').fill('13');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAnswer')).toContainText('14 deri në 18 vjeç');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 for(const width of [390,1440])test(`AKKPM searchable choices commit explicitly and reset dependent fields at ${width}px`,async({page})=>{
@@ -534,7 +543,7 @@ for(const width of [390,1440])test(`AKKPM reviewed formulations keep ratios, who
  await page.locator('#pediatricWeight').fill('');await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAge')).toHaveValue('');await page.locator('#pediatricWeight').fill('20');await expect(page.locator('#pediatricAge')).toHaveValue('66');await page.locator('#pediatricAgeConfirmed').check();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('7,5 mL');
  const supp=marketVariant('Paracetamol',v=>v.products.some(p=>p.id==='fa21a4b2-38c2-4b3c-96a2-81ce3e95672e'));
  await choose('Paracetamol',supp);await patient(8,1);await expect(page.locator('.dz-market-measure')).toHaveText('1 supozitor');await expect(page.locator('#pediatricAnswer')).toContainText('450 mg/24 orë');
- await page.locator('#pediatricWeight').fill('10');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricAnswer')).toContainText('600 mg/24 orë');
+ await page.locator('#pediatricWeight').fill('10');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('#pediatricAnswer')).toContainText('600 mg/24 orë');
  const restricted=marketVariant('Levofloxacin',v=>!v.schemes.length&&v.form.route==='oral');await choose('Levofloxacin',restricted);await expect(page.locator('#pediatricPatient')).toBeHidden();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('#pediatricAnswer')).toContainText('kundërindikon');await page.locator('.dz-variant-review summary').click();await expect(page.locator('.dz-variant-review a').first()).toHaveAttribute('href','https://www.medicines.org.uk/emc/product/12130/smpc');await expect(page.locator('.dz-variant-review')).toContainText('nuk zëvendëson');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
@@ -549,7 +558,7 @@ for(const width of [390,1440])test(`AKKPM inhaler products and modified-release 
  const oral=marketVariant('Salbutamol',v=>v.form.key==='oral-liquid'&&v.schemes.length);await choose('Salbutamol',oral);await patient(12,2);await expect(page.locator('.dz-market-measure')).toHaveText('2,5 mL');
  const aldo=marketVariant('Salbutamol',v=>v.products.some(p=>p.id==='4d8871a6-bf43-420a-95b8-85eb06125879'));await choose('Salbutamol',aldo);await patient(20,4);await expect(page.locator('.dz-market-measure')).toHaveText('1 inhalim');await expect(page.locator('.dz-common-result-dose')).toHaveText('100 mcg');await expect(page.locator('#pediatricAnswer')).toContainText('400 mcg/24 orë');await expect(page.locator('#pediatricAnswer')).not.toContainText('mL');
  const salres=marketVariant('Salbutamol',v=>v.products.some(p=>p.id==='0c0a36c0-9167-43c5-aac1-b6e5451a05bf'));await choose('Salbutamol',salres);await patient(12,2);await expect(page.locator('.dz-market-measure')).toHaveText('1–2 inhalime');await expect(page.locator('#pediatricAnswer')).toContainText('800 mcg/24 orë');
- const klacid=marketVariant('Clarithromycin',v=>v.products.some(p=>p.id==='151d0b8c-b23e-456f-a6f5-52582972f42b'));await choose('Clarithromycin',klacid);await patient(45,13);await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');await expect(page.locator('#pediatricAnswer')).toContainText('1 herë/ditë');await page.locator('#pediatricScheme').selectOption(String(klacid.schemes[1].index));await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('2 tableta');await expect(page.locator('#pediatricAnswer')).toContainText('1 herë/ditë');await page.locator('#pediatricAge').fill('12');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);
+ const klacid=marketVariant('Clarithromycin',v=>v.products.some(p=>p.id==='151d0b8c-b23e-456f-a6f5-52582972f42b'));await choose('Clarithromycin',klacid);await patient(45,13);await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');await expect(page.locator('#pediatricAnswer')).toContainText('1 herë/ditë');await page.locator('#pediatricScheme').selectOption(String(klacid.schemes[1].index));await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('2 tableta');await expect(page.locator('#pediatricAnswer')).toContainText('1 herë/ditë');await page.locator('#pediatricAge').fill('12');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -568,7 +577,7 @@ for(const width of [390,1440])test(`AKKPM six new medicines have distinct groups
  const dex=marketVariant('Dexamethasone',v=>v.products.some(p=>p.id==='eb0ca769-5f0f-479c-aad0-bb2390e43eee'));await choose('Dexamethasone',dex);await patient(12,2);await expect(page.locator('.dz-market-measure')).toHaveText('2,162 mL');await expect(page.locator('#pediatricAnswer')).toContainText('3,33 mg bazë/mL');await expect(page.locator('#pediatricAnswer')).toContainText('deksametazon bazë');
  const methyl=marketVariant('Methylprednisolone',v=>v.products.some(p=>p.id==='9a674997-e803-426a-8fbf-7da99a6c4ba9'));await choose('Methylprednisolone',methyl);await patient(20,5);await expect(page.locator('.dz-market-measure')).toHaveText('20–40 mg');await expect(page.locator('#pediatricAnswer')).toContainText('Vëllimi pas rikonstituimit');
  const supra=marketVariant('Chloropyramine hydrochloride',v=>v.products.some(p=>p.id==='a4bf5af7-068c-494a-a759-a3dc6ae0f8fa'));await choose('Chloropyramine hydrochloride',supra);await patient(10,2);await expect(page.locator('.dz-market-measure')).toHaveText('0,5 mL');await expect(page.locator('#pediatricAnswer')).toContainText('fillestare IM');
- const ketoprofen=marketVariant('Ketoprofen',v=>v.schemes.length);await choose('Ketoprofen',ketoprofen);await patient(50,17);await expect(page.locator('.dz-market-measure')).toHaveCount(0);await page.locator('#pediatricAge').fill('18');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');
+ const ketoprofen=marketVariant('Ketoprofen',v=>v.schemes.length);await choose('Ketoprofen',ketoprofen);await patient(50,17);await expect(page.locator('.dz-market-measure')).toHaveCount(0);await page.locator('#pediatricAge').fill('18');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('#pediatricSafetyConfirmed')).not.toBeChecked();await page.locator('#pediatricSafetyConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveText('1 tabletë');
  const ketorolac=marketVariant('Ketorolac',v=>v.products.some(p=>p.id==='dff0e543-8db2-4d0a-9120-0772b3163af2'));await choose('Ketorolac',ketorolac);await patient(50,16);await expect(page.locator('.dz-market-measure')).toHaveText('0,3333 mL');await expect(page.locator('#pediatricAnswer')).toContainText('Dozë fillestare');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
@@ -585,4 +594,47 @@ for(const width of [390,1440])test(`AKKPM all registry vitamin entries are group
  await page.locator('#pediatricAge').fill('6');await page.locator('#pediatricAgeConfirmed').check();await expect(page.locator('.dz-market-measure')).toHaveCount(0);
  const other=marketVariant('Vitamin D3 · Cholecalciferol',v=>v.form.key==='oral-drops'&&!v.schemes.length);await page.locator('#pediatricStrength').selectOption(other.id);await expect(page.locator('#pediatricPatient')).toBeHidden();await expect(page.locator('.dz-market-measure')).toHaveCount(0);await expect(page.locator('.dz-variant-review')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+test('AKKPM quick selection, upper dose bound, conversion and stale response rejection',async({page})=>{
+  await page.setViewportSize({width:320,height:744});
+  await api(page);
+  await page.route('**/api/dosage?view=pediatric-common-reference*',route=>route.fulfill({json:pediatricReference}));
+  let mismatch=false;
+  await page.route('**/api/dosage?view=pediatric-common-calculate',async route=>{
+    const result=require('../lib/pediatric-common-calculate-handler').calculate(pediatricReference,route.request().postDataJSON());
+    if(mismatch)result.variantId='another-variant';
+    await route.fulfill({status:result.error?422:200,json:result});
+  });
+  await page.goto(`${baseURL}/dozologjia.html`);
+  await expect(page.locator('#pediatricFormSearch')).toBeHidden();
+  await page.locator('#pediatricShortcuts').getByRole('button',{name:'Paracetamol'}).click();
+  await page.locator('#pediatricForm').selectOption('oral-liquid');
+  const syrup=marketVariant('Paracetamol',v=>v.form.key==='oral-liquid'&&v.concentration.value/v.concentration.perML===24&&v.schemes.length);
+  await page.locator('#pediatricStrength').selectOption(syrup.id);
+  const weight=page.locator('#pediatricWeight');
+  const age=page.locator('#pediatricAgeConfirmed');
+  const safety=page.locator('#pediatricSafetyConfirmed');
+  await weight.fill('90');
+  await page.locator('#pediatricAgeUnit').selectOption('year');
+  await page.locator('#pediatricAge').fill('14');
+  await age.check();
+  await safety.check();
+  await expect(page.locator('.dz-result-limit')).toHaveText('Maksimumi 4000 mg/24 orë');
+  await expect(page.locator('.dz-market-measure')).toHaveText('41,66 mL');
+  await expect(page.locator('.dz-market-kicker')).toContainText('PËRAFËRT');
+  await page.locator('.dz-math summary').click();
+  await expect(page.locator('.dz-math')).toContainText('1000 mg × 5 mL ÷ 120 mg ≈ 41,66 mL');
+  await expect(page.locator('.dz-result-source')).toHaveAttribute('href',/paracetamol-acetaminophen-oral-16684400/);
+  await weight.fill('12,');
+  await expect(page.locator('.dz-market-measure')).toHaveCount(0);
+  await expect(safety).not.toBeChecked();
+  await expect(age).not.toBeChecked();
+  await weight.fill('12,5');
+  await age.check();
+  mismatch=true;
+  await safety.check();
+  await expect(page.locator('#pediatricAnswer')).toContainText('nuk përputhet');
+  await expect(page.locator('.dz-result-copy')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
