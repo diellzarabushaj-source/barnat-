@@ -162,6 +162,33 @@
     const list = make('span', 'dz-select-options'); list.id = select.id + 'Options'; list.hidden = true;
     list.setAttribute('role', 'listbox'); list.setAttribute('aria-label', title);
     input.setAttribute('aria-controls', list.id);
+    const panel = isDrug ? make('span','dz-select-options dz-drug-panel') : list;
+    const tabs = make('span','dz-drug-scopes');
+    let scope = 'active';
+    let referenceMatches = new Map();
+    if (isDrug) {
+      list.className='dz-drug-results';
+      list.hidden=false;
+      panel.hidden=true;
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label','Lloji i listës');
+      for(const mode of ['active','reference']){
+        const button=make('button','dz-drug-scope');
+        button.type='button';
+        button.dataset.mode=mode;
+        button.setAttribute('aria-controls',list.id);
+        button.addEventListener('pointerdown',event=>event.preventDefault());
+        button.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();
+          scope=mode;render();input.focus({preventScroll:true});
+        });
+        button.addEventListener('keydown',event=>{
+          if(event.key==='Escape'){event.preventDefault();close();input.focus({preventScroll:true});}
+        });
+        tabs.append(button);
+      }
+      panel.append(tabs,list);
+    }
     let open = false, editing = false, matches = [], active = -1, lastValue = select.value;
     const selectedText = () => isDrug && !select.value ? '' : select.selectedOptions[0]?.textContent || '';
     const index = new WeakMap();
@@ -179,7 +206,7 @@
     }
     function close(committed = false) {
       const cancelled = editing && !committed; editing = false;
-      open = false; list.hidden = true; input.value = selectedText();
+      open = false; panel.hidden = true; scope='active'; input.value = selectedText();
       clear.hidden = true; host.classList.remove('is-editing'); status.textContent = '';
       input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant');
       if (cancelled) host.dispatchEvent(new CustomEvent('pediatric:choice-cancel', {bubbles:true}));
@@ -189,8 +216,8 @@
       const top = viewport?.offsetTop || 0, bottom = top + (viewport?.height || innerHeight);
       const below = bottom - rect.bottom - 12, above = rect.top - top - 12;
       const upward = below < 180 && above > below;
-      list.classList.toggle('is-above', upward);
-      list.style.maxHeight = Math.max(100, Math.min(320, upward ? above : below)) + 'px';
+      panel.classList.toggle('is-above', upward);
+      panel.style.maxHeight = Math.max(100, Math.min(isDrug ? 390 : 320, upward ? above : below)) + 'px';
     }
     function highlight(index) {
       active = index;
@@ -203,14 +230,18 @@
     function choose(option) {
       if (!option || option.disabled || select.disabled) return;
       const unchanged = option.value === select.value, wasEditing = editing;
+      const restrictedBrands = referenceMatches.get(option);
       select.value = option.value; lastValue = select.value; close(true);
       // A search for the already-selected value must not reset patient confirmations.
-      if (!unchanged) select.dispatchEvent(new Event('change', {bubbles:true}));
+      if(restrictedBrands) {
+        select.dispatchEvent(new CustomEvent('pediatric:brand-reference',{bubbles:true,detail:restrictedBrands}));
+      }else if (!unchanged) select.dispatchEvent(new Event('change', {bubbles:true}));
       else if (wasEditing) host.dispatchEvent(new CustomEvent('pediatric:choice-cancel', {bubbles:true}));
       input.focus({preventScroll:true});
       if (matchMedia('(pointer:coarse)').matches) input.blur();
     }
     function render(query = '') {
+      referenceMatches.clear();
       const terms = normalize(query).split(' ').filter(Boolean);
       clear.hidden = !terms.length; host.classList.toggle('is-editing', Boolean(terms.length));
       const key = terms.join(' ');
@@ -220,6 +251,21 @@
       };
       matches = [...select.options].filter(option => !option.disabled &&
         (!terms.length || (option.value && terms.every(term => searchFields(option).text.includes(term)))));
+      if(isDrug){
+        const candidates=matches.filter(option=>option.value);
+        const active=candidates.filter(option=>option.dataset.availability==='active');
+        const limited=candidates.filter(option=>option.dataset.availability==='reference');
+        // Typing always searches the full register, including reference-only products.
+        tabs.hidden=Boolean(key)||!active.length||!limited.length;
+        if(!tabs.hidden){
+          for(const button of tabs.children){
+            const enabled=button.dataset.mode==='active';
+            button.textContent=enabled?'Me skemë · '+active.length:'Referenca · '+limited.length;
+            button.setAttribute('aria-pressed',String(button.dataset.mode===scope));
+          }
+          matches=scope==='active'?active:limited;
+        }else matches=candidates;
+      }
       if (isDrug && key) matches.sort((a,b) => rank(a) - rank(b));
       list.replaceChildren(); active = -1; input.removeAttribute('aria-activedescendant');
       let previousGroup = '', groupHost = list;
@@ -238,7 +284,7 @@
         const row = make('span', 'dz-select-option');
         row.id = select.id + 'Option' + index; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(option.value === select.value));
         row.setAttribute('aria-label', option.textContent);
-        const text = make('span', 'dz-select-option-text'); text.append(make('span', 'dz-select-option-name', option.textContent)); row.append(text);
+        const text = make('span', 'dz-select-option-text'); text.append(make('span', 'dz-select-option-name', option.dataset.displayName||option.textContent)); row.append(text);
         const descriptions = [];
         const {name,aliases} = searchFields(option);
         const brandMatches = key && !terms.every(term => name.includes(term))
@@ -248,14 +294,27 @@
           const note = make('span', 'dz-select-brand', brandNotes.slice(0, 2).join(' · ') + (brandNotes.length > 2 ? ' +' + (brandNotes.length - 2) : ''));
           note.id = row.id + 'Brand'; text.append(note); descriptions.push(note.id);
         }
-        if (option.dataset.referenceOnly === 'true') {
-          const badge = make('span', 'dz-select-reference', option.dataset.referenceLabel || 'Pa llogaritje'); badge.id = row.id + 'Status';
-          row.append(badge); descriptions.push(badge.id);
+        let differentBrand=false;
+        if(isDrug && brandMatches.length && option.dataset.activeBrands){
+          const enabled=new Set(JSON.parse(option.dataset.activeBrands));
+          differentBrand=!brandMatches.some(item=>enabled.has(item.brand));
+          if(differentBrand)referenceMatches.set(option,brandMatches.map(item=>item.brand));
         }
-        if(option.dataset.availability){
+        if(isDrug&&option.dataset.schemeBrands&&!brandMatches.length){
+          const note=make('span','dz-scheme-name','Me skemë · '+option.dataset.schemeBrands);
+          note.id=row.id+'Schemes';text.append(note);descriptions.push(note.id);
+        }
+        if (option.dataset.referenceOnly === 'true'||differentBrand) {
+          const badge = make('span', 'dz-select-reference', differentBrand?'Skema vlen për produkt tjetër':option.dataset.referenceLabel || 'Vetëm referencë'); badge.id = row.id + 'Status';
+          text.append(badge); descriptions.push(badge.id);
+          row.classList.add('is-reference');
+        }
+        if(!isDrug&&option.dataset.availability){
           const available=option.dataset.availability==='active';
-          const badge=make('span','dz-select-availability'+(available?' is-available':''),available?'Me skemë':'Pa llogaritje');
-          badge.id=row.id+'Availability';row.append(badge);descriptions.push(badge.id);
+          const badge=make('span','dz-select-availability'+(available?' is-available':''),available?'Me skemë':option.dataset.referenceLabel||'Vetëm referencë');
+          badge.id=row.id+'Availability';
+          if(available)row.append(badge);else text.append(badge);
+          descriptions.push(badge.id);
         }
         if (descriptions.length) row.setAttribute('aria-describedby', descriptions.join(' '));
         row.addEventListener('pointerdown', event => event.preventDefault());
@@ -271,7 +330,7 @@
     }
     function show(query = '') {
       if (select.disabled) return;
-      open = true; list.hidden = false; input.setAttribute('aria-expanded', 'true'); render(query);
+      open = true; panel.hidden = false; input.setAttribute('aria-expanded', 'true'); render(query);
     }
     function sync() {
       input.disabled = select.disabled; arrow.disabled = select.disabled;
@@ -286,7 +345,7 @@
     input.addEventListener('keydown', event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') { event.preventDefault(); close(); }
-      else if (event.key === 'Tab') close();
+      else if (event.key === 'Tab' && (!isDrug || tabs.hidden || event.shiftKey)) close();
       else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault(); if (!open) show();
         if (matches.length) highlight(active < 0 ? (event.key === 'ArrowDown' ? 0 : matches.length - 1) : (active + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
@@ -305,7 +364,7 @@
     window.addEventListener('resize', () => { if (open) position(); });
     window.visualViewport?.addEventListener('resize', () => { if (open) position(); });
     select.addEventListener('change', () => { close(true); sync(); });
-    select.before(host); host.append(select, input, clear, arrow, list, status);
+    select.before(host); host.append(select, input, clear, arrow, panel, status);
     if (isDrug) {
       const search = make('button', 'dz-open-search');
       search.type = 'button';
@@ -340,7 +399,7 @@
   const CALCULATE_URL = '/api/dosage?view=pediatric-common-calculate';
   let referenceRevision = '';
   let referenceActive = false;
-  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=68-market-dose-safety-20261215';
+  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=69-market-product-review-20261215';
   const STATIC_FALLBACK_URL = '/data/pediatric-common-drugs-reference.json';
   const STATIC_AGE_DEFAULTS_URL = '/data/pediatric-weight-age-defaults.json';
   const CLINICAL_AUDIT_URL = '/data/pediatric-clinical-audit-v1.json';
@@ -814,10 +873,25 @@
     const scheme=variant?.schemes.find(s=>String(s.index)===byId('pediatricScheme').value);
     return {drug,entry,form,variant,scheme};
   };
+  function availabilityLabel(variants){
+    if(!variants.length)return 'Pa produkt në regjistër';
+    if(variants.every(v=>v.products.length && v.products.every(p=>p.approvedPopulation==='Adult only')))return 'Vetëm për të rritur';
+    const labels={
+      'product-unconfirmed':'Udhëzimi mungon','data-incomplete':'Verifiko fortësinë',
+      'specialist-context':'Kërkon protokoll','pediatric-restriction':'Kufizim pediatrik',
+      'registry-adult-only':'Vetëm për të rritur','combination-specific':'Kombinim pa skemë të verifikuar',
+      'formulation-specific':'Kërkon formë specifike','data-inconsistent':'Fortësi në konflikt',
+      'source-conflict':'Burime në konflikt','schedule-specific':'Kërkon skemë specifike',
+      'no-validated-regimen':'Skemë e pavërtetuar'
+    };
+    if(variants.every(v=>v.review?.labelSq==='Pikator i paverifikuar'))return 'Pikator i paverifikuar';
+    const statuses=new Set(variants.map(v=>v.review?.status));
+    return statuses.size===1?labels[[...statuses][0]]||'Vetëm referencë':'Shih kufizimet sipas produktit';
+  }
   function choices(id,items,placeholder){
     const select=byId(id);select.replaceChildren();
     const empty=node('option',placeholder);empty.value='';select.append(empty);
-    items.forEach(item=>{const option=node('option',item.label);option.value=String(item.id);if(item.availability)option.dataset.availability=item.availability;select.append(option);});
+    items.forEach(item=>{const option=node('option',item.label);option.value=String(item.id);if(item.availability)option.dataset.availability=item.availability;if(item.reason)option.dataset.referenceLabel=item.reason;select.append(option);});
     select.disabled=!items.length;
   }
   function showPatient(visible){
@@ -846,14 +920,31 @@
   function showVariantReview(variant){
     clearResult(variant.reason||'Për këtë produkt nuk ka skemë pediatrike aktive.');
     if(!variant.review)return;
-    byId('pediatricAnswer').prepend(node('strong',variant.review.labelSq,'dz-review-heading'));
+    const brands=[...new Set(variant.products.map(product=>product.name))];
+    const reason=variant.products.every(p=>p.approvedPopulation==='Adult only')
+      ? 'Vetëm për të rritur' : variant.review.labelSq;
+    const caption=brands.length===1?brands[0]+' · '+reason:reason;
+    byId('pediatricAnswer').prepend(node('strong',caption,'dz-review-heading'));
     const details=node('details',null,'dz-variant-review');
     details.append(node('summary','Burimet e kontrolluara · '+variant.review.reviewedAt));
     details.append(node('p',variant.review.scopeSq,'dz-market-note'));
     for(const source of variant.review.sources){
       const link=node('a',source.title);link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);
     }
-    byId('pediatricAnswer').append(details);
+    const host=byId('pediatricAnswer');
+    host.append(details);
+    // Return to a picker. Never switch a product, strength or route automatically.
+    const {entry,form}=selection();
+    const available=form.variants.some(v=>v.schemes.length);
+    const other=entry.forms.some(f=>f.variants.some(v=>v.schemes.length));
+    const target=available?'pediatricStrength':other?'pediatricForm':'pediatricDrug';
+    const action=node('button',available?'Shih fortësitë me skemë':other?'Shih format me skemë':'Kthehu te barnat','dz-result-next');
+    action.type='button';
+    action.addEventListener('click',()=>{
+      const picker=byId(target+'Search')||byId(target);
+      picker.focus();picker.click();
+    });
+    host.append(action);
   }
   function renderSources(drug){
     ['pediatricReferenceDetails','pediatricSourceDetails'].forEach(id=>{byId(id).hidden=!drug;byId(id).open=false;});
@@ -888,7 +979,11 @@
       else clearResult('Vetëm referencë. Rilidhu dhe rifresko faqen për të llogaritur.');
       return;
     }
-    choices('pediatricForm',(entry?.forms||[]).map(f=>({id:f.id,label:f.label,availability:f.variants.some(v=>v.schemes.length)?'active':'reference'})),'Zgjidh formën…');
+    const forms=(entry?.forms||[]).map(f=>{
+      const active=f.variants.some(v=>v.schemes.length);
+      return {id:f.id,label:f.label,availability:active?'active':'reference',reason:active?'':availabilityLabel(f.variants)};
+    });
+    choices('pediatricForm',forms.sort((a,b)=>Number(b.availability==='active')-Number(a.availability==='active')),'Zgjidh formën…');
     if(!entry?.forms.length)clearResult(referenceActive?'Nuk ka formë të konfirmuar në regjistrin e publikuar për këtë bar.':'Lidhja aktive mungon. Llogaritja nuk është e disponueshme.');
     else if(entry.forms.length===1){byId('pediatricForm').value=entry.forms[0].id;formChanged();}
     else nextChoice('pediatricForm','Zgjidh formën','Zgjidh formën e produktit që do të përdorësh.');
@@ -899,9 +994,18 @@
     const {form}=selection();
     choices('pediatricStrength',[],'Zgjidh fortësinë…');
     const select=byId('pediatricStrength');
-    for(const [active,title] of [[true,'Me skemë të verifikuar'],[false,'Pa llogaritje automatike']]){
+    for(const [active,title] of [[true,'Me skemë të verifikuar'],[false,'Vetëm referencë']]){
       const variants=(form?.variants||[]).filter(v=>Boolean(v.schemes.length)===active);if(!variants.length)continue;
-      const group=node('optgroup');group.label=title;variants.forEach(v=>{const option=node('option',v.label);option.value=v.id;group.append(option);});select.append(group);
+      const group=node('optgroup');group.label=title;variants.forEach(v=>{const option=node('option',v.label);option.value=v.id;
+        const brands=[...new Set(v.products.map(p=>p.name))];
+        option.dataset.brands=JSON.stringify(brands);option.dataset.searchTerms=brands.join(' ');
+        if(!active){
+          option.dataset.referenceOnly='true';
+          option.dataset.referenceLabel=availabilityLabel([v]);
+          const suffix=' · '+v.review?.labelSq;
+          option.dataset.displayName=v.label.endsWith(suffix)?v.label.slice(0,-suffix.length):v.label;
+        }
+        group.append(option);});select.append(group);
     }
     select.disabled=!form?.variants.length;
     if(form?.variants.length===1){select.value=form.variants[0].id;strengthChanged();}
@@ -1111,11 +1215,18 @@
           const brands=[...new Set(entry?.forms.flatMap(f=>f.variants.flatMap(v=>v.products.map(p=>p.name)))||[])];
           const option=node('option',drug.name);option.value=drug.name;
           option.dataset.searchTerms=[drug.searchTerms||'',...brands].join(' ');option.dataset.brands=JSON.stringify(brands);
-          if(entry&&!entry.forms.some(f=>f.variants.some(v=>v.schemes.length))){
-            option.dataset.referenceOnly='true';
-            const statuses=new Set(entry.forms.flatMap(f=>f.variants.map(v=>v.review?.status)).filter(Boolean));
-            const labels={'product-unconfirmed':'Udhëzimi mungon','data-incomplete':'Të dhëna të paplota','specialist-context':'Protokoll specifik','pediatric-restriction':'Kufizim pediatrik','data-inconsistent':'Të dhëna në konflikt','source-conflict':'Burime në konflikt','schedule-specific':'Skemë e veçantë','no-validated-regimen':'Pa skemë të vërtetuar'};
-            option.dataset.referenceLabel=statuses.size===1?labels[[...statuses][0]]||'Pa llogaritje':'Pa llogaritje';
+          if(entry){
+            const variants=entry.forms.flatMap(f=>f.variants);
+            const enabled=variants.filter(v=>v.schemes.length);
+            option.dataset.availability=enabled.length?'active':'reference';
+            if(!enabled.length){
+              option.dataset.referenceOnly='true';
+              option.dataset.referenceLabel=availabilityLabel(variants);
+            }else if(enabled.length<variants.length){
+              const brandsWithScheme=[...new Set(enabled.flatMap(v=>v.products.map(p=>p.name)))];
+              option.dataset.activeBrands=JSON.stringify(brandsWithScheme);
+              if(brandsWithScheme.join(' · ').length<=40)option.dataset.schemeBrands=brandsWithScheme.join(' · ');
+            }
           }
           group.append(option);
         });picker.append(group);
@@ -1136,9 +1247,26 @@
         });
         quick.append(button);
       }
+      // A search for a restricted brand in a mixed group must never restore
+      // a previous dose for another brand, even if the group is unchanged.
+      picker.addEventListener('pediatric:brand-reference',event=>{
+        drugChanged();
+        const {entry}=selection();
+        const matches=entry?.forms.flatMap(f=>f.variants).filter(v=>!v.schemes.length &&
+          v.products.some(p=>event.detail.includes(p.name)))||[];
+        if(matches.length===1){
+          const v=matches[0];
+          byId('pediatricForm').value=v.form.key;
+          byId('pediatricForm').dispatchEvent(new Event('change',{bubbles:true}));
+          byId('pediatricStrength').value=v.id;
+          byId('pediatricStrength').dispatchEvent(new Event('change',{bubbles:true}));
+        }else if(matches.length){
+          clearResult('Për produktet e kërkuara mungon një skemë e verifikuar. Kontrollo formën dhe fortësinë.');
+        }
+      });
       picker.addEventListener('change',drugChanged);byId('pediatricForm').addEventListener('change',formChanged);
       document.addEventListener('pediatric:choice-editing',()=>clearResult('Zgjidh një rezultat nga lista.'));
-      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else if(!selection().drug)drugChanged();else clearResult('Zgjidh formën dhe skemën.');});
+      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else if(!selection().drug||!selection().entry?.forms.length)drugChanged();else clearResult('Zgjidh formën dhe skemën.');});
       byId('pediatricStrength').addEventListener('change',strengthChanged);byId('pediatricScheme').addEventListener('change',schemeChanged);
       byId('pediatricWeight').addEventListener('input',()=>{byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;if(!byId('pediatricWeight').value.trim()){ageEdited=false;byId('pediatricAge').value='';byId('pediatricAgeUnit').value='month';byId('pediatricSafetyConfirmed').checked=false;}suggestAge();schedule();});
       byId('pediatricAge').addEventListener('input',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;schedule();});
