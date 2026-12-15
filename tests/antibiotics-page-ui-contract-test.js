@@ -1,14 +1,7 @@
 'use strict';
 
-// The Antibiotikët page is used on a phone at the bedside. Twelve diagnoses and
-// seven allergy states cannot all sit open on a 390px screen and still leave
-// room for the dose, so below the phone breakpoint each collapses to a row that
-// names the current choice. This gate pins that contract — the pickers exist,
-// the script folds and reopens them at the breakpoint, the summary row is only
-// rendered on a phone, the controls stay thumb-sized — and the strength control
-// that turns those doses into mL, whose two numbers are both the clinician's to
-// set because bottles differ by market.
-
+// Exercise the current catalog markup, plus the independent legacy calculator
+// contracts below. The previous single-allergy page is no longer shipped.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,32 +13,27 @@ const html = read('antibiotiket.html');
 const js = read('antibiotiket.js');
 const css = read('antibiotiket.css');
 const infectionCss = read('antibiotiket-infections.css');
-assert.match(html, /antibiotiket-infections\.js\?v=/);
-assert.match(html, /antibiotiket-infections\.css\?v=/);
-assert.match(infectionCss, /#indicationPicker \.abx-picker-current\{display:block/, 'The selected infection stays visible while browsing other categories');
-
-const BREAKPOINT = 760;
-
-// --- the markup ------------------------------------------------------------
-// Shipped open, so a wide screen renders correctly before any script runs.
-for (const id of ['indicationPicker', 'allergyPicker']) {
-  const tag = new RegExp(`<details class="abx-picker" id="${id}" open>`);
-  assert.match(html, tag, `${id} must ship as an open <details> so a wide screen needs no script`);
+const catalog=read('antibiotiket-catalog.js');
+const finish=read('antibiotiket-finish.css');
+assert.match(html,/antibiotiket-catalog-core\.js\?v=/);
+assert.match(html,/antibiotiket-clinical-tools\.js\?v=/);
+assert.doesNotMatch(html,/antibiotiket-infections\.js\?v=/);
+for (const id of ['abxCatalogIndication','abxCatalogPopulation','abxAllergyToggle']) {
+  const position=catalog.indexOf('id="'+id+'"');
+  assert(position>0&&position<catalog.indexOf('id="abxFilterPanel"'),id+' must remain reachable when filters are collapsed');
 }
-assert.match(html, /<summary class="abx-picker-summary">[\s\S]*?id="indicationCurrent"/, 'The infection picker needs a summary naming the current choice');
-assert.match(html, /<summary class="abx-picker-summary">[\s\S]*?id="allergyCurrent"/, 'The allergy picker needs a summary naming the current choice');
-assert.match(html, /id="indicationChoice"[^>]*role="radiogroup"/, 'The chips stay a radiogroup inside the picker');
-assert.match(html, /id="allergyChoice"[^>]*role="radiogroup"/, 'The segments stay a radiogroup inside the picker');
+assert.match(catalog,/aria-expanded="false" aria-controls="abxAllergyPanel"/);
+assert.match(catalog,/id="abxAllergyPanel" hidden/);
+assert.match(catalog,/type="checkbox" autocomplete="off" data-abx-allergy/);
+assert.match(catalog,/id="abxExclusions" role="status"/);
+assert.match(catalog,/id="abxNewPatient"/);
+assert.match(finish,/\.abx-family-grid label\{[^}]*min-height:44px/);
+assert.match(finish,/#abxAllergyToggle\{[^}]*min-height:46px/);
+assert.match(finish,/@media\(max-width:540px\)[^{]*\{[^}]*\.abx-patient-row\{grid-template-columns:minmax\(0,1fr\)/);
 
-// One hint line, and both inputs point at it.
-const hintIds = [...html.matchAll(/aria-describedby="([^"]+)"/g)].map(m => m[1]);
-assert.deepEqual(
-  [...new Set(hintIds)],
-  ['contextHint'],
-  'The weight and the age share one hint line, so the card is not two paragraphs of grey prose',
-);
-assert.equal((html.match(/class="abx-hint"/g) || []).length, 1, 'Exactly one hint element in the input card');
-
+// Legacy picker behaviour and calculations are still tested separately.
+const BREAKPOINT = 760;
+assert.match(infectionCss, /#indicationPicker \.abx-picker-current\{display:block/);
 // --- the script ------------------------------------------------------------
 assert.match(js, new RegExp(`matchMedia\\('\\(max-width:${BREAKPOINT}px\\)'\\)`), `The fold must key off the ${BREAKPOINT}px breakpoint`);
 assert.match(js, /function collapsePicker\(picker\)/, 'A picker must be foldable');
@@ -204,15 +192,15 @@ for (const [drug, entry] of Object.entries(strengths)) {
 assert.match(formulations, /Fuqi tipike e tregut, pa etiketë të verifikuar/, 'A market-typical template must never read as a sourced claim');
 
 // --- the assets are cache-busted together ----------------------------------
-const cssVersion = /antibiotiket\.css\?v=([\w-]+)/.exec(html)?.[1];
-const jsVersion = /antibiotiket\.js\?v=([\w-]+)/.exec(html)?.[1];
+const cssVersion = /antibiotiket-finish\.css\?v=([\w-]+)/.exec(html)?.[1];
+const jsVersion = /antibiotiket-catalog\.js\?v=([\w-]+)/.exec(html)?.[1];
 assert.ok(cssVersion && jsVersion, 'Both page assets must carry a cache-busting version');
 assert.equal(cssVersion, jsVersion, 'The page CSS and JS change together, so they share one version');
 
-console.log(`Antibiotics page UI gate passed: both pickers fold below ${BREAKPOINT}px, one hint line, 44px tap targets, ${Object.keys(strengths).length} drugs with syrup templates and ${Object.keys(solids).length} with tablet templates, a creatable unit remembered per drug, assets pinned at ${cssVersion}.`);
+console.log('Antibiotic catalog patient filters and legacy formulation contracts passed.');
 
 const manualCss=read('antibiotiket-manual.css');
-assert.match(html,/antibiotiket-guide\.js\?v=/);
+assert.match(html,/antibiotiket-smart-ui\.js\?v=/);
 assert.match(js,/allergySelect/);
 assert.match(js,/antibioticSelect/);
 assert.match(manualCss,/pointer-events:auto!important/);

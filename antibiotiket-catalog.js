@@ -11,7 +11,7 @@
  const sortConditions=values=>[...new Set(values)].sort((a,b)=>(conditions.get(a)||'').localeCompare(conditions.get(b)||'','sq'));
  const sorted=values=>[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'sq'));
  const defaults={search:'',group:'',subgroup:'',indication:'',route:'',form:'',population:'',selectedOnly:false};
- const filters={...defaults};let selected=[],storageKey='',authReady=false;const expanded=new Set(),doseConditions=new Map();
+ const filters={...defaults,allergies:[],pregnancy:''};let selected=[],storageKey='',authReady=false;const expanded=new Set(),doseConditions=new Map();
  const view=document.createElement('section');view.id='antibioticsCatalog';view.className='abx-catalog';view.setAttribute('aria-label','Katalogu i antibiotikëve');
  view.innerHTML=`
  <header class="abx-catalog-heading">
@@ -21,7 +21,6 @@
     <span class="abx-catalog-eyebrow">DRx <span class="abx-heading-divider">/</span> Biblioteka klinike</span>
    </div>
    <h1>Antibiotikët<span class="abx-title-dot">.</span></h1>
-   <p>Kërko me emër gjenerik, markë, ATC apo indikacion. Gjej format e regjistruara dhe hap referencat klinike në një vend.</p>
   </div>
   <div class="abx-heading-metrics" aria-label="Madhësia e katalogut">
     <div class="abx-heading-meta"><b>${all.length}</b><span>Substanca<br>në katalog</span></div>
@@ -29,13 +28,50 @@
   </div>
  </header>
  <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="true" aria-controls="abxFilterPanel">Filtrat <span aria-hidden="true">⌄</span></button></div>
+ <section class="abx-patient" aria-label="Filtrat e pacientit">
+  <div class="abx-patient-row">
+   <label>Infeksioni / indikacioni<select id="abxCatalogIndication"></select></label>
+   <label>Grupmosha<select id="abxCatalogPopulation"></select></label>
+   <div class="abx-allergy-field"><span>Alergji ndaj</span>
+    <button type="button" id="abxAllergyToggle" aria-expanded="false" aria-controls="abxAllergyPanel">
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6Z"/><path d="M12 7.8v4.6m0 3.4v.2"/></svg>
+     <span id="abxAllergyLabel">Zgjidh alergjitë</span><span aria-hidden="true">⌄</span>
+    </button>
+   </div>
+  </div>
+  <div id="abxAllergyPanel" hidden>
+   <div class="abx-allergy-tools">
+    <input type="search" id="abxAllergySearch" autocomplete="off" aria-label="Kërko grupin ose barin që shkaktoi alergjinë" placeholder="P.sh. penicilinë, Amoxicillin, ALMACIN…">
+    <button type="button" id="abxAllergyClear">Hiq alergjitë</button>
+   </div>
+   <div class="abx-family-grid" role="group" aria-label="Grupet e antibiotikëve">
+    ${core.allergyFamilies.map(f=>`<label><input type="checkbox" autocomplete="off" data-abx-allergy value="${f.id}"><span>${esc(f.label)}</span></label>`).join('')}
+   </div>
+   <p id="abxAllergyEmpty" hidden>Grupi nuk u gjet. Kontrollo emrin ose substancën. Kërkimi vetë nuk përjashton barna.</p>
+   <div class="abx-allergy-actions"><span>Zgjidh një ose disa grupe. Filtri vepron menjëherë.</span><button type="button" id="abxAllergyDone">Shih rezultatet</button></div>
+  </div>
+  <aside id="abxAllergySummary" hidden>
+   <div class="abx-safety-head"><strong id="abxExclusions" role="status"></strong><button id="abxNewPatient" type="button">Pacient i ri</button></div>
+   <p id="abxBetaNote" hidden>Për siguri fshihen të gjithë beta-laktamët. Rreziku i kryqëzuar ndryshon sipas barit dhe reaksionit. ${link('https://www.cdc.gov/std/treatment-guidelines/penicillin-allergy.htm','CDC')}</p>
+   <p>Verifiko reaksionin dhe përbërësit. Rreziku nuk përjashtohet. Pas anafilaksisë, SJS/TEN ose DRESS kërko vlerësim specialistik.</p>
+   <div class="abx-context-row">
+    <label>Shtatzënia · për opsionet e udhëzimit<select id="abxPregnancy" autocomplete="off"><option value="">E papërcaktuar</option><option value="nonpregnant">Jo / nuk zbatohet</option><option value="pregnancy">Po</option></select></label>
+    <div id="abxChooseInfection"><span>Zgjidh infeksionin për të parë opsionet</span>
+     ${[['sinus-adult','Sinusit'],['aom-child','Otit'],['cystitis-women-nonpregnant','Cistit'],['cap-adult-low','Pneumoni']].map(([id,label])=>{const condition=choices.profiles.find(p=>p.id===id)?.conditionIds[0];return condition?`<button type="button" data-abx-condition="${esc(condition)}">${label}</button>`:'';}).join('')}
+    </div>
+   </div>
+  </aside>
+ </section>
  <div id="abxFilterPanel"><div class="abx-catalog-controls">
- <label>Grupi kryesor<select id="abxCatalogGroup"></select></label><label>Nëngrupi<select id="abxCatalogSubgroup"></select></label><label class="abx-condition-field">Infeksioni / indikacioni<select id="abxCatalogIndication"></select></label><label>Rruga<select id="abxCatalogRoute"></select></label><label>Forma<select id="abxCatalogForm"></select></label><label>Popullata e burimit<select id="abxCatalogPopulation"></select></label>
+ <label>Grupi kryesor<select id="abxCatalogGroup"></select></label><label>Nëngrupi<select id="abxCatalogSubgroup"></select></label><label>Rruga<select id="abxCatalogRoute"></select></label><label>Forma<select id="abxCatalogForm"></select></label>
  </div><div class="abx-filter-foot"><span>Forma sipas eksportit · popullata sipas referencës</span><button type="button" id="abxCatalogReset" class="abx-catalog-reset">Pastro filtrat <span aria-hidden="true">↺</span></button></div></div></div>
+ <div id="abxChoicePanel"></div>
+ <button id="abxShowCatalog" type="button" aria-controls="abxCatalogDirectory" aria-expanded="false" hidden></button>
+ <div id="abxCatalogDirectory">
  <div class="abx-catalog-toolbar"><div class="abx-catalog-list-tabs"><span class="abx-list-label">Katalogu</span><label class="abx-catalog-checklabel"><input type="checkbox" id="abxCatalogOnlySelected">Lista ime <span id="abxCatalogSelectedCount">0</span></label></div><span id="abxCatalogCount" role="status" aria-live="polite"></span></div>
  <div class="abx-catalog-reference-note"><span class="abx-info-symbol" aria-hidden="true">i</span><p>${Object.keys(window.DRX_ANTIBIOTIC_PROTOCOLS.approvedBindings).length?'Llogaritja lejohet vetëm për skemat dhe produktet me miratim të dokumentuar.':'Dozat janë referencë. Verifikimi klinik dhe llogaritja automatike ende nuk janë miratuar.'}</p><details><summary>Çfarë do të thotë?</summary><p>Përzgjedhja krijon vetëm Listën time. Çdo skemë ruan statusin e vet; produkti, indikacioni, rruga, forma dhe përqendrimi kërkojnë miratim klinik. Regjistrimi AKPPM nuk tregon stokun në barnatore.</p></details></div>
- <div id="abxChoicePanel"></div>
  <div class="abx-catalog-list" id="abxCatalogRows" role="list" aria-label="Lista e antibiotikëve"></div>
+ </div>
  <footer class="abx-catalog-footer"><span>660 produkte Active sipas Products.xlsx · importuar më 02.11.2026</span><span>${link(data.sourceSheet,'Sheet & burimet')} · ${link(data.akppmRegistry,'AKPPM')}</span></footer><p id="abxStorageStatus" class="abx-catalog-storage" role="status">Lista ime ruhet për llogarinë tënde në këtë shfletues.</p>`;
  const $=id=>view.querySelector('#'+id),body=$('abxCatalogRows');
  function options(id,values,placeholder,current=''){
@@ -52,15 +88,26 @@
   const refs=a.indicationReferences.filter(r=>(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&a.products.some(p=>core.referenceMatchesProduct(r,p)&&core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form)));
   const conditionIds=sortConditions(refs.flatMap(r=>r.conditionIds));
   const ind=conditionIds.length?conditionIds.map(id=>{const rr=refs.filter(r=>r.conditionIds.includes(id));return '<li class="abx-indication"><strong>'+esc(conditions.get(id))+'</strong><button type="button" class="abx-indication-calc" data-use-condition="'+esc(id)+'" data-substance="'+esc(a.id)+'">'+(clinicalTools.calculatorAvailable(a,id)?'Hap kalkulatorin':'Shiko dozimin')+'</button><span>'+esc(sorted(rr.map(r=>r.route)).join(' · '))+'</span><details><summary>Burimi dhe kufizimet</summary>'+rr.map(r=>'<div class="abx-indication-ref"><p>'+esc(r.originalText)+'</p><p class="abx-source-context">'+esc([r.form,r.population].filter(Boolean).join(' · '))+'</p>'+sourceDetails(r)+'</div>').join('')+'</details></li>';}).join(''):'<li class="abx-subtle-empty">Mungon indikacioni specifik i verifikuar për këtë përzgjedhje.</li>';
-  const pp=a.products.filter(p=>core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form));
+  const pp=a.products.filter(p=>p.status==='Active'&&core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form)&&
+   (!filters.allergies.length||(!filters.indication&&!filters.population)||refs.some(r=>core.referenceMatchesProduct(r,p))));
   const products=pp.map(p=>'<article class="abx-catalog-product"><div><b>'+esc(p.brand)+'</b>'+clinicalBadge(p.clinicalStatus)+'</div><p class="abx-product-strength">'+esc(p.strength)+' <span>· '+esc(p.formLabel)+'</span></p><dl><div><dt>Substanca</dt><dd>'+esc(p.activeIngredient)+'</dd></div><div><dt>Forma origjinale</dt><dd>'+esc(p.form)+'</dd></div><div><dt>Rruga</dt><dd>'+esc(p.route)+' <small>e nxjerrë nga forma; për verifikim</small></dd></div><div><dt>MA / RMA</dt><dd>'+esc(p.registration)+'</dd></div><div><dt>Burimi</dt><dd>Products.xlsx · '+esc(p.sourceTab)+' · rreshti '+p.sourceRow+'</dd></div><div><dt>Verifikimi online</dt><dd>'+esc(p.registryVerifiedAt||'Mungon verifikimi')+'</dd></div></dl>'+(p.issues?'<p class="abx-product-issue">'+esc(p.issues)+'</p>':'')+'</article>').join('');
+  // Free-text multi-drug protocols cannot be screened reliably at ingredient level.
+  if(filters.allergies.length)return '<div class="abx-catalog-detail"><section class="abx-detail-section"><h3>Produktet në AKPPM <small>'+pp.length+' produkte</small></h3><p class="abx-section-note">Vetëm përbërësit aktivë të katalogut filtrohen. Skemat me kombinime nuk kontrollohen automatikisht. Verifiko fletëudhëzimin dhe disponueshmërinë.</p><div class="abx-catalog-product-list">'+products+'</div></section></div>';
   const eligible=core.matchingRegimens(a,filters),doseIds=sortConditions([...conditionIds,...eligible.flatMap(r=>r.conditionIds)]);const chosen=filters.indication||doseConditions.get(a.id)||(doseIds.length===1?doseIds[0]:'');const regimens=chosen?eligible.filter(r=>r.conditionIds.includes(chosen)):[];const chooser=doseIds.length>1?'<label class="abx-dose-selector">Indikacioni për skemën dhe kalkulatorin<select data-dose-condition="'+esc(a.id)+'"><option value="">Zgjidh infeksionin konkret</option>'+doseIds.map(id=>'<option value="'+esc(id)+'" '+(id===chosen?'selected':'')+'>'+esc(conditions.get(id))+'</option>').join('')+'</select></label>':'';
   const doses=regimens.map(r=>'<li class="abx-catalog-regimen"><header><div><span class="abx-dose-id">'+esc(r.id)+' · '+esc(r.sourceType)+'</span><h4>'+esc(r.conditionIds.map(id=>conditions.get(id)).join(' / '))+'</h4></div>'+clinicalBadge(r.qaStatus)+'</header><p class="abx-dose-original">'+esc(r.originalIndication)+'</p><p class="abx-dose-context">'+esc(r.population||'Popullata nuk specifikohet')+' <span>·</span> '+esc(r.route)+' <span>·</span> '+esc(r.formulation)+'</p><dl class="abx-dose-facts"><div><dt>Doza referencë</dt><dd>'+esc(doseText(r))+'</dd></div><div><dt>Frekuenca</dt><dd>'+esc(r.interval||'Nuk specifikohet')+'</dd></div><div><dt>Kohëzgjatja</dt><dd>'+esc(duration(r))+'</dd></div></dl>'+(r.note?'<p class="abx-dose-note">'+esc(r.note)+'</p>':'')+(r.qaStatus.startsWith('BLLOKUAR')?'<p class="abx-dose-block-reason">'+esc(r.qaReason)+'</p>':'')+'<div class="abx-dose-source">'+link(r.mayoUrl,'Mayo Clinic')+'<details><summary>Kufizimet dhe kontrolli</summary><p><b>Teksti i indikacionit në skemë:</b> '+esc(r.originalIndication)+'</p><p><b>Maksimumi:</b> '+(r.maxDaily!=null?esc(r.maxDaily)+' mg/24 h':'Nuk specifikohet')+'</p><p><b>Statusi i auditit:</b> '+esc(r.qaStatus)+'</p><p>'+esc(r.qaReason)+'</p><p>Kalkulatori: JO. Burimet e skemave të trashëguara kërkojnë riverifikim.</p></details></div></li>').join('');
   return '<div class="abx-catalog-detail"><section class="abx-detail-section"><h3><span>01</span> Indikacionet specifike <small>Referencë</small></h3><ul class="abx-indications">'+ind+'</ul></section><details class="abx-detail-section"><summary><h3><span>02</span> Produktet në AKPPM <small>'+pp.length+' produkte</small></h3></summary><p class="abx-section-note">Active sipas eksportit. Disponueshmëria në barnatore nuk dihet; verifikimi i regjistrit online mungon.</p><div class="abx-catalog-product-list">'+products+'</div></details><section class="abx-detail-section"><h3><span>03</span> Dozimi sipas Mayo Clinic <small>Vetëm referencë</small></h3><p class="abx-section-note">Çdo infeksion dhe skemë ruhet veçmas. Pa llogaritje automatike.</p>'+chooser+'<ul class="abx-catalog-regimens">'+(doses||'<li class="abx-subtle-empty">Mungon skemë Mayo me indikacion specifik për këtë përzgjedhje. Nuk caktohet dozë me supozim.</li>')+'</ul></section>'+clinicalTools.renderCalculator(a,chosen)+'</div>';
  }
  function render(){
-  $('abxChoicePanel').innerHTML=clinicalTools.renderChoices(filters);
-  const activeFilters=['group','subgroup','indication','route','form','population'].filter(k=>filters[k]).length;$('abxFilterToggle').innerHTML='Filtrat'+(activeFilters?' <b>'+activeFilters+'</b>':'')+' <span aria-hidden="true">⌄</span>';const visible=window.DRX_ANTIBIOTIC_SMART_SEARCH?window.DRX_ANTIBIOTIC_SMART_SEARCH.filterAntibiotics(all,{...filters,scope:view.dataset.searchScope||'all'},selected,core):core.filterAntibiotics(all,filters,selected);$('abxCatalogCount').textContent=visible.length+' nga '+all.length+' rezultate';$('abxCatalogSelectedCount').textContent=selected.length;
+  $('abxChooseInfection').hidden=Boolean(filters.indication);
+  const activeFilters=['group','subgroup','route','form'].filter(k=>filters[k]).length;$('abxFilterToggle').innerHTML='Filtrat'+(activeFilters?' <b>'+activeFilters+'</b>':'')+' <span aria-hidden="true">⌄</span>';const visible=window.DRX_ANTIBIOTIC_SMART_SEARCH?window.DRX_ANTIBIOTIC_SMART_SEARCH.filterAntibiotics(all,{...filters,scope:view.dataset.searchScope||'all'},selected,core):core.filterAntibiotics(all,filters,selected);$('abxCatalogCount').textContent=visible.length+' nga '+all.length+' rezultate';$('abxCatalogSelectedCount').textContent=selected.filter(id=>!core.excludedByAllergy(byId.get(id),filters.allergies)).length;
+  $('abxChoicePanel').innerHTML=clinicalTools.renderChoices(filters,visible);
+  // A catalog match is not a therapeutic alternative, particularly during pregnancy.
+  const guided=Boolean(filters.indication&&filters.allergies.length);
+  $('abxShowCatalog').hidden=!guided;
+  if(!guided||!directoryOpen)$('abxCatalogDirectory').hidden=guided;
+  $('abxShowCatalog').setAttribute('aria-expanded',String(!$('abxCatalogDirectory').hidden));
+  $('abxShowCatalog').textContent=($('abxCatalogDirectory').hidden?'Hap':'Mbyll')+' katalogun ('+visible.length+') · pa vlerësim për shtatzëninë';
+  view.querySelector('.abx-list-label').textContent=filters.allergies.length?'Katalogu · referencë':'Katalogu';
   if(!visible.length){body.innerHTML='<div class="abx-catalog-empty"><strong>Nuk u gjetën rezultate</strong><p>Provo një kërkim tjetër ose pastro filtrat.</p><button type="button" data-reset>Pastro filtrat</button></div>';return;}
   body.innerHTML=visible.map(a=>{const open=expanded.has(a.id),ids=filters.indication?[filters.indication]:sortConditions(a.indicationReferences.filter(r=>a.products.some(p=>core.referenceMatchesProduct(r,p)&&core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))).flatMap(r=>r.conditionIds)),ind=ids.slice(0,3).map(id=>conditions.get(id)),formProducts=a.products.filter(p=>core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form)),forms=sorted(formProducts.map(p=>p.formLabel+' '+p.strength)).slice(0,2);
    const context=window.DRX_ANTIBIOTIC_SMART_SEARCH?.matchContext?.(a,filters.search,view.dataset.searchScope||'all');
@@ -68,23 +115,81 @@
    return '<article class="abx-catalog-item" role="listitem" data-antibiotic-id="'+esc(a.id)+'"><div class="abx-catalog-item-row"><label class="abx-catalog-item-check"><input type="checkbox" data-id="'+esc(a.id)+'" aria-label="Shto '+esc(a.name)+' në Listën time" '+(selected.includes(a.id)?'checked':'')+' '+(!authReady?'disabled':'')+'></label><div class="abx-catalog-item-copy"><div class="abx-catalog-title-line"><strong class="abx-catalog-name">'+esc(a.name)+'</strong><span class="abx-catalog-atc">'+esc(a.atc)+'</span></div><p class="abx-catalog-taxonomy">'+esc(a.group)+' <span>›</span> '+esc(a.subgroup)+(a.generation?' <span>·</span> '+esc(/^[IV]+$/.test(a.generation)?'Gjenerata '+a.generation:a.generation):'')+'</p>'+hit+'<p class="abx-catalog-summary">'+(ind.length?esc(ind.join(' · '))+(ids.length>3?' <span class="abx-more-count">+'+(ids.length-3)+'</span>':''):'<span class="abx-missing-indication">Indikacioni specifik kërkon verifikim</span>')+'</p><p class="abx-catalog-forms">'+esc(forms.join(' · '))+' <span>'+formProducts.length+(formProducts.length===1?' produkt':' produkte')+'</span></p></div><div class="abx-catalog-item-actions">'+clinicalBadge(a.clinicalStatus)+'<button type="button" class="abx-catalog-details-button" data-detail="'+esc(a.id)+'" aria-controls="detail-'+esc(a.id)+'" aria-expanded="'+open+'">'+(open?'Mbyll detajet':'Shiko detajet')+' <span aria-hidden="true">'+(open?'−':'↗')+'</span></button></div></div><div id="detail-'+esc(a.id)+'" '+(!open?'hidden':'')+'>'+(open?detail(a):'')+'</div></article>';
   }).join('');
  }
- function reset(){Object.assign(filters,defaults);for(const id of ['abxCatalogSearch','abxCatalogGroup','abxCatalogIndication','abxCatalogRoute','abxCatalogForm','abxCatalogPopulation'])$(id).value='';$('abxCatalogOnlySelected').checked=false;refreshSubgroups();render();}
+ // Health context lives only in this tab. Clearing a search never removes an allergy.
+ let directoryOpen=false;
+ $('abxShowCatalog').addEventListener('click',()=>{
+  directoryOpen=!directoryOpen;$('abxCatalogDirectory').hidden=!directoryOpen;render();
+ });
+ const allergyInputs=[...view.querySelectorAll('[data-abx-allergy]')];
+ const familyIndex=core.allergyFamilies.map(f=>core.normalize([f.label,...all
+  .filter(a=>core.allergyGroups(a).includes(f.id))
+  .flatMap(a=>[a.name,...a.products.flatMap(p=>[p.brand,p.activeIngredient])])].join(' ')));
+ function searchAllergies(){
+  const term=core.normalize($('abxAllergySearch').value).replace(/^penec/i,'penic').replace(/^penicill?in[eas]?$/,'penicilin');
+  allergyInputs.forEach((input,i)=>{input.parentElement.hidden=Boolean(term&&!familyIndex[i].includes(term));});
+  $('abxAllergyEmpty').hidden=allergyInputs.some(input=>!input.parentElement.hidden);
+ }
+ function toggleAllergies(open){
+  $('abxAllergyPanel').hidden=!open;
+  $('abxAllergyToggle').setAttribute('aria-expanded',String(open));
+  $('abxAllergySearch').value='';searchAllergies();
+  if(!open)$('abxAllergyToggle').focus({preventScroll:true});
+  if(open&&window.matchMedia('(max-width:720px)').matches)$('abxAllergyToggle').scrollIntoView({block:'start'});
+ }
+ function updatePatient(){
+  directoryOpen=false;
+  const picked=allergyInputs.filter(input=>input.checked);
+  filters.allergies=picked.map(input=>input.value);
+  const active=Boolean(picked.length),names=picked.map(input=>input.nextElementSibling.textContent);
+  if(!active)$('abxPregnancy').value='';
+  filters.pregnancy=$('abxPregnancy').value;
+  view.classList.toggle('has-allergies',active);
+  $('abxAllergyLabel').textContent=active?names[0]+(picked.length>1?' +'+(picked.length-1):''):'Zgjidh alergjitë';
+  $('abxAllergySummary').hidden=!active;
+  $('abxAllergyClear').disabled=!active;
+  $('abxBetaNote').hidden=!core.hasBetaFilter(filters.allergies);
+  const count=all.filter(a=>core.excludedByAllergy(a,filters.allergies)).length;
+  $('abxExclusions').textContent=active?names.join(' · ')+' — '+count+' nga '+all.length+' të përjashtuara':'';
+  clinicalTools.clearDrafts(true);expanded.clear();doseConditions.clear();
+  render();view.dispatchEvent(new Event('abx:patient'));
+ }
+ function clearPatient(){
+  allergyInputs.forEach(input=>{input.checked=false;});
+  toggleAllergies(false);updatePatient();$('abxCatalogReset').click();
+ }
+ $('abxAllergyToggle').addEventListener('click',()=>toggleAllergies($('abxAllergyPanel').hidden));
+ $('abxAllergyDone').addEventListener('click',()=>{
+  toggleAllergies(false);
+  if(filters.allergies.length)$('abxAllergySummary').scrollIntoView({block:'start'});
+ });
+ $('abxAllergySearch').addEventListener('input',searchAllergies);
+ $('abxAllergyPanel').addEventListener('keydown',e=>{if(e.key==='Escape')toggleAllergies(false);});
+ $('abxAllergyClear').disabled=true;
+ $('abxAllergyClear').addEventListener('click',()=>{allergyInputs.forEach(input=>{input.checked=false;});updatePatient();});
+ $('abxNewPatient').addEventListener('click',clearPatient);
+ for(const input of [...allergyInputs,$('abxPregnancy')])input.addEventListener('change',updatePatient);
+ $('abxChooseInfection').addEventListener('click',event=>{
+  const id=event.target.closest('[data-abx-condition]')?.dataset.abxCondition;
+  if(!id)return;
+  const node=$('abxCatalogIndication');node.value=id;node.dispatchEvent(new Event('change',{bubbles:true}));
+ });
+ function reset(){directoryOpen=false;clinicalTools.clearDrafts();doseConditions.clear();expanded.clear();Object.assign(filters,defaults);for(const id of ['abxCatalogSearch','abxCatalogGroup','abxCatalogIndication','abxCatalogRoute','abxCatalogForm','abxCatalogPopulation'])$(id).value='';$('abxCatalogOnlySelected').checked=false;refreshSubgroups();render();}
  function save(){if(!storageKey)return;try{localStorage.setItem(storageKey,JSON.stringify(selected));$('abxStorageStatus').textContent='Lista ime ruhet për llogarinë tënde në këtë shfletues.';}catch{$('abxStorageStatus').textContent='Ruajtja në shfletues nuk është e disponueshme; përzgjedhja vlen për këtë sesion.';}}
- function adoptSelectionAccount(p){if(p?.authenticated!==true)return;const owner=p.authUser?.id||p.user?.email;if(!owner)return;const nextKey='drx.antibiotics.selected.v2:'+encodeURIComponent(String(owner).toLowerCase());if(authReady&&storageKey===nextKey)return;clinicalTools.clearDrafts();storageKey=nextKey;try{selected=core.readSelected(localStorage.getItem(storageKey),[...allowed]);}catch{selected=[];}authReady=true;render();}
+ function adoptSelectionAccount(p){if(p?.authenticated!==true)return;const owner=p.authUser?.id||p.user?.email;if(!owner)return;const nextKey='drx.antibiotics.selected.v2:'+encodeURIComponent(String(owner).toLowerCase());if(authReady&&storageKey===nextKey)return;if(authReady)clearPatient();clinicalTools.clearDrafts();storageKey=nextKey;try{selected=core.readSelected(localStorage.getItem(storageKey),[...allowed]);}catch{selected=[];}authReady=true;render();}
  window.addEventListener('medindex:auth-ready',event=>adoptSelectionAccount(event.detail));
  window.DRX_ANTIBIOTIC_AUTH_READY?.then(adoptSelectionAccount);
- window.addEventListener('medindex:auth-failed',()=>{clinicalTools.clearDrafts();selected=[];storageKey='';authReady=false;render();});
+ window.addEventListener('medindex:auth-failed',()=>{clinicalTools.clearDrafts();selected=[];storageKey='';authReady=false;clearPatient();});
  body.addEventListener('input',event=>clinicalTools.handleInput(event));
- view.addEventListener('change',event=>{if(event.target?.dataset?.choiceProfile&&clinicalTools.handleChange(event))render();});
+ view.addEventListener('change',event=>{if(event.target?.dataset?.choiceProfile&&clinicalTools.handleChange(event)){directoryOpen=false;render();}});
  view.addEventListener('click',event=>{const button=event.target.closest('[data-choice-open]');if(!button||!byId.has(button.dataset.choiceOpen))return;const id=button.dataset.choiceOpen;expanded.add(id);render();const article=view.querySelector('[data-antibiotic-id="'+id+'"]');article?.scrollIntoView({block:'start',behavior:'auto'});article?.querySelector('[data-detail]')?.focus({preventScroll:true});});
  body.addEventListener('change',event=>{if(clinicalTools.handleChange(event)){render();return;}const doseId=event.target?.dataset?.doseCondition;if(doseId){doseConditions.set(doseId,event.target.value);render();view.querySelector('[data-dose-condition="'+doseId+'"]')?.focus({preventScroll:true});return;}const id=event.target?.dataset?.id;if(!allowed.has(id)||!authReady)return;selected=event.target.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id);save();render();});
  body.addEventListener('click',event=>{if(clinicalTools.handleCalculate(event)){render();return;}const use=event.target.closest('[data-use-condition]');if(use&&byId.get(use.dataset.substance)?.conditionIds.includes(use.dataset.useCondition)){doseConditions.set(use.dataset.substance,use.dataset.useCondition);render();view.querySelector('[data-calculator="'+use.dataset.substance+'"]')?.scrollIntoView({block:'center'});return;}if(event.target.closest('[data-reset]')){reset();return;}const button=event.target.closest('button[data-detail]');if(!button||!byId.has(button.dataset.detail))return;const id=button.dataset.detail;if(expanded.has(id))expanded.delete(id);else expanded.add(id);render();view.querySelector('button[data-detail="'+id+'"]')?.focus({preventScroll:true});});
  $('abxCatalogSearch').addEventListener('input',e=>{filters.search=e.target.value;render();});
- for(const [name,id]of Object.entries({group:'abxCatalogGroup',subgroup:'abxCatalogSubgroup',indication:'abxCatalogIndication',route:'abxCatalogRoute',form:'abxCatalogForm',population:'abxCatalogPopulation'}))$(id).addEventListener('change',e=>{filters[name]=e.target.value;if(name==='group')refreshSubgroups();render();});
+ for(const [name,id]of Object.entries({group:'abxCatalogGroup',subgroup:'abxCatalogSubgroup',indication:'abxCatalogIndication',route:'abxCatalogRoute',form:'abxCatalogForm',population:'abxCatalogPopulation'}))$(id).addEventListener('change',e=>{filters[name]=e.target.value;if(name==='indication'||name==='population'){directoryOpen=false;clinicalTools.clearDrafts();expanded.clear();doseConditions.clear();}if(name==='group')refreshSubgroups();render();});
  $('abxCatalogOnlySelected').addEventListener('change',e=>{filters.selectedOnly=e.target.checked;render();});$('abxCatalogReset').addEventListener('click',reset);
  $('abxFilterToggle').addEventListener('click',()=>{const panel=$('abxFilterPanel');panel.hidden=!panel.hidden;$('abxFilterToggle').setAttribute('aria-expanded',String(!panel.hidden));});
  options('abxCatalogGroup',['Beta-Laktamët','Jo-Beta-Laktamët'],'Të gjitha grupet');
  options('abxCatalogIndication',data.conditions.filter(c=>all.some(a=>a.conditionIds.includes(c.id))),'Të gjitha indikacionet');
- options('abxCatalogRoute',sorted(all.flatMap(a=>a.routes)),'Të gjitha rrugët');options('abxCatalogForm',sorted(all.flatMap(a=>a.forms)),'Të gjitha format');options('abxCatalogPopulation',sorted(all.flatMap(a=>a.populations)),'Të gjitha popullatat');
+ options('abxCatalogRoute',sorted(all.flatMap(a=>a.routes)),'Të gjitha rrugët');options('abxCatalogForm',sorted(all.flatMap(a=>a.forms)),'Të gjitha format');options('abxCatalogPopulation',sorted(all.flatMap(a=>a.populations)),'Të gjitha grupmoshat');
  refreshSubgroups();render();if(window.matchMedia('(max-width:720px)').matches){$('abxFilterPanel').hidden=true;$('abxFilterToggle').setAttribute('aria-expanded','false');}column.append(view);
 })();

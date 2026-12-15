@@ -22,6 +22,7 @@ const boot=()=>{
   const search=get('abxCatalogSearch');
   const readFilters=()=>{
     const filters=Object.fromEntries(Object.entries(fieldKeys).map(([key,id])=>[key,get(id)?.value||'']));
+    filters.allergies=[...root.querySelectorAll('[data-abx-allergy]:checked')].map(x=>x.value);
     filters.search=search?.value||'';
     filters.scope=root.dataset.searchScope||'all';
     return filters;

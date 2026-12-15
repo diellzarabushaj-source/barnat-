@@ -3,10 +3,59 @@
  const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('sq').replace(/\s+/g,' ').trim();
  const sortText=(a,b)=>String(a).localeCompare(String(b),'sq');
  const routeMatches=(product,route)=>!route||(route==='Parenterale — për verifikim'?product.route.startsWith('PARENTERAL'):route==='Injeksion — për verifikim'?product.route.includes('injeksion'):product.route.split(' / ').some(x=>x===route||x.startsWith(route+' (')));
+ // A family filter is a conservative screen. It does not diagnose allergy.
+ // Use the full composition, not just a combination's main ATC or first ingredient.
+ const allergyFamilies=Object.freeze([
+  ['penicillin','Penicilinat',/cillin|cilin[ae]?|penicil|mecillinam|sultamicil|tazobactam/],
+  ['cephalosporin','Cefalosporinat',/\b(?:cef|ceph)[a-z]+/],
+  ['macrolide','Makrolidët',/azithrom|clarithrom|erythrom|roxithrom|midecamycin/],
+  ['quinolone','Kinolonët / fluorokinolonët',/floxacin/],
+  ['sulfonamide','Sulfonamidet dhe trimetoprimi',/sulfa(?:diazine|methoxazole)|trimethoprim/],
+  ['tetracycline','Tetraciklinat',/tetracyclin|doxycyclin|minocyclin|tigecyclin/],
+  ['aminoglycoside','Aminoglikozidet',/gentamicin|gentamycin|neomycin|tobramycin|amikacin/],
+  ['carbapenem','Karbapenemët',/penem/],
+  ['lincosamide','Linkozamidet',/clindamycin|lincomycin/],
+  ['imidazole','Nitroimidazolet',/metronidazol|ornidazol|tinidazol/],
+  ['nitrofuran','Nitrofuranet',/nitrofur|furazolidon|furazidin|nifuratel|nifuroxazide/],
+  ['fosfomycin','Fosfomicina',/fosfomycin|fosfomicin/],
+  ['glycopeptide','Glikopeptidët',/vancomycin|teicoplanin/],
+  ['polymyxin','Polimiksinat',/polymyxin|colistin|colistimethate/],
+  ['phenicol','Amfenikolët',/chloramphenicol/],
+  ['rifamycin','Rifamicinat',/rifampicin|rifaximin|rifamycin/],
+  ['fusidic','Acidi fusidik',/fusidic|fusidate/],
+  ['mupirocin','Mupirocina',/mupirocin/],
+  ['oxazolidinone','Oxazolidinonet',/linezolid/],
+  ['polypeptide','Polipeptidet lokale',/tyrothricin|bacitracin/],
+  ['quinoline','Derivatet e kinolinës',/clioquinol/]
+ ].map(([id,label,pattern])=>Object.freeze({id,label,pattern})));
+ const betaFamilies=['penicillin','cephalosporin','carbapenem'];
+ const hasBetaFilter=ids=>ids.some(id=>betaFamilies.includes(id));
+ const familiesByItem=new WeakMap();
+ function allergyGroups(item){
+  if(familiesByItem.has(item))return familiesByItem.get(item);
+  const text=normalize([item.name,...(item.products||[]).map(p=>p.activeIngredient)].join(' '));
+  const ids=allergyFamilies.filter(f=>item.subgroup===f.label||f.pattern.test(text)).map(f=>f.id);
+  if(item.group==='Beta-Laktamët'||hasBetaFilter(ids)||[item.atc,...(item.products||[]).map(p=>p.atc)].some(code=>/^J01[CD]/i.test(code)))ids.push('beta');
+  familiesByItem.set(item,Object.freeze(ids));return ids;
+ }
+ function excludedByAllergy(item,ids=[]){
+  if(!ids.length)return false;
+  const groups=allergyGroups(item);
+  return !groups.length || (groups.includes('beta')&&hasBetaFilter(ids)) || ids.some(id=>groups.includes(id));
+ }
+ function compatibleChoice(row,item,filters){
+  return compatibleProducts(row,item,filters).length>0;
+ }
+ function compatibleProducts(row,item,filters){
+  if(!item||excludedByAllergy(item,filters.allergies))return [];
+  return item.products.filter(p=>
+   p.status==='Active'&&referenceMatchesProduct(row,p)&&routeMatches(p,filters.route)&&(!filters.form||filters.form===p.formLabel));
+ }
  function filterAntibiotics(antibiotics,filters={},selected=[]){
   const chosen=new Set(selected),term=normalize(filters.search);
   return (Array.isArray(antibiotics)?antibiotics:[]).filter(item=>{
    if(!item.products?.some(p=>p.status==='Active'))return false;
+   if(excludedByAllergy(item,filters.allergies))return false;
    if(filters.group&&item.group!==filters.group)return false;
    if(filters.subgroup&&item.subgroup!==filters.subgroup)return false;
    if(filters.generation&&item.generation!==filters.generation)return false;
@@ -68,5 +117,5 @@
   if(!isCalculatorApproved(regimen))reasons.push('Llogaritja nuk është miratuar klinikisht.');
   return {enabled:false,result:null,reasons,product,regimen};
  }
- return Object.freeze({filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
+ return Object.freeze({allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
 });

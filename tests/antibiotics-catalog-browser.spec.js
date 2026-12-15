@@ -188,7 +188,7 @@ test('choice groups and individual calculator fit 320 px and keep pediatric cont
 
 test('urinary choices show unavailable monotherapies without promoting cotrimoxazole',async({page})=>{
  await page.goto(url+'/antibiotiket.html');
- await expect(page.locator('#abxCatalogIndication optgroup[label="Me renditje sipas burimit"] option')).toHaveCount(10);
+ await expect(page.locator('#abxCatalogIndication optgroup[label="Me renditje sipas burimit"] option')).toHaveCount(13);
  await page.locator('#abxCatalogIndication').selectOption({label:'Cistit akut i pakomplikuar'});
  const panel=page.getByRole('region',{name:'Renditja sipas indikacionit'});
  await expect(panel).toContainText('Gra ≥16 vjeç');
@@ -376,5 +376,46 @@ test('V8 focused search hides example chips while typing and restores them when 
  expect(touch.width).toBeGreaterThanOrEqual(44);
  expect(touch.height).toBeGreaterThanOrEqual(44);
  await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const width of [320,390,1440])test('Allergies screen the catalog, saved items, search and the guideline at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:880});await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await ui('CatalogSearch').fill('ALMACIN');
+ await page.locator('.abx-catalog-item-check input').first().check();
+ await ui('SmartClear').click();await ui('AllergyToggle').click();
+ await ui('AllergySearch').fill('almacin');
+ const pen=page.locator('[data-abx-allergy][value=penicillin]');
+ await pen.check();await ui('AllergyDone').click();
+ await expect(ui('CatalogCount')).toContainText('105 nga 135');
+ await expect(ui('Exclusions')).toContainText('30 nga 135');
+ await expect(ui('CatalogSelectedCount')).toHaveText('0');
+ await expect(ui('SmartQuick')).toBeHidden();
+ await ui('CatalogOnlySelected').check();await expect(page.locator('.abx-catalog-item')).toHaveCount(0);
+ await ui('CatalogOnlySelected').uncheck();
+ await ui('CatalogSearch').fill('ALMACIN');await expect(ui('SmartSuggestions')).toBeHidden();
+ await expect(page.locator('.abx-catalog-item')).toHaveCount(0);
+ await page.locator('[data-reset]').click();
+ await expect(pen).toBeChecked();await expect(ui('CatalogCount')).toContainText('105 nga 135');
+ await ui('ChooseInfection').getByRole('button',{name:'Sinusit'}).click();
+ await ui('CatalogPopulation').selectOption({label:'Të rritur'});
+ await ui('Pregnancy').selectOption('nonpregnant');
+ const panel=ui('ChoicePanel');
+ await expect(panel).toContainText('Doxycycline');await expect(panel).toContainText('Clarithromycin');
+ await expect(panel).not.toContainText('Erythromycin');await expect(ui('CatalogDirectory')).toBeHidden();
+ await panel.locator('summary').first().click();
+ await expect(panel.locator('details[open] > div > div').first()).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await ui('Pregnancy').selectOption('pregnancy');
+ await expect(panel).not.toContainText('Doxycycline');await expect(panel).toContainText('Erythromycin');
+ await ui('AllergyToggle').click();await page.locator('[data-abx-allergy][value=macrolide]').check();
+ await ui('AllergyDone').click();await expect(panel).toContainText('Asnjë opsion');
+ await ui('ShowCatalog').click();await expect(ui('CatalogDirectory')).toBeVisible();
+ await expect(page.locator('.abx-catalog-name').filter({hasText:/amoxicillin|clarithromycin/i})).toHaveCount(0);
+ await ui('NewPatient').click();
+ await expect(ui('CatalogCount')).toContainText('135 nga 135');
+ await expect(ui('CatalogSelectedCount')).toHaveText('1');await expect(pen).not.toBeChecked();
+ await expect(ui('Pregnancy')).toHaveValue('');await expect(ui('AllergySummary')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
