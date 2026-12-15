@@ -7,7 +7,7 @@
   const CALCULATE_URL = '/api/dosage?view=pediatric-common-calculate';
   let referenceRevision = '';
   let referenceActive = false;
-  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=67-market-dose-clarity-20261017';
+  const DATA_URL = '/api/dosage?view=pediatric-common-reference&workspace=market-v1&build=68-market-dose-safety-20261215';
   const STATIC_FALLBACK_URL = '/data/pediatric-common-drugs-reference.json';
   const STATIC_AGE_DEFAULTS_URL = '/data/pediatric-weight-age-defaults.json';
   const CLINICAL_AUDIT_URL = '/data/pediatric-clinical-audit-v1.json';
@@ -61,7 +61,7 @@
   const rulesOf = option => Array.isArray(option?.rules) ? option.rules : [];
   const ruleNeedsExactDays = rule => Number.isFinite(rule?.minDays) || Number.isFinite(rule?.maxDays);
   const ruleNeedsAge = rule => ruleNeedsExactDays(rule) || Number.isFinite(rule?.minMonths) || Number.isFinite(rule?.maxMonths);
-  const optionNeedsExactDays = option => rulesOf(option).some(ruleNeedsExactDays);
+  const optionNeedsExactDays = option => option?.requireInfantDays===true || rulesOf(option).some(ruleNeedsExactDays);
   const ruleNeedsWeight = rule => rule?.doseType === 'weight' || Number.isFinite(rule?.minKg) || Number.isFinite(rule?.maxKg);
   const needsWeight = option => ['weight', 'ageWeight', 'oseltamivirBands'].includes(option?.mode)
     || (option?.mode === 'clinicalRules' && rulesOf(option).some(ruleNeedsWeight));
@@ -241,15 +241,18 @@
       frequency,
       capped:caps.length > 0,
     };
+    if (positiveNumber(dailyCap)) {
+      result.dailyCap = dailyCap;
+      result.dailyCapLabel = `maks. ${calcFmt(dailyCap)} ${unit}/24 orë`;
+    }
     if (period === 'dose') {
       result.perDoseMin = doseMin;
       result.perDoseMax = doseMax;
       if (positiveNumber(dailyCap)) {
-        result.dailyCap = dailyCap;
-        result.dailyCapLabel = `maks. ${calcFmt(dailyCap)} ${unit}/24 orë`;
         result.note = [result.note, result.dailyCapLabel].filter(Boolean).join(' · ');
       }
     } else if (period === 'day' && Number.isFinite(split) && split > 0) {
+      result.split = split;
       result.perDoseMin = doseMin / split;
       result.perDoseMax = doseMax / split;
       if (split > 1) {
@@ -287,11 +290,20 @@
 
       const min = rule.doseType === 'weight' ? rule.min * weight : rule.min;
       const max = rule.doseType === 'weight' ? rule.max * weight : rule.max;
+      // Only use an explicitly reviewed count. Never parse frequency prose.
+      let maxPerDose = rule.maxPerDose;
+      if (rule.dosesPerDay) {
+        const day = Math.min(rule.maxPerDay, rule.maxDailyPerKg * weight);
+        maxPerDose = Math.min(maxPerDose, day / rule.dosesPerDay);
+        if (!positiveNumber(maxPerDose) || min > maxPerDose + 1e-9) {
+          return {error:'Doza minimale tejkalon kufirin e kësaj skeme. Verifiko peshën, moshën dhe udhëzimin e produktit.',limitConflict:true};
+        }
+      }
       return doseResult({
         min, max, unit:rule.unit, period:rule.period || 'dose', split:rule.split,
         frequency:rule.frequency || '', source:rule.source || option.label,
         note:[rule.noteSq || '', rule.period === 'day' ? 'në 24 orë' : ''].filter(Boolean).join(' · '),
-        maxPerDose:rule.maxPerDose,
+        maxPerDose,
         maxPerDay:rule.maxPerDay,
         maxDailyPerKg:rule.maxDailyPerKg,
         weight,
@@ -384,10 +396,22 @@
   const formulationSq = value => liquidCore?.formulationTextSq ? liquidCore.formulationTextSq(value) : String(value ?? '');
   const sectionSq = value => liquidCore?.sectionTitleSq ? liquidCore.sectionTitleSq(value) : String(value ?? '');
   const componentSq = value => ({'theophylline':'teofilinë','carbocisteine-lysine-salt':'kripë lizine e karbocisteinës','levocloperastine-fendizoate':'levokloperastinë fendizoat','cetraria-thick-extract':'ekstrakt i dendur i likenit islandez','primula-thyme-aqueous-extract':'ekstrakt ujor Primula + Thymus','plantago-mallow-aqueous-extract':'ekstrakt ujor Plantago + Malva','ambroxol-hydrochloride':'ambroksol hidroklorid','oxolamine-citrate':'oksolaminë citrat','dexamethasone-base':'deksametazon bazë','cholecalciferol':'vitaminë D3','elemental-iron':'hekur elementar','trimethoprim':'TMP (trimetoprim)','cefoperazone+sulbactam-total':'shuma cefoperazonë + sulbaktam (1:1)'}[value] || (liquidCore?.componentSq ? liquidCore.componentSq(value) : String(value ?? '')));
-  const mlNumber = value => {
-    return String(Number(Number(value).toPrecision(4))).replace('.', ',');
-  };
-  const mlRange = (lo, hi) => `${mlNumber(lo)}${Math.abs(lo - hi) < 1e-9 ? '' : '–' + mlNumber(hi)} mL`;
+  // Display liquid conversions to four significant figures. Round ranges
+  // inward and never display a volume above the calculated upper bound.
+  function displayMeasure(measure) {
+    const {min,max,unit}=measure;
+    let lo=min,hi=max;
+    if (unit==='mL') {
+      const scale=value=>10**(3-Math.floor(Math.log10(value)));
+      const lowScale=scale(min),highScale=scale(max);
+      hi=Math.floor(max*highScale+1e-9)/highScale;
+      lo=min===max?hi:Math.ceil(min*lowScale-1e-9)/lowScale;
+      if (!(lo>0 && hi>=lo && Number.isFinite(hi))) return null;
+    }
+    const fmt=value=>String(value).replace('.',',');
+    const range=fmt(lo)+(lo===hi?'':'–'+fmt(hi))+' '+quantityUnit(unit,hi);
+    return {range,approximate:Math.abs(lo-min)>1e-9||Math.abs(hi-max)>1e-9};
+  }
 
   function renderEvidence(drug) {
     const audit = auditFor(drug);
@@ -469,6 +493,8 @@
   }
   function clearResult(message='Shkruaj peshën për të llogaritur.',action=null){
     clearTimeout(timer);controller?.abort();requestId++;
+    byId('pediatricAnswer').hidden=false;
+    byId('pediatricAnswer').classList.remove('has-error');
     byId('pediatricAnswer').replaceChildren(node('p',message,'dz-market-message'));
     byId('pediatricAnswer').classList.remove('has-result');
     byId('pediatricAnswer').setAttribute('aria-busy','false');
@@ -522,7 +548,13 @@
     byId('pediatricSchemeField').hidden=true;byId('pediatricSchemeNote').hidden=true;showPatient(false);
     byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;
     const {drug,entry}=selection();renderSources(drug);renderProducts(null);
-    if(!drug){nextChoice('pediatricDrug','Zgjidh barin','Zgjidh barin për të filluar.');return;}
+    byId('pediatricFormField').hidden=byId('pediatricStrengthField').hidden=!entry?.forms.length;
+    byId('pediatricShortcuts').hidden=Boolean(drug)||!referenceActive||!byId('pediatricShortcuts').childElementCount;
+    if(!drug){
+      if(referenceActive)byId('pediatricAnswer').hidden=true;
+      else clearResult('Vetëm referencë. Rilidhu dhe rifresko faqen për të llogaritur.');
+      return;
+    }
     choices('pediatricForm',(entry?.forms||[]).map(f=>({id:f.id,label:f.label,availability:f.variants.some(v=>v.schemes.length)?'active':'reference'})),'Zgjidh formën…');
     if(!entry?.forms.length)clearResult(referenceActive?'Nuk ka formë të konfirmuar në regjistrin e publikuar për këtë bar.':'Lidhja aktive mungon. Llogaritja nuk është e disponueshme.');
     else if(entry.forms.length===1){byId('pediatricForm').value=entry.forms[0].id;formChanged();}
@@ -554,11 +586,12 @@
   }
   function schemeChanged(){
     clearResult();
+    // An indication change keeps the confirmed patient age, never the safety check.
     byId('pediatricSafetyConfirmed').checked=false;
     const {variant,scheme}=selection();
     byId('pediatricSchemeNote').textContent=scheme?.eligibilitySq||'';
     byId('pediatricSchemeNote').hidden=!scheme?.eligibilitySq;
-    showPatient(Boolean(variant?.schemes.length));
+    showPatient(Boolean(scheme));
     byId('pediatricAgeGate').hidden=!scheme?.needsAge;
     byId('pediatricSafetyGate').hidden=!scheme?.safetyConfirmation;
     byId('pediatricSafetyText').textContent=scheme?.safetyConfirmation||'';
@@ -569,15 +602,18 @@
   function suggestAge(){
     patientResetState();
     byId('pediatricAgeSuggest').hidden=!ageEdited||!byId('pediatricWeight').value.trim();
-    if(ageEdited){byId('pediatricAgeNote').textContent='Mosha e shënuar manualisht · konfirmo moshën reale.';return;}
     const {scheme}=selection();
+    if(ageEdited){
+      byId('pediatricAgeNote').textContent=scheme?.needsAge?'Verifiko moshën dhe njësinë.':'Skema bazohet në peshë.';
+      return;
+    }
     const inferred=weightAgeCore?.infer(byId('pediatricWeight').value,weightAgeDefaults);
     const neonatal=scheme?.exactDays && inferred && inferred.defaultMonths<2;
     byId('pediatricAgeUnit').value='month';
     byId('pediatricAge').value=inferred&&!neonatal?String(Math.round(inferred.defaultMonths)):'';
     if(neonatal)byId('pediatricAgeUnit').value='day';
     patientResetState();
-    byId('pediatricAgeNote').textContent=neonatal?'Shëno moshën reale në ditë; ajo nuk përcaktohet nga pesha.':inferred?'Mosha e sugjeruar nga pesha · ndryshoje kur duhet.':'Mosha nga pesha është vetëm sugjerim.';
+    byId('pediatricAgeNote').textContent=!scheme?.needsAge?'Mosha është orientuese. Skema bazohet në peshë.':neonatal?'Shëno moshën reale në ditë; ajo nuk përcaktohet nga pesha.':inferred?'Mosha e sugjeruar nga pesha · ndryshoje kur duhet.':'Mosha nga pesha është vetëm sugjerim.';
   }
   function quantityUnit(unit,value){
     if(value===1)return unit;
@@ -586,12 +622,22 @@
   function displayResult(result){
     const host=byId('pediatricAnswer');host.replaceChildren();host.setAttribute('aria-busy','false');
     host.classList.remove('has-result');
-    if(result.error){host.append(node('p',result.error,'dz-market-message'));return;}
+    if(result.error){
+      host.classList.add('has-error');
+      host.append(node('p',result.error,'dz-market-message'));
+      return;
+    }
     const {drug,form,variant,scheme}=selection();
     const measure=result.selectedMeasure;
-    if(measure?.error&&['whole','device'].includes(variant?.form?.measure)){
+    if(!variant || !scheme || result.drugName!==drug?.name || result.variantId!==variant.id || result.optionIndex!==scheme.index ||
+       !measure || !positiveNumber(result.doseMin) || !positiveNumber(result.doseMax) || result.doseMin>result.doseMax ||
+       (!measure.error && (!positiveNumber(measure.min) || !positiveNumber(measure.max) || measure.min>measure.max || !measure.unit))){
+      displayResult({error:'Rezultati nuk përputhet me përzgjedhjen. Rifresko faqen.'});return;
+    }
+    if(measure.error&&variant.form.measure!=='powder'){
       nextChoice('pediatricStrength','Ndrysho fortësinë / formën',measure.error);return;
     }
+    host.classList.remove('has-error');
     host.classList.add('has-result');
     const heading=node('div',null,'dz-result-heading');
     const context=node('div',null,'dz-result-context');
@@ -610,32 +656,59 @@
     const routeLabels={oral:'Nga goja',rectal:'Rektal',injectable:'Parenteral',nebulized:'Nebulizim',inhaled:'Inhalim'};
     host.append(node('small',[routeLabels[result.route],per].filter(Boolean).join(' · '),'dz-market-kicker'));
     const measured=measure && !measure.error;
+    const displayUnit=result.doseUnit==='U'?'IU':result.doseUnit;
+    const display=measured?displayMeasure(measure):null;
+    if(measured&&!display){
+      displayResult({error:'Nuk ka vëllim të paraqitshëm brenda kufijve të skemës. Kontrollo përqendrimin.'});return;
+    }
+    const approximate=display?.approximate;
     if(measured){
-      const range=`${mlNumber(measure.min)}${Math.abs(measure.min-measure.max)>1e-9?'–'+mlNumber(measure.max):''} ${quantityUnit(measure.unit,measure.max)}`;
+      const {range}=display;
       // Integer solids are never split or rounded by the interface.
+      if(approximate)host.querySelector('.dz-market-kicker').append(' · VËLLIM I PËRAFËRT');
       host.append(node('strong',range,'dz-market-measure'));
     }
-    const mass=doseRange(measure?.actualMin??result.perDoseMin??result.doseMin,measure?.actualMax??result.perDoseMax??result.doseMax,measure?.actualUnit||result.doseUnit);
+    const mass=doseRange(measure?.actualMin??result.perDoseMin??result.doseMin,measure?.actualMax??result.perDoseMax??result.doseMax,measure?.actualUnit||displayUnit);
     if(!measured||result.doseUnit!=='unit'&&!(result.doseUnit==='mL'&&measure.unit==='mL'))host.append(node(measured?'span':'strong',mass,measured?'dz-common-result-dose':'dz-market-measure dz-common-result-dose'));
     if(result.administrationNote)host.append(node('p',result.administrationNote,'dz-market-frequency'));
     if(result.frequency)host.append(node('p',doseSq(result.frequency),'dz-market-frequency'));
+    if(result.dosePeriod==='day' && result.split>1){
+      const total=doseRange(result.doseMin,result.doseMax,displayUnit);
+      host.append(node('p',`Gjithsej ${total}/24 orë · ndarja e treguar në ${result.split} doza`,'dz-result-total'));
+    }
     const capShown=positiveNumber(result.dailyCap)&&Boolean(result.doseUnit);
-    if(capShown){const unit=result.doseUnit==='unit'?quantityUnit(variant?.form?.unit||'njësi',result.dailyCap):result.doseUnit;host.append(node('p',`Maksimumi ${calcFmt(result.dailyCap)} ${unit}/24 orë`,'dz-result-limit'));}
+    if(capShown){const unit=result.doseUnit==='unit'?quantityUnit(variant?.form?.unit||'njësi',result.dailyCap):displayUnit;host.append(node('p',`Maksimumi ${calcFmt(result.dailyCap)} ${unit}/24 orë`,'dz-result-limit'));}
     let rawNote=result.note||'';
     if(capShown&&result.dailyCapLabel&&rawNote.endsWith(result.dailyCapLabel))rawNote=rawNote.slice(0,-result.dailyCapLabel.length).replace(/\s*·\s*$/,'');
+    if(result.dosePeriod==='day')rawNote=rawNote.replace(/(?:·\s*)?në 24 orë\s*$/,'').trim();
     const note=rawNote.replace(/\bunit\b/g,variant?.form?.unit||'njësi').replace(result.frequency||'\u0000','').replace(/^\s*·\s*/, '').trim();
     if(note)host.append(node('p',doseSq(note),'dz-market-note'));
     if(measure?.basis)host.append(node('p','Sipas komponentit: '+componentSq(measure.basis.split('|')[0]),'dz-market-note'));
     if(measure?.preparation)host.append(node('p',measure.preparation,'dz-market-note'));
     if(measure?.error)host.append(node('p',measure.error,'dz-market-message'));
     (result.resultWarnings||[]).forEach(warning=>host.append(node('p',warning,'dz-market-note')));
-    host.append(node('small','Kontrollo etiketën dhe udhëzimin e produktit para administrimit.','dz-market-note'));
-    const sourceUrl=effectiveOptions(drug)[scheme?.index]?.sourceUrl;
+    if(approximate)host.append(node('p','Vëllim i përafërt. Kontrollo saktësinë e pajisjes matëse dhe kufirin e dozës.','dz-market-note'));
+    if(scheme?.safetyConfirmation && result.route==='oral' && ['Paracetamol','Ibuprofen'].includes(result.drugName)){
+      host.append(node('small','Dozat e mëparshme nuk zbriten automatikisht.','dz-market-note'));
+    }
+    const oralLiquid=measured&&measure.unit==='mL'&&result.route==='oral';
+    host.append(node('small',oralLiquid?'Verifiko përqendrimin në etiketë. Mat në mL me shiringë orale.':'Kontrollo etiketën dhe udhëzimin e produktit para administrimit.','dz-market-note'));
+    const patient='Pesha: '+byId('pediatricWeight').value.trim()+' kg'+(result.ageInfo?.manual?' · Mosha: '+result.ageInfo.label:'');
+    context.append(node('small',patient,'dz-patient-summary'));
+    const sourceUrl=effectiveOptions(drug)[scheme.index]?.sourceUrl;
     if(typeof sourceUrl==='string'&&/^https:\/\//.test(sourceUrl)){const link=node('a','Burimi i skemës ↗','dz-result-source');link.href=sourceUrl;link.target='_blank';link.rel='noopener noreferrer';host.append(link);}
+    const copyText=host.innerText.replace('Burimi i skemës ↗','').trim();
+    if(measured && measure.unit==='mL' && variant.concentration.unit===result.doseUnit && result.doseUnit!=='mL'){
+      const c=variant.concentration;
+      const details=node('details',null,'dz-math');
+      details.append(node('summary','Si u llogarit vëllimi?'));
+      const conversion=`${mass} × ${calcFmt(c.perML)} mL ÷ ${calcFmt(c.value)} ${displayUnit}`;
+      details.append(node('p',conversion+' '+(approximate?'≈ ':'= ')+display.range));
+      host.append(details);
+    }
     if(navigator.clipboard?.writeText){
       const copy=node('button','Kopjo','dz-result-copy');copy.type='button';copy.setAttribute('aria-label','Kopjo rezultatin e llogaritur');
-      const patient='Pesha: '+byId('pediatricWeight').value+' kg'+(result.ageInfo?.manual?' · Mosha: '+result.ageInfo.label:' · Mosha e pakonfirmuar');
-      const text=[host.innerText,patient,typeof sourceUrl==='string'&&/^https:\/\//.test(sourceUrl)?'Burimi: '+sourceUrl:''].filter(Boolean).join('\n');const current=requestId;let copyError=null;
+      const text=[copyText,typeof sourceUrl==='string'&&/^https:\/\//.test(sourceUrl)?'Burimi: '+sourceUrl:''].filter(Boolean).join('\n');const current=requestId;let copyError=null;
       copy.addEventListener('click',async()=>{
         copy.disabled=true;
         try{await navigator.clipboard.writeText(text);if(current===requestId&&copy.isConnected){copyError?.remove();copyError=null;copy.textContent='Kopjuar';setTimeout(()=>{if(copy.isConnected){copy.textContent='Kopjo';copy.disabled=false;}},1800);}}
@@ -649,8 +722,18 @@
     if(!referenceActive||!variant||!scheme)return;
     const weight=byId('pediatricWeight').value.trim().replace(',','.');
     if(!weight){nextChoice('pediatricWeight','Shkruaj peshën','Shkruaj peshën për të llogaritur.');return;}
-    if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(weight)||Number(weight)<0.4||Number(weight)>150){displayResult({error:'Shëno peshën reale ndërmjet 0,4 dhe 150 kg.'});return;}
+    if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(weight)||Number(weight)<0.4||Number(weight)>150){displayResult({error:'Shëno peshën reale ndërmjet 0,4 dhe 150 kg.'});return;}
     if(scheme.needsAge&&!byId('pediatricAgeConfirmed').checked){nextChoice('pediatricAgeConfirmed','Kontrollo moshën','Konfirmo ose ndrysho moshën e sugjeruar.');return;}
+    if(scheme.needsAge){
+      const age=byId('pediatricAge').value.trim().replace(',','.');
+      const unit=byId('pediatricAgeUnit').value;
+      if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(age)||ageMonths(age,unit)>216||(unit==='day'&&!Number.isInteger(Number(age)))){
+        displayResult({error:unit==='day'?'Shëno ditët e plota të jetës, deri në 18 vjeç.':'Shëno moshën reale nga 0 deri në 18 vjeç.'});return;
+      }
+      if(scheme.exactDays&&unit!=='day'&&ageDays(age,unit)<60){
+        displayResult({error:'Për foshnjat nën 60 ditë, shëno moshën e saktë në ditë.'});return;
+      }
+    }
     if(scheme.safetyConfirmation&&!byId('pediatricSafetyConfirmed').checked){nextChoice('pediatricSafetyConfirmed','Kontrollo kushtet','Konfirmo kontrollin e sigurisë për skemën e zgjedhur.');return;}
     const id=requestId;
     timer=setTimeout(async()=>{
@@ -706,21 +789,38 @@
       });picker.disabled=false;
       byId('pediatricCommonCount').textContent=referenceActive?`${marketCatalog.productCount} produkte · AKKPM`:'Referencë pa lidhje aktive';
       byId('pediatricCommonCount').dataset.source=source;
+      const quick=byId('pediatricShortcuts');
+      quick.replaceChildren();
+      for(const name of ['Paracetamol','Ibuprofen','Cetirizine']){
+        const entry=marketCatalog?.drugs.find(d=>d.name===name);
+        if(!entry?.forms.some(f=>f.variants.some(v=>v.schemes.length)))continue;
+        const button=node('button',name);
+        button.type='button';
+        button.addEventListener('click',()=>{
+          picker.value=name;
+          picker.dispatchEvent(new Event('change',{bubbles:true}));
+          if(!matchMedia('(pointer:coarse)').matches)byId('pediatricFormSearch')?.focus({preventScroll:true});
+        });
+        quick.append(button);
+      }
       picker.addEventListener('change',drugChanged);byId('pediatricForm').addEventListener('change',formChanged);
       document.addEventListener('pediatric:choice-editing',()=>clearResult('Zgjidh një rezultat nga lista.'));
-      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else clearResult('Zgjidh barin, formën dhe skemën.');});
+      document.addEventListener('pediatric:choice-cancel',()=>{const {variant,scheme}=selection();if(scheme)schedule();else if(variant&&!variant.schemes.length)showVariantReview(variant);else if(!selection().drug)drugChanged();else clearResult('Zgjidh formën dhe skemën.');});
       byId('pediatricStrength').addEventListener('change',strengthChanged);byId('pediatricScheme').addEventListener('change',schemeChanged);
-      byId('pediatricWeight').addEventListener('input',()=>{byId('pediatricAgeConfirmed').checked=false;if(!byId('pediatricWeight').value.trim()){ageEdited=false;byId('pediatricAge').value='';byId('pediatricAgeUnit').value='month';byId('pediatricSafetyConfirmed').checked=false;}suggestAge();schedule();});
-      byId('pediatricAge').addEventListener('input',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;schedule();});
-      byId('pediatricAgeUnit').addEventListener('change',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;schedule();});
+      byId('pediatricWeight').addEventListener('input',()=>{byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;if(!byId('pediatricWeight').value.trim()){ageEdited=false;byId('pediatricAge').value='';byId('pediatricAgeUnit').value='month';byId('pediatricSafetyConfirmed').checked=false;}suggestAge();schedule();});
+      byId('pediatricAge').addEventListener('input',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;schedule();});
+      byId('pediatricAgeUnit').addEventListener('change',()=>{ageEdited=true;suggestAge();byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;schedule();});
       ['pediatricAgeConfirmed','pediatricSafetyConfirmed'].forEach(id=>byId(id).addEventListener('change',schedule));
-      byId('pediatricAgeSuggest').addEventListener('click',()=>{ageEdited=false;byId('pediatricAgeConfirmed').checked=false;suggestAge();schedule();byId('pediatricAge').focus({preventScroll:true});});
+      byId('pediatricAgeSuggest').addEventListener('click',()=>{ageEdited=false;byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;suggestAge();schedule();byId('pediatricAge').focus({preventScroll:true});});
       byId('pediatricReset').addEventListener('click',()=>{
         ageEdited=false;byId('pediatricWeight').value='';byId('pediatricAge').value='';byId('pediatricAgeConfirmed').checked=false;byId('pediatricSafetyConfirmed').checked=false;suggestAge();schedule();byId('pediatricWeight').focus();
       });
       ['pediatricWeight','pediatricAge'].forEach(id=>byId(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();byId(id).blur();}}));
       drugChanged();
-      window.addEventListener('pagehide',()=>{clearTimeout(timer);controller?.abort();requestId++;});
+      window.addEventListener('pagehide',()=>clearResult('Rikontrollo të dhënat e pacientit.'));
+      window.addEventListener('pageshow',event=>{
+        if(event.persisted)location.reload();
+      });
     }catch{byId('pediatricCommonCount').textContent='Nuk u ngarkua';clearResult('Referenca nuk u ngarkua. Ringarko faqen.');}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bootReference,{once:true});

@@ -2215,3 +2215,103 @@ button,input,select{font:inherit}
  .dz-market-age{grid-template-columns:minmax(0,1fr) 108px}
  .dz-market-workspace #pediatricAgeUnit{font-size:15px}
 }
+
+
+/* Pediatric calculator. The choice, patient and result share a single panel. */
+#pediatricCommonReference{
+ --dose-ink:#17294e;--dose-violet:#503bce;--dose-stroke:#dce2f2;
+ width:100%;max-width:970px;min-width:0;color:var(--dose-ink);padding:0;overflow:visible
+}
+#pediatricCommonReference .dz-common-head{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:14px;padding:22px 26px;margin:0;
+ background:radial-gradient(ellipse 80% 160% at 0 100%,#e9e6ff 0,transparent 95%),#f7f8ff;
+ border:1px solid #dbddfb;border-bottom:0;border-radius:20px 20px 0 0
+}
+.dz-child-art{display:block;width:54px;aspect-ratio:1;background:url('/assets/atc-illustrations-v1.webp') 25% 100% / 500% 600% no-repeat}
+#pediatricCommonTitle{margin:0;color:var(--dose-ink);font-size:clamp(22px,2.2vw,30px);line-height:1.2;letter-spacing:-.04em;font-weight:700}
+#pediatricCommonReference #pediatricCommonCount{margin:0;color:#4d5780;font-weight:550;line-height:1.5;max-width:none;white-space:normal;font-size:12px}
+#pediatricCommonReference .dz-market-workspace{
+ border:1px solid var(--dose-stroke);border-top-color:#e3e5f8;border-radius:0 0 20px 20px;
+ padding:24px 26px;background:#fff;box-shadow:0 9px 24px #25347608
+}
+#pediatricCommonReference .dz-market-pickers label,
+#pediatricCommonReference .dz-market-patient>label:not(.dz-market-confirm){font-size:13px;font-weight:600;color:#3c4d70;gap:7px}
+.dz-market-workspace .dz-select-search{font-weight:500;min-height:50px;padding-right:48px}
+.dz-market-workspace .dz-select-search::placeholder,.dz-market-number input::placeholder{color:#687898;font-weight:420;opacity:1}
+#pediatricDrugSearch{padding-left:47px;min-height:56px;border-radius:13px;border-color:#c4ccea;font-size:17px;font-weight:560;box-shadow:0 3px 9px #3027a408}
+#pediatricCommonReference .dz-select-search:focus-visible,#pediatricCommonReference .dz-market-age :focus-visible{
+ outline:2px solid #5946d9!important;outline-offset:-2px!important;box-shadow:0 0 0 4px #5946d91b
+}
+.dz-search-select .dz-select-arrow,.dz-search-select .dz-select-clear,.dz-open-search{
+ position:absolute;top:1px;bottom:1px;width:44px;min-height:44px;padding:0;display:grid;place-items:center;
+ border:0;background:transparent;color:var(--dose-violet);border-radius:10px;cursor:pointer
+}
+.dz-open-search{left:2px;z-index:1}
+.dz-open-search::before{content:"";width:13px;height:13px;border:1.8px solid currentColor;border-radius:50%;transform:translate(-2px,-2px)}
+.dz-open-search::after{content:"";position:absolute;width:8px;height:2px;background:currentColor;transform:translate(6px,6px) rotate(45deg);border-radius:3px}
+.dz-select-arrow::before{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg)}
+.dz-select-arrow:disabled{color:#8b96b1}
+.dz-search-select:has([aria-expanded=true]) .dz-select-arrow::before{transform:translateY(2px) rotate(225deg)}
+.dz-search-select .dz-select-options{border-radius:14px;box-shadow:0 12px 30px #192e6221;border-color:#ccd4ee;padding:6px;scroll-padding-block:40px 8px}
+.dz-select-options .dz-select-option{border-radius:9px;font-size:14px;line-height:1.4;min-height:46px;font-weight:500;color:var(--dose-ink)}
+.dz-select-options .dz-select-group{background:#f4f5fc;color:#33476f;border-radius:7px;padding:8px 12px;font-size:12px;font-weight:750;letter-spacing:0}
+.dz-select-options .dz-select-option:is(:hover,.is-active,[aria-selected=true]){background:#efedff;color:#4234b4}
+.dz-quick{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dz-quick button{display:flex;align-items:center;gap:7px;padding:0 14px;min-height:44px;border:1px solid #dfe3f3;border-radius:11px;background:#fafaff;color:#3d4c77;font:inherit;font-size:13px;font-weight:560;cursor:pointer}
+.dz-quick button::before{content:"";width:13px;height:7px;border:1.5px solid #6a58d8;transform:rotate(-45deg);border-radius:8px;background:linear-gradient(90deg,#cec8ff 47%,#6a58d8 47% 56%,white 56%)}
+.dz-quick button:hover,.dz-quick button:focus-visible{border-color:#aea4ef;color:var(--dose-violet);background:#f3f1ff}
+#pediatricCommonReference .dz-market-source{text-align:center;color:#63728b;font-size:12px;margin:14px 0 0}
+#pediatricPatient .dz-market-patient-head{color:var(--dose-ink);font-size:16px;font-weight:670}
+#pediatricPatient .dz-market-number{background:#fff;border-color:#c6cdea}
+#pediatricPatient .dz-market-number input{font-size:23px}
+#pediatricPatient .dz-market-number>span{font-weight:650;color:var(--dose-violet)}
+#pediatricPatient .dz-market-confirm{background:#f6f6ff;color:#2f395f;font-size:13px;line-height:1.45;padding:11px}
+#pediatricPatient .dz-market-confirm:has(:checked){background:#edf8f5;color:#14594d}
+#pediatricPatient .dz-market-confirm input{accent-color:var(--dose-violet)}
+#pediatricAgeUnit{font-size:16px}
+#pediatricAnswer{min-width:0;overflow-wrap:anywhere;gap:8px;border-radius:14px}
+#pediatricAnswer:not(.has-result){min-height:0;padding:14px 16px;background:#f7f8fd}
+#pediatricAnswer:not(.has-result):has(.dz-result-next){display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
+#pediatricAnswer:not(.has-result):has(.dz-result-next) p{flex:1 1 160px}
+#pediatricAnswer.has-error{border-color:#efd0ac;background:#fff8ef;color:#853d13}
+#pediatricAnswer.has-result{margin-bottom:4px;background:linear-gradient(150deg,#f1f0ff,#f9faff 60%);border-color:#d8d7fa;color:var(--dose-ink)}
+#pediatricAnswer .dz-result-heading{border-color:#dcdff3;gap:8px}
+#pediatricAnswer .dz-result-context strong{color:var(--dose-ink);font-size:17px}
+#pediatricAnswer .dz-patient-summary{font-weight:650;color:#424680}
+#pediatricAnswer .dz-market-kicker{margin-top:4px;font-size:11px;letter-spacing:.04em;color:#51479a;font-weight:650}
+#pediatricAnswer .dz-market-measure{font-size:clamp(28px,3.5vw,40px);font-weight:710;line-height:1.15;color:#402cb8;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#pediatricAnswer .dz-result-limit{color:#234671;background:#e7edff;border-color:#cedafd}
+#pediatricAnswer .dz-result-total{font-size:13px;font-weight:610;margin:0;line-height:1.5}
+#pediatricAnswer .dz-result-source,.dz-math summary,#pediatricCommonReference .dz-market-details>summary{font-size:13px;font-weight:600;color:#4237ad;min-height:44px}
+.dz-math{border-top:1px solid #dadeee}
+.dz-math summary{display:flex;align-items:center;cursor:pointer}
+.dz-math summary::after{content:"+";margin-left:auto}
+.dz-math[open] summary::after{content:"−"}
+.dz-math p{margin:0;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#pediatricCommonReference .dz-market-details{margin-top:8px}
+#pediatricCommonReference .dz-market-details>summary{justify-content:space-between}
+@media(max-width:760px){
+ #pediatricCommonReference .dz-common-head{padding:16px;grid-template-columns:auto minmax(0,1fr);gap:4px 10px}
+ .dz-child-art{width:42px;grid-row:span 2}
+ #pediatricCommonTitle{font-size:21px}
+ #pediatricCommonCount{grid-column:2}
+ #pediatricCommonReference .dz-market-workspace{padding:16px}
+ .dz-quick{gap:6px}
+ .dz-quick button{flex:1 0 auto;padding:0 8px;font-size:12px}
+ .dz-quick button::before{display:none}
+ #pediatricDrugSearch{font-size:16px;min-height:50px;padding-left:42px}
+ #pediatricDrugSearch::placeholder{font-size:14px}
+ #pediatricAnswer.has-result{padding:15px}
+ #pediatricPatient .dz-market-age select{font-size:16px}
+ #pediatricCommonReference .dz-market-patient{gap:14px}
+}
+@media(max-width:370px){
+ #pediatricCommonTitle{font-size:18px}
+ #pediatricCommonReference .dz-market-workspace{padding:14px 12px}
+ #pediatricCommonReference .dz-common-head{padding:14px 12px}
+ .dz-quick button{padding-inline:5px}
+ #pediatricDrugSearch::placeholder{font-size:13px}
+ #pediatricAnswer .dz-result-heading{flex-wrap:wrap}
+ #pediatricAnswer .dz-result-context{flex:1 1 125px}
+}
