@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs');
 const core=require('../antibiotiket-catalog-core');
+globalThis.DRX_ABX_DOSE_REFERENCES=require('../antibiotiket-dose-references');
 require('../antibiotiket-catalog-data');require('../antibiotiket-choices-data');globalThis.DRX_ANTIBIOTIC_DOSE_ENGINE=require('../antibiotiket-dose-engine');require('../antibiotiket-protocols');require('../antibiotiket-clinical-tools');
 const data=globalThis.DRX_ANTIBIOTIC_CATALOG,choices=globalThis.DRX_ANTIBIOTIC_CHOICES;
 const original=JSON.stringify(data),all=core.withChoiceReferences(data.antibiotics,choices,data.conditions);
@@ -8,7 +9,7 @@ const get=name=>all.find(a=>a.name===name),condition=name=>data.conditions.find(
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tools=()=>globalThis.DRX_ANTIBIOTIC_CLINICAL_TOOLS.create({core,all,choices,conditions:new Map(data.conditions.map(c=>[c.id,c.name])),esc,link:(u,t)=>'<a href="'+esc(u)+'">'+esc(t)+'</a>'});
 test('choice references have exact sources, bounded populations and no fabricated doses or approvals',()=>{
- assert.equal(choices.profiles.length,18);
+ assert.equal(choices.profiles.length,21);
  assert.equal(new Set(choices.profiles.flatMap(p=>p.conditionIds)).size,13);
  for(const p of choices.profiles){assert(p.conditionIds.every(id=>data.conditions.some(c=>c.id===id)));assert(choices.sources.some(s=>s.id===p.sourceId&&/^https:\/\/www\.nice\.org\.uk\/guidance\/ng\d+\/chapter\/Recommendations$/.test(s.url)));assert.equal(p.calculatorApproved,false);assert.equal(p.localApproval,null);for(const r of p.rows){if(r.substanceId)assert(all.some(a=>a.id===r.substanceId));else{assert(r.sourceSubstance);assert(!all.some(a=>a.name===r.sourceSubstance));}assert(['first','second','alternative'].includes(r.tier));assert(['PO','TOP'].includes(r.route));assert(!('dose' in r));}}
  assert.equal(core.choiceProfiles(choices,condition('Otit media akut'),'Të rritur').length,0);
@@ -158,6 +159,7 @@ test('filtered guidance uses only compatible products and keeps the source tier 
  assert.doesNotMatch(t.renderChoices({...uti,pregnancy:'pregnancy'}),/abx-choice-products/);
  assert.match(t.renderChoices({...state,indication:condition('Infeksion nga Helicobacter pylori')}),/Mungon renditje burimore/);
  for(const name of ['Impetigo','Celulit bakterial']){
+  if(name==='Impetigo')t.handleChange({target:{dataset:{choiceProfile:condition(name)},value:'impetigo-child-oral'}});
   const child=t.renderChoices({...state,indication:condition(name),population:'Fëmijë / adoleshentë'});
   assert.match(child,/1 muaj–17 vjeç/);assert.match(child,/Clarithromycin/);
   assert.doesNotMatch(child,/Doxycycline|Erythromycin|Flucloxacillin|is-first/);
@@ -177,4 +179,65 @@ test('restricted oral profiles need explicit context and never infer eligibility
   if(id==='copd-adult-oral')assert.doesNotMatch(t.renderChoices({...state,pregnancy:'pregnancy'}),/abx-choice-products/);
   t.clearDrafts();assert.doesNotMatch(t.renderChoices(state),/abx-choice-products/);
  }
+});
+
+const reference=globalThis.DRX_ABX_DOSE_REFERENCES.create({core,choices,esc,link:(u,t)=>'<a href="'+esc(u)+'">'+esc(t)+'</a>'});
+const profileById=id=>choices.profiles.find(p=>p.id===id);
+function lookupDose(profileId,key,filters={}){
+ const profile=profileById(profileId),row=profile.rows.find(r=>r.substanceId===choices.drugIds[key]);
+ return reference.lookup(profile,row,all.find(a=>a.id===row.substanceId),{indication:profile.conditionIds[0],...filters});
+}
+test('all 21 NICE profiles have matched dose references only for available presentations',()=>{
+ let matched=0;
+ for(const p of choices.profiles)for(const r of p.rows){
+  const item=all.find(a=>a.id===r.substanceId);
+  const ref=reference.lookup(p,r,item,{indication:p.conditionIds[0]});
+  if(!ref){assert(!item||item.name==='Flucloxacillin',p.id);continue;}
+  matched++;
+  assert(ref.lines.length>0);assert.equal(ref.source.id,p.sourceId);
+  assert(ref.lines.every(line=>line.length===4&&line[1]&&line[2]&&(line[3]||line[2]==='dozë e vetme')));
+  assert.equal(reference.lookup(p,r,item,{indication:'OTHER'}),null);
+  assert.equal(reference.lookup(p,r,item,{indication:p.conditionIds[0],route:'IV'}),null);
+  assert.equal(reference.lookup(p,r,{...item,products:item.products.map(pr=>({...pr,status:'Inactive'}))},{indication:p.conditionIds[0]}),null);
+  assert.equal(reference.lookup(p,r,item,{indication:p.conditionIds[0],allergies:core.allergyGroups(item)}),null);
+ }
+ assert.equal(matched,65);
+ const covered=all.flatMap(item=>item.conditionIds.filter(indication=>reference.summary(item,{indication})).map(id=>[item.id,id]));
+ assert.equal(covered.length,54);
+ assert.equal(new Set(covered.map(r=>r[1])).size,20);
+ assert.equal(JSON.stringify(data),original);
+});
+test('NG19 mild diabetic foot never borrows an adult dose for under-18s',()=>{
+ const name='diabetic-foot-mild',p=profileById(name),f={indication:p.conditionIds[0]};
+ assert.deepEqual(lookupDose(name,'clarithromycin').lines,[['','500 mg','2 herë/ditë','7 ditë']]);
+ assert.deepEqual(lookupDose(name,'erythromycin').lines,[['','500 mg','4 herë/ditë','7 ditë']]);
+ assert.deepEqual(lookupDose(name,'doxycycline').lines,[['','200 mg ditën 1, pastaj 100 mg','1 herë/ditë','7 ditë']]);
+ assert.equal(lookupDose(name,'erythromycin',{pregnancy:'nonpregnant'}),null);
+ for(const drug of ['clarithromycin','doxycycline'])assert.equal(lookupDose(name,drug,{pregnancy:'pregnancy'}),null);
+ const pediatric={...f,population:'Fëmijë / adoleshentë'};
+ assert.match(tools().renderChoices(pediatric),/këshillë specialistike/);
+ const topical=all.find(a=>a.atc==='D10AF02'&&a.name==='Erythromycin');
+ assert.equal(reference.summary(topical,f,name),'');
+ for(const item of ['clarithromycin','doxycycline','erythromycin'].map(key=>all.find(a=>a.id===choices.drugIds[key]))){
+  assert.equal(reference.summary(item,pediatric),'');
+  assert.match(reference.summary(item,f,name),/Nën 18 vjeç kërko këshillë/);
+ }
+});
+test('child intervals, liquid concentrations, course and dose units remain distinct',()=>{
+ const pneumonia=lookupDose('cap-child-nonsevere','clarithromycin').lines;
+ assert.deepEqual(pneumonia[0],['1–2 muaj · <8 kg','7,5 mg/kg për dozë','2 herë/ditë','5 ditë']);
+ assert.equal(pneumonia[1][3],'3 ditë');assert.equal(pneumonia.at(-1)[3],'5 ditë');
+ assert.equal(lookupDose('sinus-child','doxycycline').lines[0][0],'12–17 vjeç');
+ const liquid=lookupDose('aom-child','coamoxiclav',{form:'Suspension oral'});
+ assert.equal(liquid.lines.length,1);
+ assert.match(liquid.lines[0][1],/0,15 mL\/kg për dozë · 250\/62,5 mg në 5 mL/);
+ assert.equal(lookupDose('sinus-adult','coamoxiclav',{form:'Suspension oral'}),null);
+ assert.equal(lookupDose('cystitis-child','nitrofurantoin',{form:'Suspension oral'}).lines[0][1],'750 mikrogramë/kg për dozë');
+ assert.equal(lookupDose('cystitis-child','nitrofurantoin',{pregnancy:'pregnancy'}),null);
+ const metro=all.find(a=>a.id==='ABX-9669707eecd5'),indication=condition('Amebiazë');
+ assert.match(reference.summary(metro,{indication}),/35–50 mg\/kg në 24 orë/);
+ assert.doesNotMatch(reference.summary(metro,{indication}),/mg\/kg për dozë/);
+ assert.equal(reference.summary(metro,{indication,route:'IV'}),'');
+ assert.equal(reference.summary(metro,{indication,allergies:['imidazole']}),'');
+ assert.equal(reference.summary(get('Amoxicillin'),{indication:condition('Infeksion nga Helicobacter pylori')}),'');
 });
