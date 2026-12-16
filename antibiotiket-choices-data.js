@@ -53,7 +53,9 @@
  ];
  profiles.push(
   profile('cellulitis-child-oral',['COND-b015f7e5d777'],'CHOICE-NG141','Fëmijë / adoleshentë',
-   '1 muaj–17 vjeç · celulit · oral, larg syrit dhe hundës',skinChildRows(),
+   '1 muaj–17 vjeç · celulit · oral, larg syrit dhe hundës',[
+    ...skinChildRows(),row('alternative','coamoxiclav','Vetëm nëse flukloksacilina është e papërshtatshme. Mos përdor në alergji ndaj penicilinës.')
+   ],
    'Vetëm kur mund të merret terapia orale. Për raste të rënda, infeksion pranë syrit ose hundës apo dyshim për MRSA, kërko vlerësim specialistik.'),
   profile('impetigo-child-oral',['COND-67fc8d258802'],'CHOICE-NG153','Fëmijë / adoleshentë',
    '1 muaj–17 vjeç · impetigo · kur indikohet terapi orale',skinChildRows(),
@@ -113,5 +115,5 @@
    return r;
   });
  }
- root.DRX_ANTIBIOTIC_CHOICES={version:'2026-12-16.2',drugIds:Object.freeze(drugs),sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo'),source('NG190','Ekzemë e infektuar'),source('NG114','Përkeqësim akut i SPOK-ut'),source('NG19','Infeksion i këmbës diabetike')],profiles};
+ root.DRX_ANTIBIOTIC_CHOICES={version:'2026-12-16.3',drugIds:Object.freeze(drugs),sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo'),source('NG190','Ekzemë e infektuar'),source('NG114','Përkeqësim akut i SPOK-ut'),source('NG19','Infeksion i këmbës diabetike')],profiles};
 })(typeof window==='object'?window:globalThis);

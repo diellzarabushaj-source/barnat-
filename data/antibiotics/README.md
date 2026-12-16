@@ -22,3 +22,9 @@ Rebuild with `node scripts/build-antibiotics-catalog.js`. The browser reads the 
 - Personal selections are scoped to authenticated identity and composition ID, never ATC alone. They confer no clinical approval.
 
 A future import must preserve IDs where identities are unchanged, reconcile authorization status, retain source history, and rerun the catalog tests. Clinical approval must name the exact regimen, product, route, form, concentration, clinician, date and source version; it cannot be inferred from a checkbox or from an Active registration.
+
+## Verification on 2026-12-16
+
+The [review report](../../docs/antibiotics-verification-20261216.md) lists every catalog context, age-specific dose coverage, source links, and products that require reconciliation. Rebuild with `node scripts/build-antibiotics-catalog.js` and run `node scripts/audit-antibiotics-coverage.js --check`. The latter checks the local snapshot and rendered reference coverage. It does not fetch live registry data.
+
+Only explicit compatible routes and formulations qualify. The clinical review overlay excludes disputed registrations and ambiguous strengths while retaining the original records. Solid-only searches omit pediatric rows requiring a liquid presentation. This is a conservative display restriction. It does not validate suitability by age or authorize splitting, substitution, or conversion from IU. Brand-specific filters operate on one presentation at a time. Pregnancy remains separate from the allergy selection and is cleared for a new patient.

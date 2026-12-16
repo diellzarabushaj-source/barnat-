@@ -724,7 +724,7 @@
 #antibioticsCatalog .abx-filter-foot{justify-content:flex-end}
 #antibioticsCatalog .abx-patient{grid-column:1/-1;min-width:0;padding:16px;border-block:1px solid #e5e9f4;overflow-wrap:anywhere}
 #antibioticsCatalog #abxCatalogDirectory[hidden],#antibioticsCatalog #abxShowCatalog[hidden],#antibioticsCatalog .abx-patient [hidden],#antibioticsCatalog.has-allergies #abxSmartQuick{display:none!important}
-.abx-patient-row,.abx-context-row{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr) minmax(0,1fr);align-items:end;gap:14px}
+.abx-patient-row,.abx-context-row{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));align-items:end;gap:14px}
 .abx-patient-row>*,.abx-context-row>label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:630;color:#354465}
 #antibioticsCatalog .abx-patient :is(select,button,input){box-sizing:border-box;font-family:inherit;max-width:100%}
 #antibioticsCatalog .abx-patient :is(select,input[type=search]),#abxAllergyToggle{
@@ -755,7 +755,7 @@
 #abxAllergySummary p{font-size:13px;color:inherit;line-height:inherit;margin:3px 0}
 #abxExclusions{font-size:14px;color:#783c10}
 #abxNewPatient{flex:none}
-.abx-context-row{grid-template-columns:minmax(0,310px) minmax(0,1fr);margin-top:12px}
+.abx-context-row{grid-template-columns:minmax(0,1fr);margin-top:8px}
 #abxChooseInfection span{display:block;font-size:12px;font-weight:620;margin-bottom:5px}
 #abxChooseInfection button{padding:6px 12px;margin:2px 6px 2px 0;border-radius:9px;border:1px solid #ecdcc9;background:white}
 #antibioticsCatalog .abx-filtered-options{margin-top:16px;border-color:#d8dbfa;padding:18px}
@@ -789,7 +789,6 @@
 @media(max-width:1000px){
  #antibioticsCatalog .abx-catalog-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .abx-patient-row{grid-template-columns:repeat(2,minmax(0,1fr))}
- .abx-patient-row>:first-child{grid-column:1/-1}
  .abx-context-row{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:720px){
@@ -854,3 +853,15 @@
 .abx-dose-cite{display:flex;gap:8px;flex-wrap:wrap}
 .abx-dose-grid .abx-dose-limits{display:inline-block}
 .abx-dose-grid .abx-dose-cite:has(+.abx-dose-limits){display:inline-flex;margin-right:15px}
+
+#antibioticsCatalog .abx-product-issue{color:#874110;background:#fff5e6;border-radius:8px;padding:10px;line-height:1.5;overflow-wrap:anywhere}
+#antibioticsCatalog .abx-catalog-reference-note details[open] p{width:min(54ch,100%);max-width:100%;font-size:13px;line-height:1.55;color:#37476a}
+
+#antibioticsCatalog .abx-catalog-reference-note summary{font-size:12px;font-weight:600;color:#4639b4}
+#antibioticsCatalog .abx-catalog-reference-note>p{font-size:13px;color:#445276}
+@media(max-width:600px){
+ #antibioticsCatalog .abx-catalog-reference-note{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px}
+ #antibioticsCatalog .abx-catalog-reference-note details{grid-column:2;margin:0}
+ #antibioticsCatalog .abx-catalog-reference-note summary{padding-block:7px}
+ #antibioticsCatalog .abx-catalog-reference-note details[open] p{position:static;background:none;border:none;box-shadow:none;padding:0;margin:0}
+}
