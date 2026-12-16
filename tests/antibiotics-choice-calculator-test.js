@@ -8,8 +8,8 @@ const get=name=>all.find(a=>a.name===name),condition=name=>data.conditions.find(
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tools=()=>globalThis.DRX_ANTIBIOTIC_CLINICAL_TOOLS.create({core,all,choices,conditions:new Map(data.conditions.map(c=>[c.id,c.name])),esc,link:(u,t)=>'<a href="'+esc(u)+'">'+esc(t)+'</a>'});
 test('choice references have exact sources, bounded populations and no fabricated doses or approvals',()=>{
- assert.equal(choices.profiles.length,12);
- assert.equal(new Set(choices.profiles.flatMap(p=>p.conditionIds)).size,10);
+ assert.equal(choices.profiles.length,18);
+ assert.equal(new Set(choices.profiles.flatMap(p=>p.conditionIds)).size,13);
  for(const p of choices.profiles){assert(p.conditionIds.every(id=>data.conditions.some(c=>c.id===id)));assert(choices.sources.some(s=>s.id===p.sourceId&&/^https:\/\/www\.nice\.org\.uk\/guidance\/ng\d+\/chapter\/Recommendations$/.test(s.url)));assert.equal(p.calculatorApproved,false);assert.equal(p.localApproval,null);for(const r of p.rows){if(r.substanceId)assert(all.some(a=>a.id===r.substanceId));else{assert(r.sourceSubstance);assert(!all.some(a=>a.name===r.sourceSubstance));}assert(['first','second','alternative'].includes(r.tier));assert(['PO','TOP'].includes(r.route));assert(!('dose' in r));}}
  assert.equal(core.choiceProfiles(choices,condition('Otit media akut'),'Të rritur').length,0);
  const childDoxy=choices.profiles.find(p=>p.id==='cap-child-nonsevere').rows.find(r=>r.substanceId==='ABX-6ba3b90f3334');assert.match(childDoxy.note,/12–17/);assert.match(childDoxy.note,/alergji/);assert.match(childDoxy.note,/jo në shtatzëni/);
@@ -112,4 +112,69 @@ test('released synthetic forms retain separate drafts, clear changed age units a
  t.handleChange(event('TEST-A','ageUnit','years'));t.handleInput(event('TEST-A','age','8'));
  const container={dataset:{calculator:item.id,calculatorCondition:'TEST-A'}},button={closest:()=>container};t.handleCalculate({target:{closest:()=>button}});assert.match(t.renderCalculator(item,'TEST-A'),/125 mg për dozë/);
  t.clearDrafts();assert.doesNotMatch(t.renderCalculator(item,'TEST-A'),/<input|125 mg për dozë/);
+});
+
+test('allergy screening covers all 135 identities, related beta-lactams and combination ingredients',()=>{
+ const smart=require('../antibiotiket-smart-search');
+ const filters={allergies:['penicillin']};
+ assert.equal(core.allergyFamilies.length,21);
+ assert.equal(all.filter(a=>core.allergyGroups(a).includes('penicillin')).length,11);
+ assert(all.every(a=>core.allergyGroups(a).some(id=>id!=='beta')));
+ assert.equal(core.filterAntibiotics(all,filters).length,105);
+ for(const id of ['penicillin','cephalosporin','carbapenem']){
+  const kept=core.filterAntibiotics(all,{allergies:[id]});
+  assert.equal(kept.length,105);
+  assert(!kept.some(a=>a.group==='Beta-Laktamët'||/^J01[CD]/.test(a.atc)));
+ }
+ for(const search of ['ALMACIN','Amoxicillin','Ceftriaxone','Meropenem','J01CR02']){
+  const state={...filters,search};
+  assert.equal(smart.filterAntibiotics(all,state,[],core).length,0,search);
+  assert.deepEqual(smart.suggestions(all,state,[],core),[],search);
+ }
+ assert.deepEqual(core.filterAntibiotics(all,{...filters,selectedOnly:true},[get('Amoxicillin').id]),[]);
+ assert(core.excludedByAllergy({name:'Unclassified',products:[]},filters.allergies));
+ assert(core.excludedByAllergy({name:'Combination',products:[{activeIngredient:'Clavulanate + amoxicillin'}]},filters.allergies));
+ for(const [name,ids] of [
+  ['Ciprofloxacin + Ornidazole',['quinolone','imidazole']],
+  ['Bacitracin + Neomycin',['polypeptide','aminoglycoside']],
+  ['Neomycin + Nystatin + Polymyxin B',['polymyxin','aminoglycoside']],
+  ['Bismuth subcitrate potassium + Metronidazole + Tetracycline',['imidazole','tetracycline']]
+ ])for(const id of ids)assert(core.excludedByAllergy(get(name),[id]),name);
+});
+test('filtered guidance uses only compatible products and keeps the source tier and population',()=>{
+ const t=tools(),state={indication:condition('Sinusit akut bakterial'),population:'Të rritur',allergies:['penicillin'],pregnancy:'nonpregnant'};
+ const panel=t.renderChoices(state);
+ assert.match(panel,/NICE NG79/);assert.match(panel,/Clarithromycin/);assert.match(panel,/Doxycycline/);
+ assert.doesNotMatch(panel,/Erythromycin|Amoxicillin|Phenoxymethylpenicillin|is-first|is-second|data-calculate/);
+ const preg=t.renderChoices({...state,pregnancy:'pregnancy'});
+ assert.match(preg,/Erythromycin/);assert.doesNotMatch(preg,/Clarithromycin|Doxycycline/);
+ const multi=t.renderChoices({...state,allergies:['penicillin','macrolide']});
+ assert.match(multi,/Doxycycline/);assert.doesNotMatch(multi,/Clarithromycin|Erythromycin/);
+ for(const empty of [t.renderChoices(state,[]),t.renderChoices({...state,route:'IV'}),t.renderChoices({...state,allergies:['penicillin','macrolide','tetracycline']})]){
+  assert.match(empty,/Asnjë opsion/);assert.doesNotMatch(empty,/abx-choice-products/);
+ }
+ const uti={...state,indication:condition('Cistit akut i pakomplikuar')};
+ assert.doesNotMatch(t.renderChoices(uti),/Trimethoprim|Sulfamethoxazole|Pivmecillinam/i);
+ assert.doesNotMatch(t.renderChoices({...uti,pregnancy:'pregnancy'}),/abx-choice-products/);
+ assert.match(t.renderChoices({...state,indication:condition('Infeksion nga Helicobacter pylori')}),/Mungon renditje burimore/);
+ for(const name of ['Impetigo','Celulit bakterial']){
+  const child=t.renderChoices({...state,indication:condition(name),population:'Fëmijë / adoleshentë'});
+  assert.match(child,/1 muaj–17 vjeç/);assert.match(child,/Clarithromycin/);
+  assert.doesNotMatch(child,/Doxycycline|Erythromycin|Flucloxacillin|is-first/);
+ }
+});
+
+test('restricted oral profiles need explicit context and never infer eligibility from the diagnosis alone',()=>{
+ const t=tools();
+ for(const id of ['eczema-adult-oral','eczema-child-oral','diabetic-foot-mild','copd-adult-oral']){
+  const profile=choices.profiles.find(p=>p.id===id);
+  const state={indication:profile.conditionIds[0],population:profile.population,allergies:['penicillin'],pregnancy:'nonpregnant'};
+  assert.doesNotMatch(t.renderChoices(state),/abx-choice-products/);
+  t.handleChange({target:{dataset:{choiceProfile:state.indication},value:id}});
+  const html=t.renderChoices(state);
+  assert.match(html,/Clarithromycin/);
+  assert.doesNotMatch(html,/Flucloxacillin|Amoxicillin|is-second/);
+  if(id==='copd-adult-oral')assert.doesNotMatch(t.renderChoices({...state,pregnancy:'pregnancy'}),/abx-choice-products/);
+  t.clearDrafts();assert.doesNotMatch(t.renderChoices(state),/abx-choice-products/);
+ }
 });

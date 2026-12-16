@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  // Choice references contain no doses and do not approve a local product or calculator.
- const source=(code,title)=>({id:'CHOICE-'+code,type:'NICE '+code+' · renditja',url:'https://www.nice.org.uk/guidance/'+code.toLowerCase()+'/chapter/Recommendations',scope:title,readDate:'2026-11-02',note:'Renditje burimore; mungon miratimi klinik lokal. Dozimi Mayo ruhet veçmas.'});
+ const source=(code,title)=>({id:'CHOICE-'+code,type:'NICE '+code+' · renditja',url:'https://www.nice.org.uk/guidance/'+code.toLowerCase()+'/chapter/Recommendations',scope:title,readDate:['NG141','NG153','NG19','NG114','NG190'].includes(code)?'2026-12-16':'2026-11-02',note:'Renditje burimore; mungon miratimi klinik lokal. Dozimi Mayo ruhet veçmas.'});
  const drugs={amoxicillin:'ABX-631701ffbd23',coamoxiclav:'ABX-44714d68344a',penicillin:'ABX-3673e68de5e7',clarithromycin:'ABX-a92902b63e9f',doxycycline:'ABX-6ba3b90f3334',erythromycin:'ABX-339dc2bc5e63',nitrofurantoin:'ABX-b53e37fb2262',fosfomycin:'ABX-55f693743948',cefalexin:'ABX-346ae7a7e243',ciprofloxacin:'ABX-7d622091477f',flucloxacillin:'ABX-8b99285c246f',fusidic:'ABX-e209e94fc581',mupirocin:'ABX-d7685aa3e0f9'};
  const row=(tier,drug,note='')=>({tier,substanceId:drugs[drug],route:'PO',form:'formë e zakonshme orale',note});
  const allergy=row('alternative','clarithromycin','Alergji/intolerancë ndaj penicilinës; jo në shtatzëni.');
@@ -45,5 +45,52 @@
    row('first','flucloxacillin'),row('alternative','clarithromycin','Alergji ndaj penicilinës ose flucloxacillin i papërshtatshëm; jo në shtatzëni.'),row('alternative','erythromycin','Në shtatzëni me alergji ndaj penicilinës.')
   ],'Për impetigo buloze ose gjendje sistemike/rrezik komplikimesh; në jobulozen e përhapur vlerësohet TOP ose PO. Jo kombinim i të dyjave. Për MRSA: mikrobiologu.','Burimi nuk emërton zgjedhje të dytë orale rutinë.')
  );
- root.DRX_ANTIBIOTIC_CHOICES={version:'2026-11-02.2',sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo')],profiles};
+ // NICE NG141 and NG153, paediatric tables. Only the oral profile is covered here.
+ const skinChildRows=()=>[
+  row('first','flucloxacillin'),
+  row('alternative','clarithromycin','Kur ka alergji ndaj penicilinës ose flukloksacilina është e papërshtatshme. Jo në shtatzëni.'),
+  row('alternative','erythromycin','Vetëm në shtatzëni, 8–17 vjeç, pas vlerësimit të përfitimit dhe rrezikut.')
+ ];
+ profiles.push(
+  profile('cellulitis-child-oral',['COND-b015f7e5d777'],'CHOICE-NG141','Fëmijë / adoleshentë',
+   '1 muaj–17 vjeç · celulit · oral, larg syrit dhe hundës',skinChildRows(),
+   'Vetëm kur mund të merret terapia orale. Për raste të rënda, infeksion pranë syrit ose hundës apo dyshim për MRSA, kërko vlerësim specialistik.'),
+  profile('impetigo-child-oral',['COND-67fc8d258802'],'CHOICE-NG153','Fëmijë / adoleshentë',
+   '1 muaj–17 vjeç · impetigo · kur indikohet terapi orale',skinChildRows(),
+   'Vlerëso përhapjen, bulat dhe gjendjen sistemike. Për foshnjat me impetigo buloze kërko këshillë specialistike. Mos kombino antibiotik lokal me oral.')
+ );
+ // These diagnoses include presentations outside the scope of the oral tables.
+ // Require an explicit context selection, even when there is only one profile.
+ const eczemaNote='Vetëm për ekzemë me infeksion bakterial sekondar. Pa shenja sistemike antibiotiku nuk jepet rutinë. Vlerëso përhapjen dhe rëndesën, përjashto herpesin dhe celulitin. Vazhdo trajtimin e ekzemës.';
+ const adultSkinAlternatives=()=>[
+  row('first','flucloxacillin'),
+  row('alternative','clarithromycin','Në alergji ndaj penicilinës ose nëse flukloksacilina është e papërshtatshme.'),
+  row('alternative','erythromycin','Në shtatzëni me alergji ndaj penicilinës, pas vlerësimit të përfitimit dhe rrezikut.')
+ ];
+ profiles.push(
+  {...profile('eczema-adult-oral',['COND-9307454d8680'],'CHOICE-NG190','Të rritur',
+   '≥18 vjeç · ekzemë e infektuar · vetëm kur indikohet terapi orale',adultSkinAlternatives(),eczemaNote),confirm:true},
+  {...profile('eczema-child-oral',['COND-9307454d8680'],'CHOICE-NG190','Fëmijë / adoleshentë',
+   '1 muaj–17 vjeç · ekzemë e infektuar · vetëm kur indikohet terapi orale',skinChildRows(),eczemaNote),confirm:true},
+  {...profile('copd-adult-oral',['COND-ed153e16743d'],'CHOICE-NG114','Të rritur',
+   '≥18 vjeç · SPOK · kur indikohet antibiotik oral fillestar · pa shtatzëni',[
+    row('first','amoxicillin'),row('first','doxycycline','Jo në shtatzëni.'),row('first','clarithromycin')
+   ],'Jo çdo përkeqësim kërkon antibiotik. Vlerëso ndryshimin e ngjyrës, sasisë dhe trashësisë së sputumit, historinë e përkeqësimeve, kulturat dhe rezistencën. Këtu nuk përfshihen pneumonia, rastet e rënda, rreziku i lartë i dështimit ose nevoja për terapi IV.',
+   'Nëse përkeqësohet ose nuk përmirësohet pas 2–3 ditësh, rivlerëso diagnozën dhe ndjeshmërinë. Ky profil mbulon vetëm zgjedhjen fillestare.'),nonPregnantOnly:true,confirm:true},
+  {...profile('diabetic-foot-mild',['COND-e3d467e6cec5'],'CHOICE-NG19','Të rritur',
+   '≥18 vjeç · vetëm infeksion i lehtë i këmbës diabetike · oral',[
+    ...adultSkinAlternatives(),row('alternative','doxycycline','Në alergji ndaj penicilinës ose kur flukloksacilina është e papërshtatshme. Jo në shtatzëni.')
+   ],'Vetëm lëkura dhe indi nënlëkuror, pa shenja sistemike. Mungesa e osteomielitit nuk mjafton për ta quajtur të lehtë. Merr mostër dhe refero brenda një dite pune. Në ishemi, gangrenë, infeksion të thellë ose sepsë kërko vlerësim urgjent.'),confirm:true}
+ );
+ for(const p of profiles){
+  // Treatment contexts are conditions on a reference row, never a pregnancy safety rating.
+  if(['cystitis-women-nonpregnant','pyelonephritis-oral-nonpregnant'].includes(p.id))p.nonPregnantOnly=true;
+  p.rows=p.rows.map(r=>{
+   if(r.tier!=='alternative')return r;
+   if(r.substanceId===drugs.erythromycin)return {...r,context:'pregnancy'};
+   if([drugs.clarithromycin,drugs.doxycycline].includes(r.substanceId))return {...r,context:'nonpregnant'};
+   return r;
+  });
+ }
+ root.DRX_ANTIBIOTIC_CHOICES={version:'2026-12-16.1',sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo'),source('NG190','Ekzemë e infektuar'),source('NG114','Përkeqësim akut i SPOK-ut'),source('NG19','Infeksion i këmbës diabetike')],profiles};
 })(typeof window==='object'?window:globalThis);

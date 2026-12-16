@@ -30,11 +30,11 @@ const init=()=>{
  quick.insertAdjacentElement('beforebegin',suggestions);
  const scope=document.createElement('div');scope.className='abx-smart-scopes';scope.id='abxSmartScopes';
  scope.innerHTML='<span>Kërko sipas:</span><div class="abx-smart-scope-switch" role="group" aria-label="Zgjidh fushën e kërkimit"><button type="button" aria-pressed="true" data-abx-scope-tab="all">Gjithçka</button><button type="button" aria-pressed="false" data-abx-scope-tab="substance">Substanca / ATC</button><button type="button" aria-pressed="false" data-abx-scope-tab="product">Produktet</button><button type="button" aria-pressed="false" data-abx-scope-tab="indication">Indikacionet</button></div><span class="abx-smart-scopes-note">Kërkimi nuk përcakton vetë indikacion terapeutik</span>';
- quick.insertAdjacentElement('afterend',scope);
+ root.querySelector('.abx-patient').insertAdjacentElement('afterend',scope);
  root.dataset.searchScope='all';
  const chips=document.createElement('div');chips.id='abxActiveFilterChips';chips.className='abx-active-filters';chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtrat aktivë');chips.hidden=true;workspace.insertAdjacentElement('afterend',chips);
  const facetMap={group:['abxCatalogGroup','Grupi'],subgroup:['abxCatalogSubgroup','Nëngrupi'],indication:['abxCatalogIndication','Indikacioni'],route:['abxCatalogRoute','Rruga'],form:['abxCatalogForm','Forma'],population:['abxCatalogPopulation','Popullata']};
- const readState=()=>Object.fromEntries([...Object.entries(facetMap).map(([key,[id]])=>[key,$(id)?.value||'']),['search',search.value],['scope',root.dataset.searchScope||'all'],['selectedOnly',!!$('abxCatalogOnlySelected')?.checked]]);
+ const readState=()=>Object.fromEntries([...Object.entries(facetMap).map(([key,[id]])=>[key,$(id)?.value||'']),['allergies',[...root.querySelectorAll('[data-abx-allergy]:checked')].map(x=>x.value)],['search',search.value],['scope',root.dataset.searchScope||'all'],['selectedOnly',!!$('abxCatalogOnlySelected')?.checked]]);
  const raise=(el,type)=>el?.dispatchEvent(new Event(type,{bubbles:true}));
  let suggestionData=[],lastStamp='',pending=false;
  const close=()=>{suggestionData=[];suggestions.hidden=true;suggestions.replaceChildren();search.setAttribute('aria-expanded','false');};
@@ -50,7 +50,7 @@ const init=()=>{
  function choose(query){search.value=query;raise(search,'input');search.focus({preventScroll:true});close();}
  function show(){
   if(document.activeElement!==search||smart.fold(search.value).length<2){close();return;}
-  const state=readState();state.selectedOnly=false;
+  const state=readState();if(state.selectedOnly){close();return;}
   suggestionData=smart.suggestions(all,state,[],core,6);
   if(!suggestionData.length){close();return;}
   suggestions.innerHTML=suggestionData.map((s,i)=>'<button type="button" role="option" aria-selected="false" data-abx-index="'+i+'"><span class="abx-smart-kind">'+escape(s.kind)+'</span><strong>'+escape(s.value)+'</strong><span aria-hidden="true">↗</span></button>').join('');
@@ -82,15 +82,16 @@ const init=()=>{
   const state=readState();clear.hidden=!state.search;
   // Keep example suggestions out of the way once a clinician starts typing.
   quick.hidden=Boolean(state.search.trim());
+  if(state.allergies.length)quick.hidden=true;
   const used=[];
   if(state.search.trim())used.push({key:'search',label:'Kërkim: '+state.search.trim().slice(0,45)});
   for(const [key,[id,label]] of Object.entries(facetMap)){if(!state[key])continue;const option=[...$(id).options].find(o=>o.value===state[key]);used.push({key,label:label+': '+(option?.textContent||state[key])});}
   if(state.selectedOnly)used.push({key:'selectedOnly',label:'Lista ime'});
   if(state.scope!=='all')used.push({key:'scope',label:'Kërkim: '+({'substance':'Substanca / ATC','product':'Produktet','indication':'Indikacionet'}[state.scope])});
   chips.hidden=!used.length;
-  chips.innerHTML=used.map(t=>'<button type="button" data-remove-filter="'+escape(t.key)+'" aria-label="Hiq '+escape(t.label)+'"><span>'+escape(t.label)+'</span><b aria-hidden="true">×</b></button>').join('')+(used.length>1?'<button type="button" class="abx-clear-everything" data-reset-all>Pastro të gjitha</button>':'');
+  chips.innerHTML=used.map(t=>'<button type="button" data-remove-filter="'+escape(t.key)+'" aria-label="Hiq '+escape(t.label)+'"><span>'+escape(t.label)+'</span><b aria-hidden="true">×</b></button>').join('')+(used.length>1?'<button type="button" class="abx-clear-everything" data-reset-all>Pastro filtrat</button>':'');
   const stamp=JSON.stringify(state);if(stamp===lastStamp)return;lastStamp=stamp;
-  if(state.selectedOnly)return; // selected set belongs to authenticated catalog script
+  if(state.selectedOnly){for(const [id]of Object.values(facetMap))for(const opt of $(id).options){opt.disabled=false;opt.title='';}return;}
   for(const [key,[id]] of Object.entries(facetMap)){
    const select=$(id);if(!select)continue;
    const values=[...select.options].filter(o=>o.value).map(o=>o.value);
@@ -98,7 +99,7 @@ const init=()=>{
    for(const opt of select.options){
     if(!opt.value)continue;
     const count=counts.get(opt.value)||0;
-    opt.disabled=count===0&&state[key]!==opt.value;
+    opt.disabled=count===0&&state[key]!==opt.value&&!(state.allergies.length&&['indication','population'].includes(key));
     opt.title=count+' rezultate të mundshme';
    }
   }
@@ -130,7 +131,8 @@ const init=()=>{
   const entry=facetMap[key];if(!entry)return;
   const node=$(entry[0]);node.value='';raise(node,'change');schedule();
  });
- filter.addEventListener('change',schedule);
+ workspace.addEventListener('change',schedule);
+ root.addEventListener('abx:patient',()=>{close();schedule();});
  $('abxCatalogOnlySelected')?.addEventListener('change',schedule);
  $('abxCatalogReset')?.addEventListener('click',()=>{close();setScope('all');lastStamp='';schedule();});
  root.addEventListener('click',event=>{if(!wrap.contains(event.target)&&!suggestions.contains(event.target))close();});
