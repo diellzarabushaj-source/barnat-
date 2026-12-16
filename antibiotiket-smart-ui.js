@@ -99,7 +99,7 @@ const init=()=>{
    for(const opt of select.options){
     if(!opt.value)continue;
     const count=counts.get(opt.value)||0;
-    opt.disabled=count===0&&state[key]!==opt.value&&!(state.allergies.length&&['indication','population'].includes(key));
+    opt.disabled=count===0&&state[key]!==opt.value&&!['indication','population'].includes(key);
     opt.title=count+' rezultate të mundshme';
    }
   }

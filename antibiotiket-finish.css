@@ -779,8 +779,8 @@
 @media(max-width:720px){
  #antibioticsCatalog .abx-heading-metrics .abx-heading-meta span{font-size:11px}
  #antibioticsCatalog .abx-heading-metrics .abx-heading-meta{padding-block:5px}
- #antibioticsCatalog.has-allergies .abx-back-to-search{font-size:0;width:44px;min-width:44px;padding:0;justify-content:center}
- #antibioticsCatalog.has-allergies .abx-back-to-search span:first-child{font-size:18px}
+ #antibioticsCatalog .abx-back-to-search{font-size:0;width:44px;min-width:44px;padding:0;justify-content:center}
+ #antibioticsCatalog .abx-back-to-search span:first-child{font-size:18px}
 }
 .abx-match-title{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .abx-match-title b{font-size:17px;color:#1c2d53}
@@ -808,3 +808,49 @@
 @media(max-width:540px){
  #antibioticsCatalog .abx-catalog-controls,.abx-patient-row{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Dose references stay within their indication and product context. */
+#abxCatalogRows .abx-inline-dose{margin:0 16px 15px 56px;min-width:0}
+.abx-inline-picker{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;color:#3a4c70;font-weight:620;font-size:13px}
+#abxCatalogRows .abx-inline-picker select{border:1px solid #d6deef;border-radius:9px;background:#fafbff;color:#23325a;min-width:0;width:min(100%,480px);padding:8px 12px;min-height:44px;white-space:nowrap;text-overflow:ellipsis;font:inherit;font-weight:510}
+.abx-inline-picker+.abx-dose-grid,.abx-inline-picker+.abx-inline-empty{margin-top:12px}
+.abx-dose-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:12px;min-width:0}
+.abx-dose-grid .abx-age-column,.abx-card-dose{min-width:0;overflow-wrap:anywhere;background:#f7f8ff;border:1px solid #dde3f9;border-radius:12px;padding:14px;line-height:1.48}
+.abx-dose-grid .abx-age-column.is-pediatric{background:#fff8fa;border-color:#f4dce6}
+#abxCatalogRows .abx-age-column h4{display:inline-flex;align-items:center;gap:7px;margin:0 0 5px;font-size:14px;line-height:1.4;font-weight:690;color:#3b329d}
+#abxCatalogRows .abx-age-column h4::before{content:'';width:8px;height:8px;border-radius:50%;background:currentColor}
+#abxCatalogRows .is-pediatric h4{color:#a22859}
+.abx-inline-empty,.abx-regimen-note,.abx-dose-route,.abx-regimen-context,.abx-specialist{font-size:13px;line-height:1.5;color:#475b79;overflow-wrap:anywhere}
+.abx-specialist{color:#73364e}
+.abx-regimen-context{margin-bottom:3px;font-weight:580}
+.abx-regimen-note:empty{display:none}
+.abx-dose-route{font-weight:560;color:#3f5074}
+.abx-dose-line{padding:9px 0;color:#233454;font-size:14px;line-height:1.55}
+.abx-dose-line+.abx-dose-line{border-top:1px solid #dce0f0}
+.abx-dose-line>div{display:flex;align-items:baseline;gap:3px 10px;flex-wrap:wrap}
+#antibioticsCatalog .abx-dose-line strong{font-weight:710;color:#16294d;font-size:17px}
+#antibioticsCatalog .abx-dose-line span{color:#334665;font-size:14px;line-height:1.5}
+#antibioticsCatalog .abx-dose-line .abx-age{display:block;color:#556683;font-size:12px;font-weight:620}
+#antibioticsCatalog .abx-dose-line .abx-course{padding:2px 8px;border:1px solid #dce1f4;background:white;border-radius:7px;color:#4331a7;font-weight:620;font-size:13px}
+#antibioticsCatalog .abx-dose-cite a{display:inline-block;margin-top:7px;color:#4335b4;font-size:12px;font-weight:610;text-decoration:underline;text-underline-offset:3px}
+#antibioticsCatalog :is(.abx-age-bands,.abx-dose-confirm,.abx-dose-limits)>summary{font-size:13px;font-weight:610;line-height:1.48;color:#4232ad;list-style:none;cursor:pointer;padding:10px 0;min-height:42px}
+#antibioticsCatalog :is(.abx-age-bands,.abx-dose-confirm,.abx-dose-limits)>summary::-webkit-details-marker{display:none}
+#antibioticsCatalog :is(.abx-age-bands,.abx-dose-confirm,.abx-dose-limits)>summary::before{display:inline-block;content:'+';margin-right:8px;font-weight:700}
+#antibioticsCatalog :is(.abx-age-bands,.abx-dose-confirm,.abx-dose-limits)[open]>summary::before{content:'−'}
+#antibioticsCatalog .abx-dose-limits>summary{font-weight:530;color:#53658a}
+#antibioticsCatalog .abx-card-dose{width:100%;box-sizing:border-box;margin-block:7px;padding:6px 11px;background:#f6f7fe;border-radius:9px}
+#antibioticsCatalog .abx-card-dose .abx-dose-line strong{font-size:15px}
+#antibioticsCatalog .abx-card-dose .abx-specialist{font-size:12px}
+#antibioticsCatalog :is(.abx-inline-picker select,.abx-inline-dose summary,.abx-card-dose summary):focus-visible{outline:3px solid #9585ef;outline-offset:2px}
+@media(max-width:720px){
+ #abxCatalogRows .abx-inline-dose{margin:0 11px 12px}
+ #abxCatalogRows .abx-inline-picker select{font-size:16px}
+ .abx-dose-grid{gap:9px}
+ .abx-dose-grid .abx-age-column{padding:12px}
+ #antibioticsCatalog .abx-dose-line strong{font-size:16px}
+}
+
+.abx-dose-grid{align-items:start}
+.abx-dose-cite{display:flex;gap:8px;flex-wrap:wrap}
+.abx-dose-grid .abx-dose-limits{display:inline-block}
+.abx-dose-grid .abx-dose-cite:has(+.abx-dose-limits){display:inline-flex;margin-right:15px}

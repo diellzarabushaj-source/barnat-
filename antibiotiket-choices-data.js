@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  // Choice references contain no doses and do not approve a local product or calculator.
- const source=(code,title)=>({id:'CHOICE-'+code,type:'NICE '+code+' · renditja',url:'https://www.nice.org.uk/guidance/'+code.toLowerCase()+'/chapter/Recommendations',scope:title,readDate:['NG141','NG153','NG19','NG114','NG190'].includes(code)?'2026-12-16':'2026-11-02',note:'Renditje burimore; mungon miratimi klinik lokal. Dozimi Mayo ruhet veçmas.'});
+ const source=(code,title)=>({id:'CHOICE-'+code,type:'NICE '+code+' · renditja',url:'https://www.nice.org.uk/guidance/'+code.toLowerCase()+'/chapter/Recommendations',scope:title,readDate:'2026-12-16',note:'Renditje burimore; mungon miratimi klinik lokal. Dozimi Mayo ruhet veçmas.'});
  const drugs={amoxicillin:'ABX-631701ffbd23',coamoxiclav:'ABX-44714d68344a',penicillin:'ABX-3673e68de5e7',clarithromycin:'ABX-a92902b63e9f',doxycycline:'ABX-6ba3b90f3334',erythromycin:'ABX-339dc2bc5e63',nitrofurantoin:'ABX-b53e37fb2262',fosfomycin:'ABX-55f693743948',cefalexin:'ABX-346ae7a7e243',ciprofloxacin:'ABX-7d622091477f',flucloxacillin:'ABX-8b99285c246f',fusidic:'ABX-e209e94fc581',mupirocin:'ABX-d7685aa3e0f9'};
  const row=(tier,drug,note='')=>({tier,substanceId:drugs[drug],route:'PO',form:'formë e zakonshme orale',note});
  const allergy=row('alternative','clarithromycin','Alergji/intolerancë ndaj penicilinës; jo në shtatzëni.');
@@ -23,7 +23,7 @@
   profile('throat-adult',['COND-8c37c186481b','COND-272a5b4200f4'],'CHOICE-NG84','Të rritur','≥18 vjeç · faringjit/tonsilit streptokoksik',throatRows,'Vetëm kur antibiotiku indikohet pas vlerësimit klinik.','Burimi nuk cakton antibiotik të dytë rutinë; kërkohet rivlerësim.'),
   profile('throat-child',['COND-8c37c186481b','COND-272a5b4200f4'],'CHOICE-NG84','Fëmijë / adoleshentë','1 muaj–17 vjeç · faringjit/tonsilit streptokoksik',throatRows.map(r=>r.substanceId===drugs.erythromycin?{...r,note:'8–17 vjeç, në shtatzëni me alergji ndaj penicilinës.'}:r),'Vetëm kur antibiotiku indikohet pas vlerësimit klinik.','Burimi nuk cakton antibiotik të dytë rutinë; kërkohet rivlerësim.'),
   profile('cap-adult-low',['COND-63dfd289a42f'],'CHOICE-NG250','Të rritur','≥18 vjeç · pneumoni komunitare me rëndesë të ulët',capRows,'Nuk zbatohet te pneumonia mesatare, e rëndë ose spitalore. Rëndesa dhe rezistenca lokale vlerësohen veçmas.','Burimi nuk jep kalim automatik te një antibiotik i dytë.'),
-  profile('cap-child-nonsevere',['COND-63dfd289a42f'],'CHOICE-NG250','Fëmijë / adoleshentë','1 muaj–17 vjeç · pneumoni komunitare jo e rëndë',capRows.map(r=>r.substanceId===drugs.doxycycline?{...r,note:'12–17 vjeç; alergji ndaj penicilinës ose amoxicillin i papërshtatshëm; jo në shtatzëni. Për moshat më të vogla kërkohet vlerësim i veçantë.'}:r.substanceId===drugs.erythromycin?{...r,note:'8–17 vjeç, në shtatzëni, sipas vlerësimit klinik.'}:r),'Nuk zbatohet te pneumonia e rëndë ose spitalore; rëndesa vlerësohet nga klinicisti.','Burimi nuk jep kalim automatik te një antibiotik i dytë.')
+  profile('cap-child-nonsevere',['COND-63dfd289a42f'],'CHOICE-NG250','Fëmijë / adoleshentë','1 muaj–17 vjeç · pneumoni komunitare jo e rëndë',capRows.map(r=>r.substanceId===drugs.doxycycline?{...r,note:'12–17 vjeç; alergji ndaj penicilinës ose amoxicillin i papërshtatshëm; jo në shtatzëni. Për moshat më të vogla kërkohet vlerësim i veçantë.'}:r.substanceId===drugs.erythromycin?{...r,note:'8–17 vjeç, në shtatzëni, sipas vlerësimit klinik.'}:r),'Kura 3-ditore është vetëm për moshën 3 muaj–11 vjeç pa komplikime ose sëmundje bazë. Vlerëso stabilitetin klinik. Nuk zbatohet te pneumonia e rëndë ose spitalore. Rëndesa vlerësohet nga klinicisti.','Burimi nuk jep kalim automatik te një antibiotik i dytë.')
  ];
  profiles.push(
   {...profile('cystitis-women-nonpregnant',['COND-f5f958e42eeb','COND-47f8c083c9d8'],'CHOICE-NG109','Të rritur','Gra ≥16 vjeç · cistit i poshtëm i pakomplikuar · jo shtatzënë',[
@@ -82,6 +82,27 @@
     ...adultSkinAlternatives(),row('alternative','doxycycline','Në alergji ndaj penicilinës ose kur flukloksacilina është e papërshtatshme. Jo në shtatzëni.')
    ],'Vetëm lëkura dhe indi nënlëkuror, pa shenja sistemike. Mungesa e osteomielitit nuk mjafton për ta quajtur të lehtë. Merr mostër dhe refero brenda një dite pune. Në ishemi, gangrenë, infeksion të thellë ose sepsë kërko vlerësim urgjent.'),confirm:true}
  );
+ // Keep the under-16 urinary tables separate from the NICE 16+ profiles.
+ const childNitro=tier=>({...nitro(tier),
+  form:'Suspension oral ose kapsulë sipas moshës',
+  presentations:[...nitro(tier).presentations,{form:'suspension',strengthExact:'25 mg/5 ml'}],
+  note:'Vetëm me eGFR ≥45 mL/min. Jo për pielonefrit.'+(tier==='second'?' Vetëm nëse nuk u përdor si zgjedhje e parë.':'')});
+ profiles.push(
+  {...profile('cystitis-child',['COND-f5f958e42eeb','COND-47f8c083c9d8'],'CHOICE-NG109','Fëmijë / adoleshentë',
+   '3 muaj–15 vjeç · cistit i pakomplikuar · pa shtatzëni',[
+    childNitro('first'),absent('first','Trimethoprim','Vetëm kur rreziku i rezistencës është i ulët.'),
+    childNitro('second'),row('second','amoxicillin','Vetëm me kulturë dhe ndjeshmëri të konfirmuar.'),row('second','cefalexin')
+   ],'Përjashto ethet, pielonefritin dhe infeksionin e komplikuar. Merr urinën para antibiotikut. Zgjedhja e dytë vetëm nëse e para është e papërshtatshme ose nuk ka përmirësim pas të paktën 48 orësh.'),nonPregnantOnly:true},
+  {...profile('pyelonephritis-child',['COND-11cde143207a'],'CHOICE-NG111','Fëmijë / adoleshentë',
+   '3 muaj–15 vjeç · pielonefrit akut · vetëm oral, jo i rëndë · pa shtatzëni',[
+    row('first','cefalexin'),row('first','coamoxiclav','Vetëm me kulturë dhe ndjeshmëri të konfirmuar.')
+   ],'Refero për vlerësim pediatrik. Vetëm nëse mund të marrë terapi orale dhe nuk kërkohet trajtim IV. Nën 3 muaj kërkohet kujdes specialistik.'),nonPregnantOnly:true,confirm:true},
+  {...profile('impetigo-child-local',['COND-67fc8d258802'],'CHOICE-NG153','Fëmijë / adoleshentë',
+   '1 muaj–17 vjeç · impetigo jobuloze e lokalizuar · lëkurë',[
+    topical('first','fusidic','Kur peroksidi i hidrogjenit 1% është i papërshtatshëm ose joefektiv.'),
+    topical('alternative','mupirocin','Vetëm kur dyshohet ose konfirmohet rezistencë ndaj acidit fusidik.')
+   ],'Vetëm pa gjendje sistemike të rënduar ose rrezik të lartë. Mos kombino terapinë lokale me antibiotik oral.'),route:'TOP'}
+ );
  for(const p of profiles){
   // Treatment contexts are conditions on a reference row, never a pregnancy safety rating.
   if(['cystitis-women-nonpregnant','pyelonephritis-oral-nonpregnant'].includes(p.id))p.nonPregnantOnly=true;
@@ -92,5 +113,5 @@
    return r;
   });
  }
- root.DRX_ANTIBIOTIC_CHOICES={version:'2026-12-16.1',sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo'),source('NG190','Ekzemë e infektuar'),source('NG114','Përkeqësim akut i SPOK-ut'),source('NG19','Infeksion i këmbës diabetike')],profiles};
+ root.DRX_ANTIBIOTIC_CHOICES={version:'2026-12-16.2',drugIds:Object.freeze(drugs),sources:[source('NG91','Otit media akut'),source('NG79','Sinusit akut'),source('NG84','Dhimbje akute fyti'),source('NG250','Pneumoni e fituar në komunitet'),source('NG109','Infeksion i poshtëm urinar'),source('NG111','Pielonefrit akut'),source('NG141','Celulit dhe erizipelë'),source('NG153','Impetigo'),source('NG190','Ekzemë e infektuar'),source('NG114','Përkeqësim akut i SPOK-ut'),source('NG19','Infeksion i këmbës diabetike')],profiles};
 })(typeof window==='object'?window:globalThis);
