@@ -54,45 +54,61 @@
  function filterAntibiotics(antibiotics,filters={},selected=[]){
   const chosen=new Set(selected),term=normalize(filters.search);
   return (Array.isArray(antibiotics)?antibiotics:[]).filter(item=>{
-   if(!item.products?.some(p=>p.status==='Active'))return false;
+   if(!item.products?.length)return false;
    if(excludedByAllergy(item,filters.allergies))return false;
    if(filters.group&&item.group!==filters.group)return false;
    if(filters.subgroup&&item.subgroup!==filters.subgroup)return false;
    if(filters.generation&&item.generation!==filters.generation)return false;
    if(filters.indication&&!(item.conditionIds||[]).includes(filters.indication))return false;
    if(filters.population&&!(item.populations||[]).includes(filters.population))return false;
-   // A route and form must match the same registered product, not two unrelated presentations.
-   if((filters.route||filters.form)&&!item.products.some(p=>p.status==='Active'&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form)))return false;
-   if((filters.indication||filters.population)&&item.indicationReferences?.length&&!item.indicationReferences.some(ref=>(!filters.indication||ref.conditionIds.includes(filters.indication))&&(!filters.population||ref.populations.includes(filters.population))&&item.products.some(p=>referenceMatchesProduct(ref,p)&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))))return false;
+   if(!item.products.some(p=>productInView(item,p,filters)))return false;
    if(filters.selectedOnly&&!chosen.has(item.id))return false;
    if(!term)return true;
-   return normalize([item.name,item.atc,item.group,item.subgroup,...item.indications,...item.products.flatMap(p=>[p.brand,p.activeIngredient,p.form,p.strength,p.registration])].join(' ')).includes(term);
+   return normalize([item.name,item.atc,item.group,item.subgroup,...item.indications,...item.products.filter(p=>productInView(item,p,filters)).flatMap(p=>[p.brand,p.activeIngredient,p.form,p.strength,p.registration])].join(' ')).includes(term);
   }).sort((a,b)=>sortText(a.name,b.name)||sortText(a.atc,b.atc));
  }
  function readSelected(raw,allowedIds){let parsed;try{parsed=JSON.parse(raw||'[]');}catch{return [];}const allowed=new Set(allowedIds);return Array.isArray(parsed)?[...new Set(parsed.filter(x=>typeof x==='string'&&allowed.has(x)))]:[];}
  // Phase 1 is reference-only. Neither favorites nor imported statuses can enable math.
  const isCalculatorApproved=()=>false;
+ // Review overlays do not edit source identifiers, pack sizes or clinical approvals.
+ function reviewReason(product){
+  const conflicts=[product.issues];
+  if(product.registration==='PMA-181/20/03/2017')conflicts.push('I njëjti numër figuron për cefaleksinë dhe kloramfenikol. Verifiko autorizimin te AKPPM.');
+  if(/\d\s+\d/.test(product.strength||''))conflicts.push('Fortësia ka shifra të ndara në eksport. Kontrollo dokumentin origjinal.');
+  return conflicts.filter(Boolean).join(' ')||(/^bllokuar/i.test(product.clinicalStatus)?'Kërkohet verifikim klinik.':'');
+ }
  function sourceFormMatches(sourceForm,productForm){
-  const source=normalize(sourceForm),product=normalize(productForm);if(!source)return true;
+  const source=normalize(sourceForm),product=normalize(productForm);if(!source)return true;if(!product)return false;
   const kinds=[/krem|cream/,/pomad|ointment/,/tablet/,/kapsul|capsul/,/suspens/,/ovul|pessary/,/pika|drops/,/xhel|gel/,/pulber|powder|pluhur/,/granul/];
-  const ss=kinds.filter(r=>r.test(source)),pp=kinds.filter(r=>r.test(product));if(ss.length&&pp.length&&!ss.some(r=>pp.includes(r)))return false;
+  const ss=kinds.filter(r=>r.test(source)),pp=kinds.filter(r=>r.test(product));if(ss.length&&!ss.some(r=>pp.includes(r)))return false;
+  const delayed=/te vonuar|delayed[- ]release|\bdr\b/;
+  if(delayed.test(source)!==delayed.test(product))return false;
   const extended=/zgjatur|extended|modified|prolonged|sustained|retard|\bxr\b|\ber\b/;
   if(extended.test(source)!==extended.test(product))return false;
   return true;
  }
  function referenceMatchesProduct(ref,product){
-  if(product.status!=='Active')return false;
+  if(product.status!=='Active'||reviewReason(product))return false;
   if(Array.isArray(ref.presentations)){
    const strength=normalize(product.strength).replace(/\s/g,'');
    if(!ref.presentations.some(p=>sourceFormMatches(p.form,product.form)&&(!p.strengthExact||strength===normalize(p.strengthExact).replace(/\s/g,''))&&(!p.strengthPrefix||strength===p.strengthPrefix||strength.startsWith(p.strengthPrefix+'('))))return false;
   }else if(!sourceFormMatches(ref.form||ref.formulation,product.form))return false;
   const s=ref.route||'',p=product.route||'';
   if(s==='PO')return p==='PO';
-  if(/IV|IM|PARENTERAL/.test(s))return /IV|IM|PARENTERAL/.test(p);
+  // A possible injection route in an export note cannot establish IV or IM use.
+  if(s.startsWith('PARENTERAL'))return false;
+  if(/IV|IM/.test(s))return s.split(' / ').some(r=>(r==='IV'||r==='IM')&&routeMatches(product,r));
   if(s.startsWith('TOP'))return p.startsWith('TOP');
   return ['OPH','OTIC','NASAL','VAG','INH','PR','OROMUC'].some(r=>s.includes(r)&&p.split(' / ').some(x=>x===r));
  }
- function matchingRegimens(item,filters={}){return (item.regimens||[]).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&(!filters.route||r.route.split(' / ').includes(filters.route)));}
+ function productInView(item,p,filters={}){
+  if(p.status!=='Active'||!routeMatches(p,filters.route)||filters.form&&filters.form!==p.formLabel)return false;
+  if(!filters.population&&!filters.indication)return true;
+  return !item.indicationReferences?.length||item.indicationReferences.some(r=>
+   (!filters.indication||r.conditionIds.includes(filters.indication))&&
+   (!filters.population||r.populations.includes(filters.population))&&referenceMatchesProduct(r,p));
+ }
+ function matchingRegimens(item,filters={}){return (item.regimens||[]).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p)&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&(!filters.route||r.route.split(' / ').includes(filters.route)));}
  function withChoiceReferences(items,choiceData,conditions){
   const names=new Map(conditions.map(c=>[c.id,c.name])),sources=new Map((choiceData.sources||[]).map(s=>[s.id,s]));
   return items.map(item=>{
@@ -117,5 +133,5 @@
   if(!isCalculatorApproved(regimen))reasons.push('Llogaritja nuk është miratuar klinikisht.');
   return {enabled:false,result:null,reasons,product,regimen};
  }
- return Object.freeze({allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
+ return Object.freeze({allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,reviewReason,productInView,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
 });

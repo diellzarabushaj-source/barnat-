@@ -459,3 +459,41 @@ for(const width of [320,390,1440])test('Indication dose rows keep age, source an
  await expect(clari.locator('.abx-dose-grid')).not.toContainText('këmbës diabetike');
  await expect(indication).toHaveValue('');
 });
+
+test('Patient context survives clearing allergies and keeps the pregnancy restrictions at 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:880});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await ui('CatalogIndication').selectOption({label:'Sinusit akut bakterial'});
+ await ui('CatalogPopulation').selectOption({label:'Të rritur'});
+ await ui('Pregnancy').selectOption('pregnancy');
+ await ui('AllergyToggle').click();
+ await page.locator('[data-abx-allergy][value=penicillin]').check();
+ await ui('AllergyClear').click();
+ await ui('AllergyDone').click();
+ await expect(ui('Pregnancy')).toHaveValue('pregnancy');
+ await expect(ui('ChoicePanel')).not.toContainText('Doxycycline');
+ await expect(ui('ChoicePanel')).toContainText('Erythromycin');
+ await ui('NewPatient').click();
+ await expect(ui('Pregnancy')).toHaveValue('');
+ await page.locator('.abx-catalog-reference-note summary').click();
+ await expect(page.locator('.abx-catalog-reference-note details p')).toContainText('27 kanë paqartësi');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('Ambiguous products keep their source and blocked archive rows do not expose numerical doses',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ const search=page.locator('#abxCatalogSearch');
+ await search.fill('PANKLAV');
+ const item=page.locator('[data-antibiotic-id="ABX-44714d68344a"]');
+ await item.locator('[data-detail]').click();
+ await expect(item.locator('.abx-catalog-product')).toHaveCount(1);
+ await expect(item.locator('.abx-product-issue')).toContainText('shifra');
+ await expect(item.locator('.abx-dose-line')).toHaveCount(0);
+ await search.fill('Cefpodoxime');
+ await page.locator('#abxCatalogIndication').selectOption('COND-0962f25b7d34');
+ await page.locator('.abx-catalog-item [data-detail]').first().click();
+ const blocked=page.locator('.abx-catalog-regimen').filter({hasText:'M090'});
+ await expect(blocked).toContainText('Bllokuar');
+ await expect(blocked.locator('.abx-dose-facts')).toHaveCount(0);
+ await expect(blocked.locator('a')).toHaveAttribute('href',/^https:\/\//);
+});

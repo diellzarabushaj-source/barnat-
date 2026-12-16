@@ -201,9 +201,9 @@ test('all 21 NICE profiles have matched dose references only for available prese
   assert.equal(reference.lookup(p,r,{...item,products:item.products.map(pr=>({...pr,status:'Inactive'}))},{indication:p.conditionIds[0]}),null);
   assert.equal(reference.lookup(p,r,item,{indication:p.conditionIds[0],allergies:core.allergyGroups(item)}),null);
  }
- assert.equal(matched,65);
+ assert.equal(matched,66);
  const covered=all.flatMap(item=>item.conditionIds.filter(indication=>reference.summary(item,{indication})).map(id=>[item.id,id]));
- assert.equal(covered.length,54);
+ assert.equal(covered.length,55);
  assert.equal(new Set(covered.map(r=>r[1])).size,20);
  assert.equal(JSON.stringify(data),original);
 });
@@ -240,4 +240,62 @@ test('child intervals, liquid concentrations, course and dose units remain disti
  assert.equal(reference.summary(metro,{indication,route:'IV'}),'');
  assert.equal(reference.summary(metro,{indication,allergies:['imidazole']}),'');
  assert.equal(reference.summary(get('Amoxicillin'),{indication:condition('Infeksion nga Helicobacter pylori')}),'');
+});
+
+test('NG141 oral co-amoxiclav stays conditional on no penicillin allergy and the exact concentration',()=>{
+ const profile='cellulitis-child-oral';
+ const ref=lookupDose(profile,'coamoxiclav',{form:'Suspension oral'});
+ assert.equal(ref.source.id,'CHOICE-NG141');
+ assert.deepEqual(ref.lines,[['6–11 vjeç','5 mL ose 0,15 mL/kg për dozë · 250/62,5 mg në 5 mL','3 herë/ditë','5–7 ditë']]);
+ assert.equal(lookupDose(profile,'coamoxiclav',{allergies:['penicillin']}),null);
+ assert.equal(lookupDose('cellulitis-adult-oral','clarithromycin',{allergies:['macrolide']}),null);
+ assert.match(lookupDose('throat-child','penicillin').note,/Nuk bëhet konvertim/);
+ assert.deepEqual(lookupDose('aom-child','amoxicillin',{form:'Tabletë'}),null);
+ assert.deepEqual(lookupDose('cap-child-nonsevere','clarithromycin',{form:'Tabletë'}).lines,
+  [['12–17 vjeç','250–500 mg','2 herë/ditë','5 ditë']]);
+});
+test('brand, clinical indication and route must match the same presentation in both panels',()=>{
+ const smart=require('../antibiotiket-smart-search');
+ const query=(search,filters={})=>smart.filterAntibiotics(all,{scope:'product',search,...filters},[],core);
+ const before=JSON.stringify(data);
+ assert.deepEqual(query('E-Mox').map(a=>a.name),['Amoxicillin']);
+ assert.equal(query('E-Mox',{route:'PO'}).length,0);
+ assert.equal(query('ALMACIN 1000').length,0);
+ assert.equal(query('CLAREM 500')[0].products.length,1);
+ assert.equal(query('KLACID LA',{indication:condition('Sinusit akut bakterial')}).length,0);
+ const filters={indication:condition('Sinusit akut bakterial'),population:'Të rritur'};
+ const t=tools();
+ for(const brand of ['Betamox Plus','PANKLAV','KLACID LA']){
+  const [item]=query(brand);assert(item);assert.equal(item.products.length,1);
+  assert.equal(reference.summary(item,filters),'');
+  for(const f of [filters,{...filters,allergies:['macrolide'],pregnancy:'nonpregnant'}]){
+   assert.doesNotMatch(t.renderChoices(f,[item]),/abx-card-dose|data-choice-open=|abx-choice-products/);
+  }
+ }
+ assert.match(t.renderChoices(filters,query('CLAREM 500')),/abx-card-dose/);
+ assert.equal(JSON.stringify(data),before);
+});
+test('the product review overlay keeps separate packs and isolates disputed authorizations and malformed strengths',()=>{
+ const products=all.flatMap(a=>a.products);
+ const conflicts=products.filter(p=>p.registration==='PMA-181/20/03/2017');
+ assert.equal(new Set(conflicts.map(p=>p.atc)).size,2);
+ assert(conflicts.every(p=>core.reviewReason(p).includes('autorizimin')));
+ const packs=products.filter(p=>p.registration==='RMA-3119/16/11/2022');
+ assert.equal(new Set(packs.map(p=>p.packaging)).size,2);
+ assert(!packs.some(core.reviewReason));
+ assert.match(core.reviewReason(products.find(p=>p.brand==='PANKLAV')),/shifra/);
+ assert.equal(products.filter(core.reviewReason).length,27);
+ for(const p of products.filter(core.reviewReason)){
+  assert(!core.referenceMatchesProduct({route:p.route,form:p.form},p));
+ }
+ const route=(ref,route)=>core.referenceMatchesProduct({route:ref},{status:'Active',route});
+ assert(!route('IV','IM'));assert(!route('IM','IV'));
+ assert(!route('IM','PARENTERAL — IV/IM për verifikim'));
+ assert(route('IV / IM','IV (infuzion)'));assert(route('IM','IM'));
+ assert(!core.sourceFormMatches('tabletë','Unknown'));
+ assert(!core.sourceFormMatches('tabletë','Delayed release tablet'));
+});
+
+test('the catalog coverage and product reconciliation report match this release',()=>{
+ require('node:child_process').execFileSync(process.execPath,[require.resolve('../scripts/audit-antibiotics-coverage'),'--check']);
 });

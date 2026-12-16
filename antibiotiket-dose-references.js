@@ -103,7 +103,7 @@
   'pyelonephritis-child':['NG111',3,{cefalexin:childCefalexin(upper,true),coamoxiclav:p=>coamoxChild(p,upper,true)}],
   'cellulitis-adult-oral':['NG141',1,{flucloxacillin:fixed('500 mg–1 g',four,skin),clarithromycin:fixed('500 mg',twice,skin),
    doxycycline:doxy(skin),erythromycin:fixed('500 mg',four,skin)}],
-  'cellulitis-child-oral':['NG141',2,skinChild(skin,'250–500 mg')],
+  'cellulitis-child-oral':['NG141',2,{...skinChild(skin,'250–500 mg'),coamoxiclav:p=>coamoxChild(p,skin)}],
   'impetigo-adult-local':['NG153',1,topical()],
   'impetigo-child-local':['NG153',2,topical()],
   'impetigo-adult-oral':['NG153',1,skinAdult(short)],
@@ -116,12 +116,13 @@
  function qualifier(profile,key,products){
   const notes=[];
   if(profile.id==='diabetic-foot-mild'&&key==='doxycycline')notes.push('Sipas vlerësimit klinik, doza e mirëmbajtjes mund të rritet deri në 200 mg/ditë.');
+  if(key==='penicillin'&&products.some(p=>/\bIU\b/i.test(p.strength)))notes.push('Udhëzimi jep mg. Produktet në IU kërkojnë kontroll të ekuivalencës në dokumentin e produktit. Nuk bëhet konvertim.');
   if(profile.id.startsWith('throat-')&&key==='penicillin')notes.push(throatNote);
   if(profile.id==='cap-child-nonsevere')notes.push('3 ditë vetëm në moshën 3 muaj–11 vjeç, pa komplikime ose sëmundje bazë. Vlerëso stabilitetin klinik.');
   if(profile.id.startsWith('impetigo-'))notes.push('Sipas rëndesës dhe numrit të lezioneve, deri në 7 ditë pas rivlerësimit.');
   if(key==='clarithromycin'&&/^(impetigo|eczema)-/.test(profile.id))notes.push('Në infeksion të rëndë, vetëm për moshën ≥12 vjeç, mund të nevojiten 500 mg dy herë në ditë.');
   if(key==='coamoxiclav'&&profile.population===child){
-   if(!products.some(hasLiquid('125','31.25')))notes.push('Deri në 5 vjeç mungon përputhja me 125/31,25 mg në 5 mL.');
+   if(!products.some(hasLiquid('125','31.25')))notes.push('Për moshën nën 6 vjeç mungon përputhja me 125/31,25 mg në 5 mL.');
    notes.push('Mos transfero vëllimin te një përqendrim tjetër.');
   }
   if(key==='clarithromycin'&&profile.population===child)notes.push('Për peshë jashtë intervaleve të tabelës, verifiko dozën në burimin pediatrik.');
@@ -159,6 +160,13 @@
    limit:'Trajtim fillestar. Vlerëso dhe trajto partnerët. Rastet persistente kërkojnë rivlerësim.',
    adults:[['Gra','500 mg',twice,'7 ditë'],['Burra','2 g','dozë e vetme','']]}
  ];
+ // Conservative display guard. A solid presentation alone does not establish
+ // suitability of an infant dose, a split tablet or a weight-based preparation.
+ const hasOralLiquid=products=>products.some(p=>/suspens|oral solution|syrup|solution for oral/i.test(p.form));
+ function pediatricLines(lines,products){
+  if(hasOralLiquid(products))return lines;
+  return lines.filter(([age])=>/^(?:8|12|13)–(?:11|15|17) vjeç/.test(age));
+ }
  function create({core,choices,esc,link}){
   const keys=new Map(Object.entries(choices.drugIds||{}).map(([k,id])=>[id,k]));
   const sources=new Map(choices.sources.map(s=>[s.id,s]));
@@ -179,9 +187,11 @@
    const products=productsFor(profile,row,item,filters);
    const spec=table[2][key];
    if(!products.length||!spec)return null;
-   const lines=typeof spec==='function'?spec(products):spec;
+   const sourceLines=typeof spec==='function'?spec(products):spec;
+   const lines=profile.population===child&&row.route==='PO'?pediatricLines(sourceLines,products):sourceLines;
    if(!lines.length)return null;
-   return {lines,source,table:table[1],note:qualifier(profile,key,products)};
+   return {lines,source,table:table[1],note:[qualifier(profile,key,products),lines.length<sourceLines.length?
+    'Për zgjedhjen aktuale mungon forma e lëngshme. Shfaqen vetëm intervalet e moshës më të madhe. Verifiko fortësinë dhe aftësinë për gëlltitje.':''].filter(Boolean).join(' ')};
   }
   function doseBody(result){
    const {lines,note}=result;
@@ -205,11 +215,13 @@
    const ref=adjuncts.find(entry=>entry.drug===item.id&&entry.ids.includes(filters.indication));
    if(!ref)return [];
    const blocks=[];
-   for(const [pop,lines] of [[adult,ref.adults],[child,ref.children]]){
-    if(!lines||filters.population&&filters.population!==pop)continue;
-    const matches=item.indicationReferences.some(r=>r.conditionIds.includes(filters.indication)&&r.route==='PO'&&r.populations.includes(pop)&&
-     core.compatibleProducts(r,item,filters).some(p=>!p.issues&&/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged) release/i.test(p.form)));
-    if(!matches)continue;
+   for(const [pop,sourceLines] of [[adult,ref.adults],[child,ref.children]]){
+    if(!sourceLines||filters.population&&filters.population!==pop)continue;
+    const products=item.indicationReferences.filter(r=>r.conditionIds.includes(filters.indication)&&r.route==='PO'&&r.populations.includes(pop))
+     .flatMap(r=>core.compatibleProducts(r,item,filters))
+     .filter(p=>/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form));
+    const lines=pop===child?pediatricLines(sourceLines,products):sourceLines;
+    if(!products.length||!lines.length)continue;
     const source=ref.url.startsWith(dailyMed)?'DailyMed · etiketë e SHBA':'CDC · trajtimi';
     const second=ref.url===metronidazole?link('https://www.cdc.gov/yellow-book/hcp/preparing-international-travelers/travelers-diarrhea.html','CDC · faza luminale'):'';
     blocks.push(group(pop,'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(ref.limit)+'</div>'+
