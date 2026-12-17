@@ -183,15 +183,51 @@
     !(profile.populations||[profile.population]).includes(filters.population||profile.population)||
     profile.route!==row.route||!/^https:\/\/www\.nice\.org\.uk\/guidance\//.test(source.url))return null;
    if(filters.pregnancy&&row.context&&row.context!==filters.pregnancy)return null;
-   if(profile.nonPregnantOnly&&(filters.pregnancy==='pregnancy'||(filters.allergies?.length&&!filters.pregnancy)))return null;
+   if((filters.patient||filters.picked)&&row.context==='pregnancy'&&!filters.pregnancy)return null;
+   if(profile.nonPregnantOnly&&(filters.pregnancy==='pregnancy'||((filters.patient||filters.picked||filters.allergies?.length)&&!filters.pregnancy)))return null;
    const products=productsFor(profile,row,item,filters);
    const spec=table[2][key];
    if(!products.length||!spec)return null;
    const sourceLines=typeof spec==='function'?spec(products):spec;
-   const lines=profile.population===child&&row.route==='PO'?pediatricLines(sourceLines,products):sourceLines;
+   const compatible=profile.population===child&&row.route==='PO'?pediatricLines(sourceLines,products):sourceLines;
+   const lines=filters.patient?filters.patient.select(compatible,profile):compatible;
    if(!lines.length)return null;
-   return {lines,source,table:table[1],note:[qualifier(profile,key,products),lines.length<sourceLines.length?
+   return {lines,source,table:table[1],note:[qualifier(profile,key,products),compatible.length<sourceLines.length?
     'Për zgjedhjen aktuale mungon forma e lëngshme. Shfaqen vetëm intervalet e moshës më të madhe. Verifiko fortësinë dhe aftësinë për gëlltitje.':''].filter(Boolean).join(' ')};
+  }
+  function presentationAges(item,filters){
+   if(filters.population!==child||filters.incomplete||core.excludedByAllergy(item,filters.allergies))return '';
+   // Age guidance for an exact strength is limited to formulation-specific tables.
+   if(!['coamoxiclav','nitrofurantoin'].includes(keys.get(item.id)))return '';
+   for(const profile of core.choiceProfiles(choices,filters.indication,child)){
+    if(profile.population!==child)continue;
+    for(const row of profile.rows){
+     const reference=lookup(profile,row,item,{...filters,patient:null});
+     if(!reference)continue;
+     const ages=[...new Set(reference.lines.map(([label])=>label.split(' · ')[0]).filter(Boolean))];
+     if(ages.length)return reference.source.id.replace('CHOICE-','NICE ')+' · '+ages.join(', ');
+    }
+   }
+   return '';
+  }
+  function missingReason(item,filters){
+   const fallback='Pa skemë që përputhet me këtë përzgjedhje. Kontrollo burimin.';
+   if(core.excludedByAllergy(item,filters.allergies)||filters.incomplete)return fallback;
+   if(filters.patient&&filters.indication==='COND-e3d467e6cec5')return footAdvice;
+   const band=presentationAges(item,filters);
+   if(band)return 'Mosha e shënuar është jashtë intervalit të udhëzimit për këtë formë dhe fortësi. '+band+'.';
+   const pp=core.choiceProfiles(choices,filters.indication,filters.population);
+   for(const profile of pp){
+    if(filters.patient&&!filters.patient.allows(profile))continue;
+    for(const row of profile.rows){
+     if(row.substanceId!==item.id||!productsFor(profile,row,item,filters).length)continue;
+     if(row.context==='pregnancy'&&!filters.pregnancy)return 'Kjo skemë vlen vetëm për shtatzëni. Plotëso fushën e shtatzënisë.';
+     if(profile.nonPregnantOnly&&!filters.pregnancy)return 'Kjo skemë kërkon përjashtimin e shtatzënisë. Plotëso fushën e shtatzënisë.';
+     if(filters.patient?.ready&&lookup(profile,row,item,{...filters,patient:null}))
+      return 'Mosha ose pesha është jashtë intervaleve të udhëzimit për këtë formë. Kontrollo burimin.';
+    }
+   }
+   return fallback;
   }
   function doseBody(result){
    const {lines,note}=result;
@@ -220,7 +256,8 @@
     const products=item.indicationReferences.filter(r=>r.conditionIds.includes(filters.indication)&&r.route==='PO'&&r.populations.includes(pop))
      .flatMap(r=>core.compatibleProducts(r,item,filters))
      .filter(p=>/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form));
-    const lines=pop===child?pediatricLines(sourceLines,products):sourceLines;
+    const eligible=pop===child?pediatricLines(sourceLines,products):sourceLines;
+    const lines=filters.patient?filters.patient.select(eligible):eligible;
     if(!products.length||!lines.length)continue;
     const source=ref.url.startsWith(dailyMed)?'DailyMed · etiketë e SHBA':'CDC · trajtimi';
     const second=ref.url===metronidazole?link('https://www.cdc.gov/yellow-book/hcp/preparing-international-travelers/travelers-diarrhea.html','CDC · faza luminale'):'';
@@ -229,24 +266,28 @@
    }
    return blocks;
   }
-  function summary(item,filters,selection){
-   if(!filters.indication||core.excludedByAllergy(item,filters.allergies))return '';
+  function summary(item,filters,selection,checkOnly=false){
+   if(filters.incomplete||filters.patient&&!filters.patient.ready||!filters.indication||core.excludedByAllergy(item,filters.allergies))return '';
    const pp=core.choiceProfiles(choices,filters.indication,filters.population);
    const blocks=[],seen=new Set();
    for(const profile of pp){
-    if(selection&&profile.id!==selection)continue;
+    if(selection&&profile.id!==selection||filters.patient&&!filters.patient.allows(profile))continue;
     for(const row of profile.rows){
      if(row.substanceId!==item.id||seen.has(profile.id))continue;
      const result=lookup(profile,row,item,filters);
      if(!result)continue;
+     if(checkOnly)return true;
      seen.add(profile.id);
      const pediatric=profile.population===child,under18=profile.populations?.includes(child);
      const heading=pediatric?'Fëmijë dhe adoleshentë':under18?'Nga 16 vjeç':'Të rritur';
-     const restrictions=profile.rows.filter(r=>r.substanceId===item.id).map(r=>r.note).filter(Boolean);
+     const tiers={first:'Zgjedhja e parë',second:'Zgjedhja e dytë',alternative:'Alternativë'};
+     const restrictions=profile.rows.filter(r=>r.substanceId===item.id).map(r=>
+      filters.picked?[tiers[r.tier],r.note].filter(Boolean).join(' · '):r.note).filter(Boolean);
      const context=row.context==='pregnancy'?'Vetëm në shtatzëni':row.context==='nonpregnant'||profile.nonPregnantOnly?'Jo në shtatzëni':'';
      const route=row.route==='TOP'?'Në lëkurë':'Nga goja';
+     const restrictionsHtml='<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>';
      const details='<div class="abx-dose-route">'+esc([/ · (oral|PO|TOP|lëkurë)/.test(profile.label)?'':route,context].filter(Boolean).join(' · '))+'</div>'+
-      doseBody(result)+'<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>'+
+      (filters.picked?restrictionsHtml:'')+doseBody(result)+(filters.picked?'':restrictionsHtml)+
       '<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
      const label=esc(profile.label);
      const caution='<div class="abx-regimen-note">'+esc(profile.note)+'</div>';
@@ -261,7 +302,7 @@
    if(!blocks.length)return '';
    return '<div class="abx-dose-grid">'+blocks.join('')+'</div>';
   }
-  return Object.freeze({lookup,card,summary,productsFor});
+  return Object.freeze({lookup,card,summary,productsFor,missingReason,presentationAges});
  }
  return Object.freeze({create,footAdvice});
 });
