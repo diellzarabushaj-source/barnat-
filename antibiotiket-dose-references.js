@@ -211,7 +211,7 @@
    return '';
   }
   function missingReason(item,filters){
-   const fallback='Pa skemë që përputhet me këtë përzgjedhje. Kontrollo burimin.';
+   const fallback='Nuk ka skemë të lidhur për këtë produkt, indikacion dhe grupmoshë. Verifiko dokumentin e produktit.';
    if(core.excludedByAllergy(item,filters.allergies)||filters.incomplete)return fallback;
    if(filters.patient&&filters.indication==='COND-e3d467e6cec5')return footAdvice;
    const band=presentationAges(item,filters);
@@ -220,9 +220,20 @@
    for(const profile of pp){
     if(filters.patient&&!filters.patient.allows(profile))continue;
     for(const row of profile.rows){
-     if(row.substanceId!==item.id||!productsFor(profile,row,item,filters).length)continue;
+     if(row.substanceId!==item.id)continue;
+     const candidates=core.compatibleProducts(row,item,filters);
+     if(!candidates.length)continue;
+     if((filters.pregnancy&&row.context&&row.context!==filters.pregnancy)||(profile.nonPregnantOnly&&filters.pregnancy==='pregnancy'))
+      return 'Kjo skemë nuk përputhet me statusin e shtatzënisë.';
+     if(!productsFor(profile,row,item,filters).length){
+      if(keys.get(item.id)==='coamoxiclav'&&candidates.length===1&&/^\d+(\.\d+)?(mg|g)$/.test(strength(candidates[0])))
+       return 'Regjistri jep vetëm fortësinë totale. Pa sasinë e secilit përbërës nuk mund të konfirmohet doza për këtë produkt.';
+      return 'Udhëzimi nuk jep një skemë të lidhur me këtë formë dhe fortësi. Verifiko përqendrimin në dokumentin e produktit.';
+     }
      if(row.context==='pregnancy'&&!filters.pregnancy)return 'Kjo skemë vlen vetëm për shtatzëni. Plotëso fushën e shtatzënisë.';
      if(profile.nonPregnantOnly&&!filters.pregnancy)return 'Kjo skemë kërkon përjashtimin e shtatzënisë. Plotëso fushën e shtatzënisë.';
+     if(filters.patient?.ready&&profile.population===child&&row.route==='PO'&&!hasOralLiquid(candidates))
+      return 'Për këtë moshë dhe peshë nuk ka referencë të lidhur me formën e zgjedhur. Kontrollo format e tjera në regjistër.';
      if(filters.patient?.ready&&lookup(profile,row,item,{...filters,patient:null}))
       return 'Mosha ose pesha është jashtë intervaleve të udhëzimit për këtë formë. Kontrollo burimin.';
     }

@@ -24,15 +24,15 @@ const init=()=>{
  const key=document.createElement('kbd');key.className='abx-smart-shortcut';key.textContent='⌘ K';label.appendChild(key);
  const clear=document.createElement('button');clear.type='button';clear.id='abxSmartClear';clear.className='abx-smart-clear';clear.textContent='×';clear.title='Pastro kërkimin';clear.setAttribute('aria-label','Pastro kërkimin');clear.hidden=true;wrap.appendChild(clear);
  const suggestions=document.createElement('div');suggestions.id='abxSmartSuggestions';suggestions.className='abx-smart-suggestions';suggestions.setAttribute('role','listbox');suggestions.setAttribute('aria-label','Sugjerime nga katalogu');suggestions.hidden=true;
- const quick=document.createElement('div');quick.className='abx-smart-quick';quick.id='abxSmartQuick';quick.innerHTML='<span id="abxSmartHint">Provo:</span><button type="button" data-abx-example="Amoxicillin" data-abx-scope="substance">Amoxicillin</button><button type="button" data-abx-example="Ceftriaxone" data-abx-scope="substance">Ceftriaxone</button><button type="button" data-abx-example="Cistit" data-abx-scope="indication">Cistit</button><span class="abx-smart-disclaimer">Nga të dhënat e katalogut · jo rekomandime terapeutike</span>';
+ const quick=document.createElement('div');quick.className='abx-smart-quick';quick.id='abxSmartQuick';quick.innerHTML='<span id="abxSmartHint">Kërkime të shpejta</span><button type="button" data-abx-example="Amoxicillin" data-abx-scope="substance">Amoxicillin</button><button type="button" data-abx-example="Ceftriaxone" data-abx-scope="substance">Ceftriaxone</button><button type="button" data-abx-example="Cistit" data-abx-scope="indication">Cistit</button><span class="abx-smart-disclaimer">Nga të dhënat e katalogut · jo rekomandime terapeutike</span>';
  bar.insertAdjacentElement('afterend',quick);
  // Inline combobox panel keeps filters and scope tabs clickable at every viewport.
  quick.insertAdjacentElement('beforebegin',suggestions);
  const scope=document.createElement('div');scope.className='abx-smart-scopes';scope.id='abxSmartScopes';
- scope.innerHTML='<span>Kërko sipas:</span><div class="abx-smart-scope-switch" role="group" aria-label="Zgjidh fushën e kërkimit"><button type="button" aria-pressed="true" data-abx-scope-tab="all">Gjithçka</button><button type="button" aria-pressed="false" data-abx-scope-tab="substance">Substanca / ATC</button><button type="button" aria-pressed="false" data-abx-scope-tab="product">Produktet</button><button type="button" aria-pressed="false" data-abx-scope-tab="indication">Indikacionet</button></div><span class="abx-smart-scopes-note">Kërkimi nuk përcakton vetë indikacion terapeutik</span>';
+ scope.innerHTML='<span>Fusha e kërkimit</span><div class="abx-smart-scope-switch" role="group" aria-label="Zgjidh fushën e kërkimit"><button type="button" aria-pressed="true" data-abx-scope-tab="all">Gjithçka</button><button type="button" aria-pressed="false" data-abx-scope-tab="substance">Substanca / ATC</button><button type="button" aria-pressed="false" data-abx-scope-tab="product">Produktet</button><button type="button" aria-pressed="false" data-abx-scope-tab="indication">Indikacionet</button></div><span class="abx-smart-scopes-note">Kërkimi nuk përcakton vetë indikacion terapeutik</span>';
  root.querySelector('.abx-patient').insertAdjacentElement('afterend',scope);
  root.dataset.searchScope='all';
- const chips=document.createElement('div');chips.id='abxActiveFilterChips';chips.className='abx-active-filters';chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtrat aktivë');chips.hidden=true;workspace.insertAdjacentElement('afterend',chips);
+ const chips=document.createElement('div');chips.id='abxActiveFilterChips';chips.className='abx-active-filters';chips.setAttribute('role','group');chips.setAttribute('aria-label','Filtrat aktivë');chips.hidden=true;quick.insertAdjacentElement('afterend',chips);
  const facetMap={group:['abxCatalogGroup','Grupi'],subgroup:['abxCatalogSubgroup','Nëngrupi'],indication:['abxCatalogIndication','Indikacioni'],route:['abxCatalogRoute','Rruga'],form:['abxCatalogForm','Forma'],population:['abxCatalogPopulation','Popullata']};
  const readState=()=>Object.fromEntries([...Object.entries(facetMap).map(([key,[id]])=>[key,$(id)?.value||'']),['allergies',[...root.querySelectorAll('[data-abx-allergy]:checked')].map(x=>x.value)],['search',search.value],['scope',root.dataset.searchScope||'all'],['selectedOnly',!!$('abxCatalogOnlySelected')?.checked]]);
  const raise=(el,type)=>el?.dispatchEvent(new Event(type,{bubbles:true}));
@@ -48,6 +48,23 @@ const init=()=>{
   if(focus)search.focus({preventScroll:true});
  }
  function choose(query){search.value=query;raise(search,'input');search.focus({preventScroll:true});close();}
+ function chooseSuggestion(item){
+  // A deliberate, unambiguous selection can fill a field. Free typing only searches.
+  const id=item.kind==='Produkt'?'abxProductBrand':item.kind==='Indikacion në burim'?'abxCatalogIndication':'';
+  const field=id&&$(id);
+  const options=field?[...field.options].filter(o=>o.value&&!o.disabled&&o.label===item.value):[];
+  if(options.length!==1)return choose(item.value);
+  const value=options[0].value;
+  search.value='';
+  if(root.dataset.searchScope!=='all')setScope('all');else raise(search,'input');
+  if(![...field.options].some(o=>o.value===value&&!o.disabled))return choose(item.value);
+  field.value=value;
+  raise(field,'change');
+  close();
+  if(!filter.hidden)$('abxFilterToggle').click();
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:'nearest'});
+ }
  function show(){
   if(document.activeElement!==search||smart.fold(search.value).length<2){close();return;}
   const state=readState();if(state.selectedOnly){close();return;}
@@ -82,10 +99,10 @@ const init=()=>{
   const state=readState();clear.hidden=!state.search;
   // Keep example suggestions out of the way once a clinician starts typing.
   quick.hidden=Boolean(state.search.trim());
-  if(state.allergies.length)quick.hidden=true;
+  if(state.allergies.length||root.classList.contains('has-patient-context'))quick.hidden=true;
   const used=[];
-  if(state.search.trim())used.push({key:'search',label:'Kërkim: '+state.search.trim().slice(0,45)});
-  for(const [key,[id,label]] of Object.entries(facetMap)){if(!state[key])continue;const option=[...$(id).options].find(o=>o.value===state[key]);used.push({key,label:label+': '+(option?.textContent||state[key])});}
+  // The search, indication and patient controls remain visible outside the panel.
+  for(const [key,[id,label]] of Object.entries(facetMap)){if(!state[key]||key==='population'||key==='indication')continue;const option=[...$(id).options].find(o=>o.value===state[key]);used.push({key,label:label+': '+(option?.textContent||state[key])});}
   if(state.selectedOnly)used.push({key:'selectedOnly',label:'Lista ime'});
   if(state.scope!=='all')used.push({key:'scope',label:'Kërkim: '+({'substance':'Substanca / ATC','product':'Produktet','indication':'Indikacionet'}[state.scope])});
   chips.hidden=!used.length;
@@ -110,9 +127,13 @@ const init=()=>{
  search.addEventListener('keydown',event=>{
   if(event.key==='Escape'){close();return;}
   if(event.key==='ArrowDown'&&!suggestions.hidden){event.preventDefault();suggestions.querySelector('button')?.focus();}
-  if(event.key==='Enter'&&!suggestions.hidden&&suggestionData[0]){event.preventDefault();choose(suggestionData[0].value);}
+  if(event.key==='Enter'&&!suggestions.hidden&&suggestionData[0]){
+   event.preventDefault();
+   if(suggestionData.length===1)chooseSuggestion(suggestionData[0]);
+   else suggestions.querySelector('button')?.focus();
+  }
  });
- suggestions.addEventListener('click',event=>{const btn=event.target.closest('[data-abx-index]');if(!btn)return;const item=suggestionData[Number(btn.dataset.abxIndex)];if(item)choose(item.value);});
+ suggestions.addEventListener('click',event=>{const btn=event.target.closest('[data-abx-index]');if(!btn)return;const item=suggestionData[Number(btn.dataset.abxIndex)];if(item)chooseSuggestion(item);});
  suggestions.addEventListener('keydown',event=>{
   if(event.key==='Escape'||event.key==='ArrowUp'&&event.target===suggestions.firstElementChild){event.preventDefault();search.focus();if(event.key==='Escape')close();}
   else if(event.key==='ArrowDown'){event.preventDefault();event.target.nextElementSibling?.focus();}

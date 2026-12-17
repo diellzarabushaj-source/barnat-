@@ -57,6 +57,8 @@ test('Catalog desktop: all substances in a vertical list, filters above, no NICE
   await expect(page.locator('#abxCatalogCount')).toContainText('135 nga 135');
   await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
   await expect(page.locator('table, #indicationPicker, #weightInput')).toHaveCount(0);
+  await expect(page.locator('#abxFilterPanel')).toBeHidden();
+  await page.locator('#abxFilterToggle').click();
   const top = await page.locator('.abx-catalog-controls').boundingBox();
   const first = await page.locator('.abx-catalog-item').first().boundingBox();
   expect(top.y + top.height).toBeLessThan(first.y);
@@ -81,7 +83,7 @@ for (const width of [320,390,1440]) test(`Catalog mobile/desktop ${width}px: sel
   await page.locator('#abxCatalogOnlySelected').check();
   await expect(page.locator('.abx-catalog-item')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  if (width <= 720) await page.locator('#abxFilterToggle').click();
+  await page.locator('#abxFilterToggle').click();
   await page.locator('#abxCatalogReset').click();
   await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
 });
@@ -101,8 +103,9 @@ test('Mayo clinical notes, AKPPM products and blocked calculations stay visible 
   await expect(details.locator('a[href*="mayoclinic.org"]').last()).toHaveAttribute('rel','noopener noreferrer');
 });
 
-test('two parent groups cascade to subgroups; form and population filters reset',async({page})=>{
+test('catalog reset clears form and group filters separately from the patient',async({page})=>{
  await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
  await page.locator('#abxCatalogGroup').selectOption({label:'Beta-Laktamët'});
  const names=await page.locator('#abxCatalogSubgroup option').allTextContents();expect(names).not.toContain('Makrolidët');
  await page.locator('#abxCatalogSubgroup').selectOption({label:'Penicilinat'});
@@ -111,7 +114,11 @@ test('two parent groups cascade to subgroups; form and population filters reset'
  expect(await page.locator('.abx-catalog-item').count()).toBeGreaterThan(0);
  await page.locator('#abxCatalogPopulation').selectOption({label:'Të rritur'});
  await page.locator('#abxCatalogReset').click();
- await expect(page.locator('#abxCatalogForm')).toHaveValue('');await expect(page.locator('#abxCatalogPopulation')).toHaveValue('');await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
+ await expect(page.locator('#abxCatalogForm')).toHaveValue('');
+ await expect(page.locator('#abxCatalogGroup')).toHaveValue('');
+ await expect(page.locator('#abxCatalogPopulation')).toHaveValue('Të rritur');
+ await page.locator('#abxNewPatient').click();
+ await expect(page.locator('#abxCatalogPopulation')).toHaveValue('');await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
 });
 test('personal selections are isolated between authenticated accounts',async({page})=>{
  await page.goto(url+'/antibiotiket.html');await page.locator('.abx-catalog-item input').first().check();
@@ -241,6 +248,7 @@ test('Ceftazidime uses the selected product SmPC and requires renal review witho
 test('Smart search: keyboard suggestions and evidence-bound search domains',async({page})=>{
  await page.setViewportSize({width:1280,height:850});
  await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
  await expect(page.locator('#abxSmartScopes')).toBeVisible();
  const search=page.locator('#abxCatalogSearch');
  await search.fill('ceftri');
@@ -274,6 +282,7 @@ test('Smart search: keyboard suggestions and evidence-bound search domains',asyn
 test('Smart mobile: scoped tabs, active filter removal and narrow-screen overflow',async({page})=>{
  await page.setViewportSize({width:320,height:780});
  await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
  const scope=page.locator('.abx-smart-scope-switch');
  await expect(scope).toBeVisible();
  await scope.locator('[data-abx-scope-tab="indication"]').click();
@@ -290,6 +299,7 @@ test('Smart mobile: scoped tabs, active filter removal and narrow-screen overflo
 test('Uiverse-inspired quick route filters preserve product-matched route and reset',async({page})=>{
  await page.setViewportSize({width:1280,height:840});
  await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
  const rail=page.locator('.abx-shortcuts');
  await expect(rail).toBeVisible();
  await expect(page.locator('.abx-shortcut-pills button').first()).toHaveAttribute('aria-pressed','true');
@@ -324,6 +334,7 @@ test('Compact density is accessible, persistent and clinically neutral',async({p
 test('Search scopes and quick routes support keyboard navigation',async({page})=>{
  await page.setViewportSize({width:320,height:800});
  await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
  const all=page.locator('[data-abx-scope-tab="all"]');
  await all.focus();
  await all.press('ArrowRight');
@@ -587,4 +598,83 @@ test('Adult product selection limits indications and removes an excluded product
  await page.reload();
  await expect(ui('CatalogPopulation')).toHaveValue('');
  await expect(ui('ProductBrand')).toHaveValue('');
+});
+
+for(const width of [320,1440])test('Cellulitis selection explains the missing component strengths and preserves patient context at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:880});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await expect(ui('FilterPanel')).toBeHidden();
+ await expect(ui('FilterToggle')).toHaveAttribute('aria-expanded','false');
+ await page.locator('[data-population="Fëmijë / adoleshentë"]').click();
+ await ui('ChildWeight').fill('12');
+ await ui('ChildAge').fill('3');
+ await ui('CatalogSearch').fill('celulit');
+ await ui('SmartSuggestions').getByRole('option',{name:/Celulit bakterial/}).click();
+ await expect(ui('CatalogIndication').locator('option:checked')).toHaveText('Celulit bakterial');
+ await expect(ui('CatalogSearch')).toHaveValue('');
+ await ui('CatalogSearch').fill('AMOKLAVIN BID');
+ await ui('SmartSuggestions').getByText('AMOKLAVIN BID',{exact:true}).click();
+ await expect(ui('ProductForm')).toHaveValue('Tabletë');
+ await ui('ProductStrength').selectOption('1000 mg');
+ await expect(ui('PickedResult')).toContainText('fortësinë totale');
+ await expect(ui('PickedResult').locator('a')).toHaveAttribute('href',/ng141\/chapter/i);
+ await expect(ui('PickedResult').locator('.abx-dose-line')).toHaveCount(0);
+ await expect(ui('ActiveFilterChips')).toBeHidden();
+ await expect(ui('SmartQuick')).toBeHidden();
+ const person=await page.locator('.abx-person').boundingBox();
+ const product=await ui('ProductPicker').boundingBox();
+ if(width>1000)expect(person.y).toBeCloseTo(product.y,0);
+ else expect(product.y).toBeGreaterThanOrEqual(person.y+person.height-1);
+ await ui('FilterToggle').click();
+ await expect(ui('FilterPanel')).toBeVisible();
+ await ui('CatalogRoute').selectOption('PO');
+ await ui('CatalogRoute').press('Escape');
+ await expect(ui('FilterToggle')).toBeFocused();
+ await expect(ui('FilterPanel')).toBeHidden();
+ await expect(ui('ActiveFilterChips').locator('[data-remove-filter=route]')).toBeVisible();
+ await ui('FilterToggle').click();
+ await ui('CatalogReset').click();
+ await expect(ui('CatalogRoute')).toHaveValue('');
+ await expect(ui('ChildWeight')).toHaveValue('12');
+ await expect(ui('ProductStrength')).toHaveValue('1000 mg');
+ await ui('ReferenceOptions').locator('summary').click();
+ await expect(ui('ReferenceOptions')).toContainText('flukloksacilina');
+ await expect(ui('ProductBrand').locator('option:checked')).toHaveText('AMOKLAVIN BID');
+ const choose=ui('ReferenceOptions').locator('[data-pick-reference]').filter({hasText:'KLAMER'});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ const exact=await choose.getAttribute('data-pick-reference');
+ await choose.click();
+ await expect(ui('ProductPack')).toHaveValue(exact);
+ await expect(ui('ProductBrand').locator('option:checked')).toHaveText('KLAMER');
+ await expect(ui('ProductForm')).toHaveValue('Suspension oral');
+ await expect(ui('ProductStrength')).toHaveValue('250 mg/5 ml');
+ await expect(ui('ChildAge')).toHaveValue('3');
+ await expect(ui('PickedResult').locator('.abx-dose-line')).toHaveCount(1);
+ await expect(ui('PickedResult')).toContainText('12–19 kg');
+ await ui('ChildWeight').fill('');
+ await expect(ui('PickedResult')).toBeEmpty();
+});
+
+test('No excluded ingredients or stale references are offered after a change of allergy',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await page.locator('[data-population="Fëmijë / adoleshentë"]').click();
+ await ui('ChildWeight').fill('12');
+ await ui('ChildAge').fill('3');
+ await ui('CatalogIndication').selectOption({label:'Celulit bakterial'});
+ await ui('ProductBrand').selectOption({label:'AMOKLAVIN BID'});
+ await ui('ProductStrength').selectOption('1000 mg');
+ await ui('ReferenceOptions').locator('summary').click();
+ await expect(ui('ReferenceOptions')).toContainText('KLAMER');
+ await ui('AllergyToggle').click();
+ await page.locator('[data-abx-allergy][value=macrolide]').check();
+ await ui('AllergyDone').click();
+ await expect(ui('ReferenceOptions')).toHaveCount(0);
+ await expect(ui('ProductBrand')).not.toContainText('KLAMER');
+ await expect(ui('PickedResult')).not.toContainText('KLAMER');
+ await ui('PickedResult').locator('[data-back-indication]').click();
+ await expect(ui('CatalogIndication').locator('option:checked')).toHaveText('Celulit bakterial');
+ await expect(ui('ChildWeight')).toHaveValue('12');
+ await expect(ui('ChoicePanel')).not.toContainText('Clarithromycin');
 });
