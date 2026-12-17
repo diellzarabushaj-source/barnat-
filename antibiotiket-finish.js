@@ -15,18 +15,29 @@ function init(){
  rail.className='abx-discovery-rail';
  rail.setAttribute('role','group');
  rail.setAttribute('aria-label','Filtra të shpejtë për kërkimin klinik');
- scope.before(rail);
+ workspace.insertBefore(filter,root.querySelector('.abx-patient'));
  rail.append(scope,route);
  const facetHeading=document.createElement('div');
  facetHeading.className='abx-facet-heading';
  const title=document.createElement('strong');
- title.textContent='Filtra të avancuar';
- const subtitle=document.createElement('span');
- subtitle.textContent='Përputhja e rrugës dhe formës kontrollohet mbi produktin e njëjtë';
- facetHeading.append(title,subtitle);
+ title.textContent='Filtrat e kërkimit';
+ const done=document.createElement('button');
+ done.type='button';
+ done.dataset.closeFilters='';
+ done.textContent='Mbyll';
+ facetHeading.append(title,done);
+ filter.prepend(rail);
  filter.prepend(facetHeading);
+ filter.querySelector('.abx-filter-foot').append(Object.assign(document.createElement('button'),{
+  type:'button',className:'abx-apply-filters',textContent:'Shih rezultatet'
+ }));
+ filter.querySelector('.abx-apply-filters').dataset.closeFilters='';
  // Leave the editorial header and both source-derived metrics untouched.
- search.placeholder='Substanca, marka, ATC ose indikacioni…';
+ const small=window.matchMedia('(max-width:540px)');
+ const updatePrompt=()=>{search.placeholder=small.matches?'Kërko bar…':'Kërko bar, substancë, ATC ose indikacion…';};
+ small.addEventListener('change',updatePrompt);
+ updatePrompt();
+ route.querySelector('.abx-shortcuts-label').textContent='Rrugët e shpeshta';
  // Respect the operating system in the existing search shortcut hint.
  const key=root.querySelector('.abx-smart-shortcut');
  if(key)key.textContent=/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘ K':'Ctrl K';
@@ -44,13 +55,15 @@ function init(){
  const onScroll=()=>{
   if(!back.isConnected)return;
   const top=search.getBoundingClientRect().top;
-  back.hidden=top>-420;
+  // Keep the floating button clear of dose references and patient actions.
+  back.hidden=top>-420||workspace.getBoundingClientRect().bottom>0;
  };
  back.addEventListener('click',()=>{
   search.scrollIntoView({behavior:motionReduced.matches?'auto':'smooth',block:'center'});
   if(window.matchMedia('(pointer: fine)').matches)search.focus({preventScroll:true});
  });
  window.addEventListener('scroll',onScroll,{passive:true});
+ if(window.ResizeObserver)new ResizeObserver(onScroll).observe(workspace);
  onScroll();
  root.dataset.finishReady='true';
 }

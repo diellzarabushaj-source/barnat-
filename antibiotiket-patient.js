@@ -73,7 +73,7 @@
   const fields=[brand,form,strength,pack],switches=view.querySelectorAll('[data-population]');
   function clearProduct(from=0){for(const node of fields.slice(from))node.value='';}
   function clearChild(){age.value='';weight.value='';unit.value='years';}
-  let removed=false;
+  let removed=false,available=[],pending=null;
   function reset(){removed=false;clearChild();clearProduct();}
   function options(select,list,title,auto=false){
    const prev=select.value,signature=JSON.stringify([title,list]);
@@ -108,6 +108,24 @@
    get('ChildHint').hidden=!patient?.message;
    return patient;
   }
+  function linkedProducts(){
+   const items=new Map();
+   for(const {item,products} of available){
+    if(!items.has(item.id))items.set(item.id,{...item,products:[]});
+    items.get(item.id).products.push(...products);
+   }
+   return [...items.values()].map(item=>({item,products:item.products}));
+  }
+  function selectLinked(id){
+   const g=available.find(g=>g.products.some(p=>p.id===id));
+   if(!g)return false;
+   const product=g.products.find(p=>p.id===id);
+   clearProduct();
+   brand.value=g.id;
+   pending=product;
+   try{render();}finally{pending=null;}
+   return pack.value===id;
+  }
   function sync(items){
    filters.patient=syncChild();
    const groups=presentations(items,filters,core),counts=new Map();
@@ -118,6 +136,7 @@
      if(hasReference({...g.item,products:[product]},context))linked.add(product.id);
     }
    }
+   available=groups.map(g=>({...g,products:g.products.filter(p=>linked.has(p.id))})).filter(g=>g.products.length);
    // A brand may include both matched and unmatched strengths. Always let the
    // clinician pick the exact presentation even when only one has a reference.
    function sections(entries){
@@ -139,11 +158,14 @@
    const values=key=>sections([...new Set(products.map(p=>p[key]))].map(v=>
     [v,v,products.some(p=>p[key]===v&&linked.has(p.id))]));
    options(form,values('formLabel'),'Zgjidh formën',true);
+   if(pending)form.value=pending.formLabel;
    if(form.value)products=products.filter(p=>p.formLabel===form.value);
    options(strength,form.value?values('strength'):[],'Zgjidh fortësinë',true);
+   if(pending)strength.value=pending.strength;
    if(strength.value)products=products.filter(p=>p.strength===strength.value);
    const packs=strength.value?products.map(p=>[p.id,[p.packaging,p.registration,'#'+p.sourceRow].join(' · ')]):[];
    options(pack,packs,'Zgjidh paketimin',true);
+   if(pending)pack.value=pending.id;
    get('PackField').hidden=packs.length<2;
    if(pack.value)products=products.filter(p=>p.id===pack.value);
    get('ClearProduct').hidden=!group;
@@ -155,7 +177,7 @@
    note.hidden=!group&&!removed;
    note.textContent=group?[group.item.name,group.item.atc,
     !form.value?'Zgjidh formën':!strength.value?'Zgjidh fortësinë':!pack.value?'Zgjidh paketimin':
-     !filters.indication?'Zgjidh indikacionin':!filters.population?'Zgjidh grupmoshën':products[0].packaging].filter(Boolean).join(' · '):
+     !filters.indication?'Zgjidh indikacionin':!filters.population?'Zgjidh grupmoshën':''].filter(Boolean).join(' · '):
     removed?'Produkti u hoq sepse nuk përputhet me filtrat e rinj.':'';
    return group?[{...group.item,products}]:items;
   }
@@ -169,7 +191,7 @@
   unit.addEventListener('change',()=>{age.value='';render();age.focus()});
   fields.forEach((field,index)=>field.addEventListener('change',()=>{clearProduct(index+1);render();}));
   get('ClearProduct').addEventListener('click',()=>{clearProduct();render();brand.focus()});
-  return {sync,clearChild,reset};
+  return {sync,clearChild,reset,linkedProducts,selectLinked};
  }
  return Object.freeze({readChild,presentations,mount});
 });

@@ -131,9 +131,25 @@
   function missingReason(item,filters){
    return doses?.missingReason(item,filters)||'Pa skemë për këtë përzgjedhje. Kontrollo burimin.';
   }
+  function sourceLink(item,filters){
+   const profiles=core.choiceProfiles(choices,filters.indication,filters.population);
+   const source=profiles.find(p=>(!filters.patient||filters.patient.allows(p))&&p.rows.some(r=>r.substanceId===item.id));
+   const entry=sources.get(source?.sourceId);
+   return entry?link(entry.url,'Hap '+entry.type.split(' · ')[0]):'';
+  }
+  function reviewContext(item,filters){
+   const notes=new Set();
+   for(const profile of core.choiceProfiles(choices,filters.indication,filters.population)){
+    for(const row of profile.rows){
+     if(row.substanceId!==item.id||!doses?.lookup(profile,row,item,filters))continue;
+     notes.add([tierNames[row.tier],row.note||profile.label].filter(Boolean).join(' · '));
+    }
+   }
+   return '<p>'+esc([...notes].join(' ')||'Verifiko kufizimet e indikacionit në dokumentin e produktit.')+'</p>';
+  }
   const hasReference=(item,filters)=>Boolean(doses?.summary(item,filters,undefined,true));
   const presentationAges=(item,filters)=>doses?.presentationAges(item,filters)||'';
-  return {catalogDose,missingReason,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
+  return {catalogDose,missingReason,sourceLink,reviewContext,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
  }
  root.DRX_ANTIBIOTIC_CLINICAL_TOOLS={create};
 })(typeof window==='object'?window:globalThis);
