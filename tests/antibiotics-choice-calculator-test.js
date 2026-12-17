@@ -299,3 +299,71 @@ test('the product review overlay keeps separate packs and isolates disputed auth
 test('the catalog coverage and product reconciliation report match this release',()=>{
  require('node:child_process').execFileSync(process.execPath,[require.resolve('../scripts/audit-antibiotics-coverage'),'--check']);
 });
+
+const {readChild,presentations}=require('../antibiotiket-patient');
+const kids='Fëmijë / adoleshentë';
+const childContext=(age,weight,unit='years')=>({
+ population:kids,patient:readChild(kids,age,unit,weight)
+});
+test('patient filter requires explicit completed age and measured kg, without inferring, rounding or persisting them',()=>{
+ assert.equal(readChild('Të rritur','','years',''),null);
+ assert.equal(readChild('','','years',''),null);
+ for(const [age,weight,unit] of [['','12'],['3',''],['0','7'],['3','0'],['3','-12'],['3','0,'],['3','1e2'],
+  ['4','12,5kg'],['3.5','12'],['18','65'],['216','44','months'],['2','9','days'],['2','5000']]){
+  const ctx=childContext(age,weight,unit);
+  assert.equal(ctx.patient.ready,false);
+  assert.equal(lookupDose('aom-child','amoxicillin',ctx),null);
+ }
+ assert.equal(readChild('Të porsalindur','16','years','3.2').ready,false);
+ assert.equal(childContext('3','12,5').patient.kg,12.5);
+ assert.equal(childContext('11','7.125','months').patient.months,11);
+ assert.deepEqual(childContext('5','18').patient.select([['unknown'],['5–11 vjeç · unknown']]),[]);
+ const script=fs.readFileSync(require.resolve('../antibiotiket-patient'),'utf8');
+ assert.doesNotMatch(script,/localStorage|sessionStorage|fetch\(|XMLHttpRequest|postMessage|console\./);
+});
+test('NICE bands track age and weight independently and retain only the original matched reference',()=>{
+ for(const [months,label] of [[1,'1–11 muaj'],[11,'1–11 muaj'],[12,'1–4 vjeç'],[59,'1–4 vjeç'],[60,'5–17 vjeç'],[215,'5–17 vjeç']]){
+  const result=lookupDose('aom-child','amoxicillin',childContext(String(months),'15','months'));
+  assert.deepEqual(result.lines.map(l=>l[0]),[label]);
+ }
+ for(const [kg,dose] of [['7.9','7,5 mg/kg për dozë'],['8','62,5 mg'],['11','62,5 mg'],['12,5','125 mg'],['20','187,5 mg'],['40','250 mg']]){
+  const ref=lookupDose('aom-child','clarithromycin',childContext('4',kg));
+  assert.deepEqual(ref.lines.map(l=>l[1]),[dose]);
+ }
+ for(const kg of ['11.5','19.6','29,9','40.1'])assert.equal(lookupDose('aom-child','clarithromycin',childContext('4',kg)),null);
+ assert.equal(lookupDose('aom-child','amoxicillin',{...childContext('3','12'),form:'Tabletë'}),null);
+ assert.equal(lookupDose('aom-child','amoxicillin',{...childContext('3','12'),allergies:['penicillin']}),null);
+ assert.equal(lookupDose('aom-child','clarithromycin',{...childContext('3','12'),pregnancy:'pregnancy'}),null);
+});
+test('age-limited and nonpregnant urinary profiles do not cross the 3 month or 16 year boundaries',()=>{
+ const ctx=months=>({...childContext(String(months),'40','months'),pregnancy:'nonpregnant'});
+ assert.equal(lookupDose('cystitis-child','nitrofurantoin',ctx(2)),null);
+ assert.ok(lookupDose('cystitis-child','nitrofurantoin',ctx(3)));
+ assert.equal(lookupDose('cystitis-child','nitrofurantoin',childContext('6','22')),null);
+ for(const [p,older,drug] of [['cystitis-child','cystitis-women-nonpregnant','nitrofurantoin'],['pyelonephritis-child','pyelonephritis-oral-nonpregnant','cefalexin']]){
+  assert.ok(lookupDose(p,drug,ctx(191)));
+  assert.equal(lookupDose(p,drug,ctx(192)),null);
+  assert.equal(lookupDose(older,drug,ctx(191)),null);
+  assert.ok(lookupDose(older,drug,ctx(192)));
+  assert.equal(lookupDose(older,drug,{...ctx(192),pregnancy:'pregnancy'}),null);
+ }
+});
+test('brand selection keeps AKPPM identity and the exact co-amoxiclav ratio',()=>{
+ const options=presentations(all,{},core).flatMap(g=>g.products);
+ assert.deepEqual(options.map(p=>p.id).sort(),all.flatMap(a=>a.products).filter(p=>p.status==='Active'&&!core.reviewReason(p)).map(p=>p.id).sort());
+ const f={...childContext('7','22'),indication:condition('Otit media akut'),picked:true};
+ const groups=presentations(core.filterAntibiotics(all,f),f,core);
+ const brand=name=>{const g=groups.find(x=>x.brand===name);return {...g.item,products:g.products};};
+ const normal=brand('Betamox'),other=brand('Betamox Plus 400');
+ assert.match(reference.summary(normal,f),/250\/62,5/);
+ assert.equal(reference.summary(other,f),'');
+ assert.equal(reference.presentationAges(other,f),'');
+ assert.equal(reference.presentationAges(normal,f),'NICE NG91 · 6–11 vjeç');
+ const younger={...f,...childContext('3','12,5')};
+ assert.equal(reference.summary(normal,younger),'');
+ assert.match(reference.missingReason(normal,younger),/6–11 vjeç/);
+ assert.doesNotMatch(reference.missingReason(normal,younger),/mL|mg/);
+ assert.equal(reference.summary(normal,{...f,incomplete:true}),'');
+ assert.equal(reference.summary(normal,{...f,...childContext('7','')}),'');
+ assert.equal(presentations([normal],{...f,allergies:['penicillin']},core).length,0);
+});
