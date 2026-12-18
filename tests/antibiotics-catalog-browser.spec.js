@@ -645,6 +645,50 @@ for(const width of [320,1440])test('Exact concentration and package selection su
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
+for(const width of [320,1440])test('equivalent strengths open the original registration from one row at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:800});
+ const ui=id=>page.locator('#abx'+id);
+ const picker=ui('SubstancePicker');
+ const click=label=>picker.getByText(label,{exact:true}).click();
+ for(const [name,form,names,heading,count,brand,raw,id] of [
+  ['Fosfomycin','Granula',['3 g'],'3 g',3,'Rebetyn','3.g','PRD-f35c822208f08d'],
+  ['Amoxicillin + Clavulanic acid','Tabletë',['500 mg+125 mg','875 mg+125 mg','1000 mg'],'875 mg+125 mg',15,'MONDEX','875 mg / 125 mg','PRD-f67abd532222a1'],
+  ['Betamethasone + Gentamicin','Krem',['(0.5 mg+1 mg)/1 g','(1 mg+1 mg)/1 g'],'(1 mg+1 mg)/1 g',4,'Sterozinil','0.1%+0.1%','PRD-a18e69ecaf6695']
+ ]){
+  await page.goto(url+'/antibiotiket.html');
+  await ui('SubstanceTrigger').click();
+  await click(name);
+  await click(form);
+  const buttons=picker.locator('.abx-sub-strength');
+  await expect(buttons.locator('strong')).toHaveText(names);
+  const row=buttons.filter({has:page.getByText(heading,{exact:true})});
+  await expect(row.locator('.abx-sub-total')).toHaveText(count+' produkte');
+  await row.click();
+  await expect(picker.locator('.abx-sub-option')).toHaveCount(count);
+  expect(await ui('SubstanceList').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await click(brand);
+  await expect(ui('ProductStrength')).toHaveValue(raw);
+  await expect(ui('ProductStrength').locator('option:checked')).toHaveText(heading);
+  await expect(ui('ProductPack')).toHaveValue(id);
+ }
+});
+
+test('Mayo alternatives stay discrete and daily amounts have a daily label',async({page})=>{
+ for(const [drug,indication,id,expected] of [
+  ['Clarithromycin','Infeksion nga Helicobacter pylori','M125','10 ose 14 ditë'],
+  ['Nitrofurantoin','Infeksione urinare','M195','5 ose 7 mg/kg/ditë']
+ ]){
+  await page.goto(url+'/antibiotiket.html');
+  await page.locator('#abxCatalogSearch').fill(drug);
+  const item=page.locator('.abx-catalog-item').filter({has:page.locator('.abx-catalog-name',{hasText:drug})}).first();
+  await item.getByRole('button',{name:'Shiko detajet'}).click();
+  if(await item.locator('[data-dose-condition]').count())await item.locator('[data-dose-condition]').selectOption({label:indication});
+  const facts=item.locator('.abx-catalog-regimen').filter({hasText:id}).locator('.abx-dose-facts');
+  await expect(facts).toContainText(expected);
+  if(id==='M195')await expect(facts).toContainText('Doza totale në 24 orë');
+ }
+});
+
 for(const width of [320,1440])test('Amoxicillin 1 g and 1000 mg share one expandable tablet row at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:800});
  await page.goto(url+'/antibiotiket.html');
@@ -937,4 +981,14 @@ test('No excluded ingredients or stale references are offered after a change of 
  await expect(ui('CatalogIndication').locator('option:checked')).toHaveText('Celulit bakterial');
  await expect(ui('ChildWeight')).toHaveValue('12');
  await expect(ui('ChoicePanel')).not.toContainText('Clarithromycin');
+});
+
+test('one selected indication does not expand to sibling diagnoses from a shared reference',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxCatalogIndication').selectOption({label:'Bakteremi'});
+ await page.locator('#abxCatalogSearch').fill('Amikacin');
+ const item=page.locator('.abx-catalog-item').filter({has:page.locator('.abx-catalog-name',{hasText:'Amikacin'})}).first();
+ await item.getByRole('button',{name:'Shiko detajet'}).click();
+ await expect(item.locator('.abx-indication > strong')).toHaveText(['Bakteremi']);
+ await expect(item.locator('[data-dose-condition]')).toHaveCount(0);
 });

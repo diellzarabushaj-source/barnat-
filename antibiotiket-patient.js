@@ -190,7 +190,7 @@
    picker.sync(groups,linked,group);
    let products=group?.products||[];
    const values=key=>sections([...new Set(products.map(p=>p[key]))].map(v=>
-    [v,v,products.some(p=>p[key]===v&&linked.has(p.id))]));
+    [v,key==='strength'?window.DRX_ABX_STRENGTH.describe(v,group.item,products[0]).text:v,products.some(p=>p[key]===v&&linked.has(p.id))]));
    options(form,values('formLabel'),'Zgjidh formën',true);
    if(pending)form.value=pending.formLabel;
    if(form.value)products=products.filter(p=>p.formLabel===form.value);
