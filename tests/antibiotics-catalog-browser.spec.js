@@ -279,6 +279,20 @@ test('Smart search: keyboard suggestions and evidence-bound search domains',asyn
  await page.locator('[data-remove-filter="scope"]').click();
  await expect(page.locator('.abx-catalog-item').first()).toBeVisible();
 });
+test('Search results keep active filter buttons attached at 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:780});
+ await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxFilterToggle').click();
+ await page.locator('[data-abx-scope-tab="indication"]').click();
+ const chip=page.locator('#abxActiveFilterChips [data-remove-filter="scope"]');
+ await expect(chip).toBeVisible();
+ const original=await chip.elementHandle();
+ await page.locator('#abxCatalogSearch').fill('Cistit');
+ await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+ expect(await original.evaluate(el=>el.isConnected)).toBe(true);
+ await chip.click();
+ await expect(page.locator('[data-abx-scope-tab="all"]')).toHaveAttribute('aria-pressed','true');
+});
 test('Smart mobile: scoped tabs, active filter removal and narrow-screen overflow',async({page})=>{
  await page.setViewportSize({width:320,height:780});
  await page.goto(url+'/antibiotiket.html');

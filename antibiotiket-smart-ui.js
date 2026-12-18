@@ -36,7 +36,7 @@ const init=()=>{
  const facetMap={group:['abxCatalogGroup','Grupi'],subgroup:['abxCatalogSubgroup','Nëngrupi'],indication:['abxCatalogIndication','Indikacioni'],route:['abxCatalogRoute','Rruga'],form:['abxCatalogForm','Forma'],population:['abxCatalogPopulation','Popullata']};
  const readState=()=>Object.fromEntries([...Object.entries(facetMap).map(([key,[id]])=>[key,$(id)?.value||'']),['allergies',[...root.querySelectorAll('[data-abx-allergy]:checked')].map(x=>x.value)],['search',search.value],['scope',root.dataset.searchScope||'all'],['selectedOnly',!!$('abxCatalogOnlySelected')?.checked]]);
  const raise=(el,type)=>el?.dispatchEvent(new Event(type,{bubbles:true}));
- let suggestionData=[],lastStamp='',pending=false;
+ let suggestionData=[],lastStamp='',lastFilters='',pending=false;
  const close=()=>{suggestionData=[];suggestions.hidden=true;suggestions.replaceChildren();search.setAttribute('aria-expanded','false');};
  function syncScope(){
   const active=root.dataset.searchScope||'all';
@@ -95,19 +95,27 @@ const init=()=>{
    }
   }
  }
- function update(){
-  highlightMatches();
-  const state=readState();clear.hidden=!state.search;
+ function syncSearchControls(state){
+  clear.hidden=!state.search;
   // Keep example suggestions out of the way once a clinician starts typing.
   quick.hidden=Boolean(state.search.trim());
   if(state.allergies.length||root.classList.contains('has-patient-context'))quick.hidden=true;
+ }
+ function update(){
+  highlightMatches();
+  const state=readState();syncSearchControls(state);
   const used=[];
   // The search, indication and patient controls remain visible outside the panel.
   for(const [key,[id,label]] of Object.entries(facetMap)){if(!state[key]||key==='population'||key==='indication')continue;const option=[...$(id).options].find(o=>o.value===state[key]);used.push({key,label:label+': '+(option?.textContent||state[key])});}
   if(state.selectedOnly)used.push({key:'selectedOnly',label:'Lista ime'});
   if(state.scope!=='all')used.push({key:'scope',label:'Kërkim: '+({'substance':'Substanca / ATC','product':'Produktet','indication':'Indikacionet'}[state.scope])});
-  chips.hidden=!used.length;
-  chips.innerHTML=used.map(t=>'<button type="button" data-remove-filter="'+escape(t.key)+'" aria-label="Hiq '+escape(t.label)+'"><span>'+escape(t.label)+'</span><b aria-hidden="true">×</b></button>').join('')+(used.length>1?'<button type="button" class="abx-clear-everything" data-reset-all>Pastro filtrat</button>':'');
+  // Keep the same tap target and keyboard focus while results refresh.
+  const filterKey=JSON.stringify(used);
+  if(filterKey!==lastFilters){
+   lastFilters=filterKey;
+   chips.hidden=!used.length;
+   chips.innerHTML=used.map(t=>'<button type="button" data-remove-filter="'+escape(t.key)+'" aria-label="Hiq '+escape(t.label)+'"><span>'+escape(t.label)+'</span><b aria-hidden="true">×</b></button>').join('')+(used.length>1?'<button type="button" class="abx-clear-everything" data-reset-all>Pastro filtrat</button>':'');
+  }
   const stamp=JSON.stringify(state);if(stamp===lastStamp)return;lastStamp=stamp;
   if(state.selectedOnly){for(const [id]of Object.values(facetMap))for(const opt of $(id).options){opt.disabled=false;opt.title='';}return;}
   for(const [key,[id]] of Object.entries(facetMap)){
@@ -123,7 +131,7 @@ const init=()=>{
   }
  }
  function schedule(){if(pending)return;pending=true;requestAnimationFrame(()=>{pending=false;update();});}
- search.addEventListener('input',()=>{schedule();show();});
+ search.addEventListener('input',()=>{syncSearchControls(readState());schedule();show();});
  search.addEventListener('focus',show);
  search.addEventListener('keydown',event=>{
   if(event.key==='Escape'){close();return;}
