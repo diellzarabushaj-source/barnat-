@@ -8,9 +8,51 @@ const words=s=>{
  const meaningful=parts.filter(x=>!stop.has(x));
  return meaningful.length?meaningful:parts;
 };
-const aliases=Object.freeze({amoksicilin:'amoxicillin',amoksiciline:'amoxicillin',amoksicilina:'amoxicillin',amoksicilinae:'amoxicillin',klavulanat:'clavulanic',klavulanik:'clavulanic',ceftriakson:'ceftriaxone',ceftriaksoni:'ceftriaxone',azitromicin:'azithromycin',azitromicina:'azithromycin',ciprofloksacin:'ciprofloxacin',metronidazol:'metronidazole',klaritromicin:'clarithromycin',doksiciklin:'doxycycline',amoksiklav:'amoxicillin clavulanic',amoxiclav:'amoxicillin clavulanic',koamoksiklav:'amoxicillin clavulanic',ciprofloksacine:'ciprofloxacin',gentamicine:'gentamicin',cefaleksine:'cephalexin',cefuroksim:'cefuroxime'});
+const aliases=Object.freeze({amoksicilin:'amoxicillin',amoksiciline:'amoxicillin',amoksicilina:'amoxicillin',amoksicilinae:'amoxicillin',klavulanat:'clavulanic',klavulanik:'clavulanic',ceftriakson:'ceftriaxone',ceftriaksoni:'ceftriaxone',azitromicin:'azithromycin',azitromicina:'azithromycin',ciprofloksacin:'ciprofloxacin',metronidazol:'metronidazole',klaritromicin:'clarithromycin',doksiciklin:'doxycycline',amoksiklav:'amoxicillin clavulanic',amoxiclav:'amoxicillin clavulanic',koamoksiklav:'amoxicillin clavulanic',ciprofloksacine:'ciprofloxacin',gentamicine:'gentamicin',cefaleksine:'cefalexin',cefaleksin:'cefalexin',cephalexin:'cefalexin',cefuroksim:'cefuroxime'});
 const expand=t=>aliases[t]||t;
 const queryWords=s=>words(s).flatMap(x=>words(expand(x)));
+// Derive exact ingredient tokens before applying any patient or route filter.
+// An excluded substance must never be replaced by a similarly spelled one.
+const dictionaries=new WeakMap();
+function ingredientFilter(tokens,items){
+ if(!tokens.length)return null;
+ const catalog=globalThis.DRX_ANTIBIOTIC_CATALOG?.antibiotics||items;
+ let names=dictionaries.get(catalog);
+ if(!names){
+  names=new Set(catalog.flatMap(a=>(a.item||a).name.split('+').map(fold)).filter(t=>/^[a-z]{5,}$/.test(t)));
+  dictionaries.set(catalog,names);
+ }
+ const required=tokens.filter(t=>names.has(t));
+ if(!required.length)return null;
+ return item=>{
+  const name=words(item.name);
+  return required.every(t=>name.includes(t));
+ };
+}
+// A registered trade name may itself contain numbers or a different notation
+// from the strength column. Look up the complete label, never infer a dose from it.
+const brandIndexes=new WeakMap();
+function exactLabel(search){
+ const catalog=globalThis.DRX_ANTIBIOTIC_CATALOG?.antibiotics;
+ if(!catalog||!/\d/.test(search))return null;
+ const key=value=>units.label(value).toLowerCase().replace(/[®™]/g,'').replace(/\s+/g,' ').replace(/(\d),(?=\d)/g,'$1.').trim();
+ let index=brandIndexes.get(catalog);
+ if(!index){
+  index=new Map();
+  const add=(text,id)=>{
+   if(!index.has(text))index.set(text,new Set());
+   index.get(text).add(id);
+  };
+  for(const item of catalog)for(const product of item.products){
+   const brand=key(product.brand);
+   if(!brand||fold(brand)===fold(item.name))continue;
+   if(/\d\s*(?:mg|g|iu|%)/.test(brand))add(brand,product.id);
+   add(brand+' '+key(product.strength),product.id);
+  }
+  brandIndexes.set(catalog,index);
+ }
+ return index.get(key(search))||null;
+}
 function boundedDistance(a,b,limit){
  if(Math.abs(a.length-b.length)>limit)return limit+1;
  let prev=Array.from({length:b.length+1},(_,i)=>i);
@@ -85,8 +127,10 @@ function scopedItem(item,filters,core){
  const {search,scope='all'}=filters;
  if(scope==='indication'||scope==='substance')return item;
  const phrase=fold(search);
+ // "Lendacin" and "Lendacin 1g" can belong to different strengths.
+ // Match the brand stem as well, then check the registered strength itself.
  const exactBrand=scope==='product'||phrase!==fold(item.name)
-  ? item.products.filter(p=>fold(p.brand)===phrase) : [];
+  ? item.products.filter(p=>fold(p.brand)===phrase||(/\d/.test(p.brand)&&fold(units.query(p.brand).text)===phrase)) : [];
  const tokens=scope==='product'?words(search):queryWords(search);
  const fields=getRecord(item).fields;
  const generic=fields.filter(f=>!f.product);
@@ -110,12 +154,14 @@ function scopedItem(item,filters,core){
  return {...item,products};
 }
 function filterAntibiotics(all,filters={},selected=[],core){
+ if(filters.scope==='indication'||filters.scope==='substance')return textResults(all,filters,selected,core);
+ const ids=exactLabel(filters.search);
  const {text,matches}=units.query(filters.search);
- if(!matches||filters.scope==='indication'||filters.scope==='substance')return textResults(all,filters,selected,core);
- const results=textResults(all,{...filters,search:text},selected,core);
+ if(!ids&&!matches)return textResults(all,filters,selected,core);
+ const results=textResults(all,{...filters,search:ids?'':text},selected,core);
  return results.flatMap(item=>{
   // Do not derive equivalent strengths for disputed or malformed records.
-  const products=item.products.filter(p=>!core.reviewReason(p)&&core.productInView(item,p,filters)&&matches(p.strength));
+  const products=item.products.filter(p=>!core.reviewReason(p)&&core.productInView(item,p,filters)&&(ids?ids.has(p.id):matches(p.strength)));
   return products.length?[{...item,products}]:[];
  });
 }
@@ -124,7 +170,9 @@ function textResults(all,filters,selected,core){
  // A literal brand in product mode must not fall back to a different brand
  // with a similar spelling when the requested formulation is unavailable.
  const exact=filters.scope==='product'&&phrase?all.filter(a=>a.products?.some(p=>(' '+fold(p.brand)+' ').includes(' '+phrase+' '))):[];
- const base=core.filterAntibiotics(exact.length?exact:all,{...filters,search:''},selected);
+ const accepts=filters.scope==='product'||filters.scope==='indication'?null:ingredientFilter(queryWords(filters.search),all);
+ const candidates=accepts?all.filter(accepts):exact.length?exact:all;
+ const base=core.filterAntibiotics(candidates,{...filters,search:''},selected);
  if(!queryWords(filters.search).length)return base;
  return base.map(item=>({item,rank:score(item,filters.search,filters.scope||'all')})).filter(x=>x.rank>0)
   .map(({item,rank})=>({item:scopedItem(item,filters,core),rank})).filter(x=>x.item)
@@ -184,5 +232,5 @@ function optionCounts(all,filters={},selected=[],core,field,values){
   return {value,count:core.filterAntibiotics(pool,{...f,search:''},selected).length};
  });
 }
-return Object.freeze({fold,words,queryWords,score,filterAntibiotics,suggestions,optionCounts,matchContext});
+return Object.freeze({fold,words,queryWords,ingredientFilter,exactLabel,score,filterAntibiotics,suggestions,optionCounts,matchContext});
 });

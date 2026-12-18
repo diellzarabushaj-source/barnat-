@@ -1,9 +1,11 @@
 /* Presentation only. The patient filter owns the set of eligible AKPPM records. */
 (function(root,factory){
- const api=factory(typeof module==='object'&&module.exports?require('./antibiotiket-strength'):root.DRX_ABX_STRENGTH);
+ const common=typeof module==='object'&&module.exports;
+ const api=common?factory(require('./antibiotiket-strength'),require('./antibiotiket-smart-search')):
+  factory(root.DRX_ABX_STRENGTH,root.DRX_ANTIBIOTIC_SMART_SEARCH);
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.DRX_ABX_SUBSTANCES=api;
-})(typeof window==='object'?window:globalThis,function(units){
+})(typeof window==='object'?window:globalThis,function(units,smart){
  'use strict';
  const order=new Intl.Collator('sq',{sensitivity:'base',numeric:true});
  const compare=(a,b)=>Number(b.linked)-Number(a.linked)||order.compare(a.name,b.name);
@@ -23,15 +25,20 @@
  function organize(groups,linked,query,normalize){
   const fold=value=>normalize(value).replace(/[®™]/g,'');
   const {text:rest,matches}=units.query(query);
-  const terms=fold(rest).split(/\s+/).filter(Boolean);
+  const ids=smart.exactLabel(query);
+  const terms=ids?[]:smart.queryWords(rest);
+  const accepts=smart.ingredientFilter(terms,groups);
   const parents=new Map();
   for(const g of groups){
+   if(accepts&&!accepts(g.item))continue;
    // Each search hit must come from a single eligible registration.
-   const products=terms.length||matches?g.products.filter(p=>{
+   const products=ids||terms.length||matches?g.products.filter(p=>{
+    if(ids)return ids.has(p.id);
     if(matches&&!matches(p.strength))return false;
-    const text=fold([g.item.name,g.item.atc,g.brand,p.formLabel,units.label(p.strength)].join(' '));
+    const text=smart.fold(fold([g.item.name,g.item.atc,g.brand,p.formLabel,units.label(p.strength)].join(' ')));
     const compactStrength=fold(p.strength).replace(/\s/g,'');
-    return terms.every(t=>text.includes(t)||compactStrength.includes(t));
+    return terms.every(t=>/^\d+$/.test(t)?text.split(' ').some(word=>word.match(/^\d+/)?.[0]===t):
+     text.includes(t)||compactStrength.includes(t));
    }):g.products;
    if(products.length)add(parents,g.item.name,{...g,products},linked);
   }

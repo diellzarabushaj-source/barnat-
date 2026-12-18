@@ -45,6 +45,10 @@ No clinical release or calculation was added. A reference in mg or mg/kg does no
 
 ## Search filters and unmatched presentations
 
+The catalog and picker recognize whole ingredient names before narrowing by patient or route. An exact search for Ofloxacin also finds combinations containing Ofloxacin. It excludes Levofloxacin even when filters remove every exact hit. The catalog can retain records marked for review. Those records remain unavailable in the picker.
+
+An explicit concentration matches one registered strength, including its denominator. The queries `125mg/5ml` and `0,125 g / 5 ml` use the same lookup key. The short form `/mL` means `/1 mL` for lookup only. Written component order and separators are preserved. The lookup never rescales volumes, adds components, converts percentages or uses a registration number to complete a strength. An exact trade name can contain numbers that differ from the strength field. The product retains the original strength and package ID.
+
 Search scopes, route shortcuts and advanced catalog filters open from the search bar. Resetting them preserves patient inputs, indication and compatible product selections. Use the separate new-patient action to clear the clinical context. An explicitly selected, unique product or indication suggestion fills the corresponding field. A text search alone never confirms a diagnosis or product.
 
 The selected product view distinguishes an unspecified combination ratio from a missing age band, pregnancy restriction or missing reference. The example of AMOKLAVIN BID 1000 mg cannot be mapped to individual component amounts from its total strength. A reference list can be opened for the current context. It reuses the same eligibility checks and does not establish interchangeability. Changing presentations requires the user to select the exact product. The original export, source dose tables, and clinical release flags are unchanged.

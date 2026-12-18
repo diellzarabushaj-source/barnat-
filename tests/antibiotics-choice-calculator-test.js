@@ -511,3 +511,70 @@ test('the catalog and the picker return the same equivalent tablet registrations
  assert.deepEqual(ids('Betaklav 0.5g'),[]);
  assert.equal(ids('Amoxi-Denk 1g',{scope:'product'}).length,1);
 });
+
+test('catalog and picker compare the entire concentration and preserve the source product',()=>{
+ const smart=require('../antibiotiket-smart-search'),{organize}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core);
+ const ids=rows=>rows.map(p=>p.id).sort();
+ function compare(query){
+  const picker=organize(groups,new Set(),query,core.normalize).flatMap(row=>row.choices.flatMap(c=>c.group.products));
+  const catalog=smart.filterAntibiotics(all,{search:query},[],core).flatMap(a=>a.products);
+  assert.deepEqual(ids(picker),ids(catalog),query);
+  return picker;
+ }
+ const registered=groups.flatMap(g=>g.products);
+ const target=registered.filter(p=>p.strength==='125 mg/5 ml');
+ assert.equal(target.length,7);
+ for(const query of ['125 mg/5 ml','125mg/5mL','0,125 g / 5 ml','0.125gr/5ml']){
+  assert.deepEqual(ids(compare(query)),ids(target));
+ }
+ assert.deepEqual(ids(compare('Amoksicilin 125mg/5ml')),ids(target.filter(p=>p.brand==='Moxtid®')));
+ const perMl=compare('3 mg/ml');
+ assert.equal(perMl.length,8);
+ assert(perMl.every(p=>p.strength.trim()==='3 mg/1 ml'));
+ assert.deepEqual(ids(compare('1000 mg/3,5 ml')),ids(compare('1g/3.5ml')));
+ assert.equal(compare('400 mg + 57 mg/5 ml').length,6);
+ assert.equal(compare('400mg/57mg/5ml').length,1);
+ assert.equal(compare('0.3%').length,6);
+ for(const invalid of ['500 mg/5 ml','500mg//ml','3 mg/100 ml','57mg+400mg/5ml','125mg+125mg/5ml']){
+  assert.deepEqual(compare(invalid),[],invalid);
+ }
+ for(const term of ['POLGYL 0.5%','KLAVUNAT BID 1000mg','Lendacin 1g','Moxtid® 125 mg/5 ml']){
+  assert(compare(term).length>0,term);
+ }
+ assert.deepEqual(ids(compare('Lendacin 1000 mg')),ids(compare('Lendacin 1g')));
+ assert.deepEqual(ids(compare('Lendacin 1gr')),ids(compare('Lendacin 1g')));
+ assert.deepEqual(compare('KLAVUNAT BID 1000mg').map(p=>p.strength),['875 mg+125 mg']);
+ assert(!compare('1000 mg').some(p=>p.brand==='KLAVUNAT BID 1000mg'));
+ for(const [search,filters] of [['125mg/5ml',{route:'IV'}],['KLAVUNAT BID 1000mg',{allergies:['penicillin']}],
+  ['Moxtid® 125 mg/5 ml',{form:'Tabletë'}],['3 mg/ml',{selectedOnly:true}]]){
+  assert.deepEqual(smart.filterAntibiotics(all,{search,...filters},[],core),[]);
+ }
+ assert.equal(JSON.stringify(data),original);
+});
+
+test('every eligible registry strength remains searchable including literal-only labels',()=>{
+ const {query}=require('../antibiotiket-strength');
+ for(const {products} of presentations(all,{},core))for(const p of products){
+  assert(query(p.strength).matches?.(p.strength),p.strength);
+ }
+});
+
+test('exact ingredient searches exclude similar names even after narrowing the route or patient filters',()=>{
+ const smart=require('../antibiotiket-smart-search'),{organize}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core);
+ for(const name of ['Amoxicillin','Ampicillin','Ofloxacin','Levofloxacin','Norfloxacin','Erythromycin','Tetracycline']){
+  const hits=smart.filterAntibiotics(all,{search:name},[],core);
+  const names=[...new Set(hits.map(i=>i.name))].sort();
+  assert(names.includes(name));
+  assert(names.every(n=>n.split(' + ').includes(name)),name);
+  // The catalog retains flagged entries for review. The picker excludes them.
+  const eligible=[...new Set(presentations(hits,{},core).map(g=>g.item.name))].sort();
+  assert.deepEqual(organize(groups,new Set(),name,core.normalize).map(r=>r.name).sort(),eligible);
+  assert.deepEqual(smart.suggestions(all,{search:name},[],core).filter(s=>s.kind==='Substancë'&&!names.includes(s.value)),[]);
+ }
+ const filtered={search:'Ofloxacin',route:'IV'};
+ assert.deepEqual(smart.filterAntibiotics(all,filtered,[],core),[]);
+ assert.deepEqual(organize(presentations(all,filtered,core),new Set(),filtered.search,core.normalize),[]);
+ assert(smart.filterAntibiotics(all,{search:'cefaleksinë'},[],core).some(a=>a.name==='Cefalexin'));
+});
