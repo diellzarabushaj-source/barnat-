@@ -599,6 +599,52 @@ async function chooseProduct(page,label,override){
  await expect(picker).toBeHidden();
 }
 
+for(const width of [320,1440])test('Exact concentration and package selection survive only matching filters at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:800});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ const search=ui('CatalogSearch'),picker=ui('SubstancePicker');
+ await search.fill('Amoxicillin 1g');
+ await expect(page.locator('.abx-catalog-name').filter({hasText:/^Ampicillin$/i})).toHaveCount(0);
+ await search.fill('Amoksicilin 0,125 g/5 ml');
+ await expect(page.locator('.abx-catalog-name')).toHaveText(['Amoxicillin']);
+ await ui('SubstanceTrigger').click();
+ await picker.locator('input').fill('125mg/5ml');
+ const click=value=>picker.getByText(value,{exact:true}).click();
+ await click('Amoxicillin');
+ await expect(picker.locator('.abx-sub-form')).toHaveCount(2);
+ await click('Suspension oral');
+ await expect(picker.locator('.abx-sub-strength')).toHaveCount(1);
+ await click('125 mg/5 ml');
+ await click('Moxtid®');
+ await expect(ui('ProductPack')).toHaveValue('PRD-88821a469697fb');
+ await search.fill('Moxtid 125mg/5ml');
+ await expect(ui('ProductPack')).toHaveValue('PRD-88821a469697fb');
+ await search.fill('Moxtid 250mg/5ml');
+ await expect(ui('ProductBrand')).toHaveValue('');
+ await expect(ui('ProductPack')).toHaveValue('');
+ await expect(ui('PickedResult')).toBeHidden();
+ await ui('SubstanceTrigger').click();
+ await click('Amoxicillin');
+ await click('Suspension oral');
+ await click('250 mg/5 ml');
+ await click('Moxtid®');
+ await expect(ui('ProductPack')).toBeVisible();
+ await expect(ui('ProductPack')).toHaveValue('');
+ await ui('ProductPack').selectOption({index:1});
+ await expect(ui('ProductPack')).toHaveValue(/^PRD-/);
+ await ui('AllergyToggle').click();
+ await page.locator('[data-abx-allergy][value=penicillin]').check();
+ await expect(ui('ProductPack')).toHaveValue('');
+ await expect(ui('SubstanceTrigger')).toBeDisabled();
+ await expect(page.locator('.abx-catalog-item')).toHaveCount(0);
+ await ui('NewPatient').click();
+ await expect(search).toHaveValue('');
+ await expect(ui('ProductBrand')).toHaveValue('');
+ await expect(ui('SubstanceTrigger')).toBeEnabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 for(const width of [320,1440])test('Amoxicillin 1 g and 1000 mg share one expandable tablet row at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:800});
  await page.goto(url+'/antibiotiket.html');
