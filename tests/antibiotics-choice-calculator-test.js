@@ -459,3 +459,55 @@ test('the picker scopes references and multi-term searches to one form and stren
  const brands=options[1].choices.map(c=>c.name);
  assert(brands.includes('CLAREM 500')&&brands.includes('DEKLARIT')&&!brands.includes('CLAREM 250'));
 });
+
+test('equivalent g and mg values share the same heading without losing brands or changing source strengths',()=>{
+ const {organize,variants}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core),linked=new Set();
+ const rowFor=(drug,form,search='')=>{
+  const parent=organize(groups,linked,search,core.normalize).find(s=>s.name===drug);
+  const match=variants(parent.choices,'formLabel',linked).find(f=>f.name===form);
+  return variants(match.choices,'strength',linked);
+ };
+ const tablets=rowFor('Amoxicillin','Tabletë');
+ assert.deepEqual(tablets.map(s=>[s.name,s.alias,s.choices.length]),[['500 mg',undefined,1],['1000 mg','1 g',12]]);
+ const names=tablets[1].choices.map(c=>c.name);
+ for(const q of ['1g','1 gr','1 G','1000 mg','1000mg']){
+  const found=rowFor('Amoxicillin','Tabletë','Amoxicillin '+q);
+  assert.equal(found.length,1);
+  assert.deepEqual(found[0].choices.map(c=>c.name),names);
+ }
+ assert.equal(rowFor('Ceftriaxone','Pluhur për infuzion').find(s=>s.name==='2000 mg').choices.length,4);
+ const iv=rowFor('Ceftriaxone','Pluhur për injeksion');
+ assert.equal(iv.find(s=>s.name==='500 mg').choices.length,2);
+ assert.equal(iv.find(s=>s.name==='1000 mg').choices.length,15);
+ assert(iv.some(s=>s.name==='1 g/10 ml')&&iv.some(s=>s.name==='1000 mg/vial'));
+ assert.equal(JSON.stringify(data),original);
+});
+test('strength comparison preserves concentrations, unit types, explicit components and exact decimal precision',()=>{
+ const {describe,query}=require('../antibiotiket-strength');
+ const key=value=>describe(value).key;
+ for(const [a,b] of [['1 G','1000mg'],['0.50 g','500 mg'],['2.25 g','2250 mg'],['0.000123 g','0.123 mg'],
+  ['4 g + 0.5 g','4g+500mg'],['1g/10 mL','1000 mg/10 ml'],['1g/vial','1000 mg/Vial']])assert.equal(key(a),key(b));
+ for(const other of ['1 mg','1 mcg','1 gr','1000 IU','1000 mg/5 ml','1000 mg/vial','1 %','875 mg+125 mg','1.00001 g'])assert.notEqual(key('1 g'),key(other));
+ assert.notEqual(key('1g/10 ml'),key('100 mg/ml'));
+ assert.notEqual(key('4g+500mg'),key('500mg+4g'));
+ assert.notEqual(key('4g+500mg'),key('4.5g'));
+ assert(query('0,5g').matches('500 mg'));
+ assert(!query('1g').matches('10 mg/1 g'));
+ assert(!query('1g').matches('11 g'));
+});
+test('the catalog and the picker return the same equivalent tablet registrations and retain allergy filters',()=>{
+ const smart=require('../antibiotiket-smart-search');
+ const ids=(search,extra={})=>smart.filterAntibiotics(all,{search,form:'Tabletë',...extra},[],core)
+  .filter(a=>a.name==='Amoxicillin').flatMap(a=>a.products.map(p=>p.id)).sort();
+ const expected=ids('Amoxicillin 1000 mg');
+ assert.equal(expected.length,12);
+ for(const unit of ['1g','1 gr','1 g','1gr','1000mg'])assert.deepEqual(ids('Amoxicillin '+unit),expected);
+ assert.deepEqual(ids('Amoxicillin 1 g',{allergies:['penicillin']}),[]);
+ assert.deepEqual(ids('Amoxicillin 1g',{route:'IV'}),[]);
+ // The disputed J01CR02 combination is excluded from numeric equivalence.
+ assert.equal(ids('Amoxicillin 0.5g').length,1);
+ assert.deepEqual(ids('Amoxicillin 0.5g'),ids('Amoxicillin 500mg'));
+ assert.deepEqual(ids('Betaklav 0.5g'),[]);
+ assert.equal(ids('Amoxi-Denk 1g',{scope:'product'}).length,1);
+});

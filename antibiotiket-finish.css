@@ -1091,6 +1091,7 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
 .abx-sub-children .abx-sub-total{background:transparent;color:#5c6c88;font-weight:510;padding:0}
 #abxSubstancePicker .abx-sub-children .abx-sub-branch:is([aria-expanded=true],.is-selected){background:#f5f5ff}
 #abxSubstancePicker .abx-sub-strength strong{font-variant-numeric:tabular-nums}
+.abx-sub-equivalent{font-size:.92em;font-weight:500;white-space:nowrap;color:#535e84}
 .abx-sub-strength+.abx-sub-children{border-left-color:#d5e7ef}
 .abx-sub-option+.abx-sub-option{box-shadow:0 -1px #edf0f7}
 #abxSubstancePicker .abx-sub-option{font-size:14px;margin-block:2px}

@@ -585,6 +585,34 @@ async function chooseProduct(page,label,override){
  await expect(picker).toBeHidden();
 }
 
+for(const width of [320,1440])test('Amoxicillin 1 g and 1000 mg share one expandable tablet row at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:800});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ const picker=ui('SubstancePicker'),search=picker.locator('input');
+ const click=label=>picker.getByText(label,{exact:true}).click();
+ const strengths=picker.locator('.abx-sub-strength');
+ for(const [query,brand,raw] of [['','AMOSOL','1 g'],['amoxicillin 1gr','AMOX','1000 mg']]){
+  await ui('SubstanceTrigger').click();
+  if(query)await search.fill(query);
+  await click('Amoxicillin');
+  await click('Tabletë');
+  await expect(strengths).toHaveCount(query?1:2);
+  if(!query)await expect(strengths.first()).toContainText('500 mg');
+  const row=strengths.filter({hasText:'1000 mg (1 g)'});
+  await expect(row.locator('.abx-sub-total')).toHaveText('12 produkte');
+  await row.click();
+  await expect(picker.locator('.abx-sub-option')).toHaveCount(12);
+  await expect(picker.getByText('AMOSOL',{exact:true})).toBeVisible();
+  await expect(picker.getByText('AMOX',{exact:true})).toBeVisible();
+  expect(await ui('SubstanceList').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await click(brand);
+  await expect(ui('ProductForm')).toHaveValue('Tabletë');
+  await expect(ui('ProductStrength')).toHaveValue(raw);
+  await expect(ui('ProductPack')).toHaveValue(/^PRD-/);
+ }
+});
+
 for(const width of [320,1440])test('Substance picker opens only matching AKPPM sublists at '+width+'px',async({page})=>{
  await page.setViewportSize({width,height:736});
  await page.goto(url+'/antibiotiket.html');
