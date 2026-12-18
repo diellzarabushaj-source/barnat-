@@ -62,8 +62,9 @@ const init=()=>{
   raise(field,'change');
   close();
   if(!filter.hidden)$('abxFilterToggle').click();
-  field.focus({preventScroll:true});
-  field.scrollIntoView({block:'nearest'});
+  const target=id==='abxProductBrand'?$('abxSubstanceTrigger'):field;
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'nearest'});
  }
  function show(){
   if(document.activeElement!==search||smart.fold(search.value).length<2){close();return;}
@@ -159,6 +160,7 @@ const init=()=>{
  root.addEventListener('click',event=>{if(!wrap.contains(event.target)&&!suggestions.contains(event.target))close();});
  document.addEventListener('pointerdown',event=>{if(!root.contains(event.target))close();});
  document.addEventListener('keydown',event=>{
+  if($('abxSubstancePicker')?.open)return;
   const tag=document.activeElement?.tagName;
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'||event.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(tag)){
    event.preventDefault();search.focus();search.select();

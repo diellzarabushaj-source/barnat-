@@ -367,3 +367,49 @@ test('brand selection keeps AKPPM identity and the exact co-amoxiclav ratio',()=
  assert.equal(reference.summary(normal,{...f,...childContext('7','')}),'');
  assert.equal(presentations([normal],{...f,allergies:['penicillin']},core).length,0);
 });
+
+test('AKPPM substance rows preserve every eligible registration, ATC identity and combination',()=>{
+ const {organize}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core);
+ const rows=organize(groups,new Set(),'',core.normalize);
+ const names=rows.map(r=>r.name);
+ assert.equal(names.length,new Set(groups.map(g=>g.item.name)).size);
+ assert.equal(names.length,new Set(names).size);
+ const products=rows.flatMap(row=>row.choices.flatMap(c=>{
+  assert.equal(c.group.item.name,row.name);
+  return c.group.products.map(p=>p.id);
+ }));
+ assert.deepEqual(products.sort(),all.flatMap(a=>a.products).filter(p=>p.status==='Active'&&!core.reviewReason(p)).map(p=>p.id).sort());
+ const find=name=>rows.find(r=>r.name===name).choices;
+ assert(new Set(find('Ciprofloxacin').map(c=>c.group.item.atc)).size>1);
+ assert(find('Fusidic acid').some(c=>c.name==='Fusiderm'));
+ assert(!find('Fusidic acid').some(c=>c.name==='Fusiderm H'));
+ assert(find('Fusidic acid + Hydrocortisone').some(c=>c.name==='Fusiderm H'));
+ assert(find('Amoxicillin').every(c=>!c.name.includes('AMOKLAVIN')));
+ assert(find('Amoxicillin + Clavulanic acid').some(c=>c.name==='AMOKLAVIN BID'));
+});
+test('AKPPM search filters children locally and never restores an excluded product',()=>{
+ const {organize}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core);
+ const linked=new Set(groups.find(g=>g.brand==='CLAREM 500').products.map(p=>p.id));
+ const query=term=>organize(groups,linked,term,core.normalize);
+ assert.equal(query('')[0].name,'Clarithromycin');
+ assert.equal(query('')[0].choices[0].name,'CLAREM 500');
+ const results=query('  250   clAREM ');
+ assert.deepEqual(results.map(r=>r.name),['Clarithromycin']);
+ assert.deepEqual(results[0].choices.map(c=>c.name),['CLAREM 250']);
+ assert.equal(results[0].linked,false);
+ assert(query('J01FA09').some(r=>r.name==='Clarithromycin'));
+ const filtered=presentations(all,{allergies:['macrolide']},core);
+ assert.deepEqual(organize(filtered,linked,'CLAREM',core.normalize),[]);
+});
+
+test('a profile that needs confirmation points to the age group before a hidden pregnancy field',()=>{
+ const filters={indication:condition('Cistit akut'),allergies:['penicillin']};
+ const t=tools();
+ t.handleChange({target:{dataset:{choiceProfile:filters.indication},value:'cystitis-women-nonpregnant'}});
+ assert.match(t.renderChoices(filters),/Zgjidh grupmoshën te Pacienti/);
+ assert.match(t.renderChoices({...filters,population:'Të rritur'}),/Konfirmo statusin te Pacienti/);
+ assert.match(t.renderChoices({...filters,...childContext('3','12')}),/Konfirmo statusin te Pacienti/);
+ assert.match(t.renderChoices({...filters,population:'Të rritur',pregnancy:'pregnancy'}),/Ky profil përjashton shtatzëninë/);
+});

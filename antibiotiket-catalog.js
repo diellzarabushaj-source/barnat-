@@ -27,7 +27,7 @@
     <div class="abx-heading-meta"><b>${all.reduce((total,a)=>total+a.products.filter(p=>p.status==='Active').length,0)}</b><span>Produkte aktive<br>në eksport</span></div>
   </div>
  </header>
- <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="false" aria-controls="abxFilterPanel">Filtrat <span aria-hidden="true">⌄</span></button></div>
+ <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="false" aria-controls="abxFilterPanel">Filtrat <span class="abx-caret" aria-hidden="true"></span></button></div>
  <section class="abx-patient" aria-label="Filtrat e pacientit">
   <section class="abx-person" aria-labelledby="abxPersonTitle">
    <div class="abx-section-bar">
@@ -36,7 +36,7 @@
    </div>
   <div class="abx-patient-header">
    <div class="abx-patient-switch" role="group" aria-label="Grupmosha">
-    <label id="abxPopulationMore"><span id="abxPopulationText">Të gjithë</span> <span aria-hidden="true">⌄</span>
+    <label id="abxPopulationMore"><span id="abxPopulationText">Të gjithë</span> <span class="abx-caret" aria-hidden="true"></span>
      <select id="abxCatalogPopulation" aria-label="Të gjitha grupmoshat" autocomplete="off"></select>
     </label>
     <button type="button" data-population="Të rritur" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-1a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v1"/></svg>Të rritur</button>
@@ -53,10 +53,11 @@
    <div class="abx-allergy-field"><span>Alergjitë</span>
     <button type="button" id="abxAllergyToggle" aria-label="Zgjidh alergjitë" aria-expanded="false" aria-controls="abxAllergyPanel">
      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6Z"/><path d="M12 7.8v4.6m0 3.4v.2"/></svg>
-     <span id="abxAllergyLabel">Zgjidh</span><span aria-hidden="true">⌄</span>
+     <span id="abxAllergyLabel">Zgjidh</span><span class="abx-caret" aria-hidden="true"></span>
     </button>
    </div>
-   <label>Shtatzënia<select id="abxPregnancy" autocomplete="off"><option value="">E panjohur</option><option value="nonpregnant">Jo / s’zbatohet</option><option value="pregnancy">Po</option></select></label>
+   <button id="abxMoreContext" type="button" aria-controls="abxPregnancyField" hidden>+ Kontekst shtesë</button>
+   <label id="abxPregnancyField" hidden>Shtatzënia<select id="abxPregnancy" autocomplete="off" disabled><option value="">E panjohur</option><option value="nonpregnant">Jo / s’zbatohet</option><option value="pregnancy">Po</option></select></label>
   </div>
   <div id="abxAllergyPanel" hidden>
    <div class="abx-allergy-tools">
@@ -88,7 +89,14 @@
    </div>
    <div class="abx-pick-grid">
     <label class="abx-full">Indikacioni<select id="abxCatalogIndication" autocomplete="off"></select></label>
-    <label class="abx-full"><span>Produkti <span class="abx-source">AKPPM</span></span><select id="abxProductBrand" autocomplete="off"></select></label>
+    <div class="abx-full abx-substance-field">
+     <label id="abxSubstanceLabel" for="abxSubstanceTrigger"><span>Substanca aktive <span class="abx-source">AKPPM</span></span></label>
+     <button type="button" id="abxSubstanceTrigger" aria-labelledby="abxSubstanceLabel abxSubstanceText" aria-haspopup="dialog" aria-controls="abxSubstancePicker" aria-expanded="false">
+      <span id="abxSubstanceText">Zgjidh substancën aktive</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+     </button>
+     <select id="abxProductBrand" aria-label="Produkti AKPPM" autocomplete="off" hidden></select>
+    </div>
     <label class="abx-variant">Forma<select id="abxProductForm" autocomplete="off" disabled></select></label>
     <label class="abx-variant">Fortësia<select id="abxProductStrength" autocomplete="off" disabled></select></label>
     <label id="abxPackField" hidden>Paketimi<select id="abxProductPack" autocomplete="off" disabled></select></label>
@@ -109,7 +117,7 @@
  </div>
  <footer class="abx-catalog-footer"><span>660 produkte Active sipas Products.xlsx · importuar më 02.11.2026</span><span>${link(data.sourceSheet,'Sheet & burimet')} · ${link(data.akppmRegistry,'AKPPM')}</span></footer><p id="abxStorageStatus" class="abx-catalog-storage" role="status">Lista ime ruhet për llogarinë tënde në këtë shfletues.</p>`;
  const $=id=>view.querySelector('#'+id),body=$('abxCatalogRows');
- const patient=window.DRX_ABX_PATIENT.mount({view,core,render,filters,hasReference:clinicalTools.hasReference});
+ const patient=window.DRX_ABX_PATIENT.mount({view,core,render,filters,choices,hasReference:clinicalTools.hasReference});
  const indications=data.conditions.filter(c=>all.some(a=>a.conditionIds.includes(c.id)));
  let indicationKey='';
  function options(id,values,placeholder,current=''){
@@ -174,7 +182,7 @@
  function render(){
   $('abxChooseInfection').hidden=Boolean(filters.indication);
   const activeFilters=['group','subgroup','route','form'].filter(k=>filters[k]).length+Number(Boolean(view.dataset.searchScope&&view.dataset.searchScope!=='all'));
-  $('abxFilterToggle').innerHTML='Filtrat'+(activeFilters?' <b>'+activeFilters+'</b>':'')+' <span aria-hidden="true">⌄</span>';
+  $('abxFilterToggle').innerHTML='Filtrat'+(activeFilters?' <b>'+activeFilters+'</b>':'')+' <span class="abx-caret" aria-hidden="true"></span>';
   const matches=window.DRX_ANTIBIOTIC_SMART_SEARCH?window.DRX_ANTIBIOTIC_SMART_SEARCH.filterAntibiotics(all,{...filters,scope:view.dataset.searchScope||'all'},selected,core):core.filterAntibiotics(all,filters,selected);
   const visible=patient.sync(matches);
   const picked=filters.picked?visible[0]:null;
@@ -214,7 +222,7 @@
   $('abxShowCatalog').hidden=!guided;
   if(!guided||!directoryOpen)$('abxCatalogDirectory').hidden=guided;
   $('abxShowCatalog').setAttribute('aria-expanded',String(!$('abxCatalogDirectory').hidden));
-  $('abxShowCatalog').textContent=($('abxCatalogDirectory').hidden?'Hap':'Mbyll')+' katalogun ('+visible.length+')'+(filters.pregnancy?' · pa vlerësim për shtatzëninë':'');
+  $('abxShowCatalog').textContent=($('abxCatalogDirectory').hidden?'Hap':'Mbyll')+' katalogun ('+visible.length+')'+(filters.pregnancy==='pregnancy'?' · pa vlerësim për shtatzëninë':'');
   view.querySelector('.abx-list-label').textContent=filters.allergies.length?'Katalogu · referencë':'Katalogu';
   if(!visible.length){
    const noIndicationMatch=filters.indication&&!activeFilters&&!filters.selectedOnly&&!filters.search;
@@ -256,16 +264,16 @@
   const picked=allergyInputs.filter(input=>input.checked);
   filters.allergies=picked.map(input=>input.value);
   const active=Boolean(picked.length),names=picked.map(input=>input.nextElementSibling.textContent);
-  filters.pregnancy=$('abxPregnancy').value;
+  filters.pregnancy=$('abxPregnancy').disabled?'':$('abxPregnancy').value;
   view.classList.toggle('has-allergies',active);
   $('abxAllergyLabel').textContent=active?names[0]+(picked.length>1?' +'+(picked.length-1):''):'Zgjidh';
   $('abxAllergyToggle').setAttribute('aria-label',active?'Alergjitë · '+names.join(', '):'Zgjidh alergjitë');
-  $('abxAllergySummary').hidden=!active&&!filters.pregnancy;
+  $('abxAllergySummary').hidden=!active;
   $('abxReaction').hidden=!active;
   $('abxAllergyClear').disabled=!active;
   $('abxBetaNote').hidden=!core.hasBetaFilter(filters.allergies);
   const count=all.filter(a=>core.excludedByAllergy(a,filters.allergies)).length;
-  $('abxExclusions').textContent=active?names.join(' · ')+' — '+count+' nga '+all.length+' të përjashtuara':'Shtatzënia · '+$('abxPregnancy').selectedOptions[0].textContent;
+  $('abxExclusions').textContent=active?names.join(' · ')+' — '+count+' nga '+all.length+' të përjashtuara':'';
   clinicalTools.clearDrafts(true);expanded.clear();doseConditions.clear();
   render();view.dispatchEvent(new Event('abx:patient'));
  }
