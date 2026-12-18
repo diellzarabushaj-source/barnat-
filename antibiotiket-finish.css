@@ -1071,26 +1071,37 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
 #abxSubstanceList{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid #e3e7f4;
  padding:4px 12px 14px;scrollbar-width:thin;scrollbar-color:#d1d7e9 transparent;scroll-padding:6px}
 .abx-sub-group{border-bottom:1px solid #e9edf6}
-#abxSubstancePicker .abx-sub-parent,#abxSubstancePicker .abx-sub-option{
+@media(min-height:560px){
+ #abxSubstanceList{scroll-padding-top:calc(var(--pinned,0px) + 6px)}
+ #abxSubstancePicker .abx-sub-parent[aria-expanded=true]{position:sticky;top:0;z-index:1;box-shadow:0 0 0 4px #fff}
+}
+#abxSubstancePicker .abx-sub-branch,#abxSubstancePicker .abx-sub-option{
  display:flex;align-items:center;width:100%;gap:12px;line-height:1.4;border-radius:10px;min-height:56px;padding:10px 12px
 }
-#abxSubstancePicker .abx-sub-parent{font-size:15px;margin:3px 0}
-.abx-sub-parent strong,.abx-sub-body{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:600}
+#abxSubstancePicker .abx-sub-branch{font-size:15px;margin:3px 0}
+.abx-sub-branch strong,.abx-sub-body{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:600}
 .abx-sub-chevron{width:8px;height:8px;flex:none;transform:rotate(-45deg);border-bottom:2px solid;border-right:2px solid;color:#6159b8;margin:0 4px 0 2px}
-.abx-sub-parent[aria-expanded=true] .abx-sub-chevron{transform:rotate(45deg);margin-bottom:3px}
-#abxSubstancePicker .abx-sub-parent:is([aria-expanded=true],.is-selected){color:#3a30a6;background:#efeeff}
+.abx-sub-branch[aria-expanded=true] .abx-sub-chevron{transform:rotate(45deg);margin-bottom:3px}
+#abxSubstancePicker .abx-sub-branch:is([aria-expanded=true],.is-selected){color:#3a30a6;background:#efeeff}
 .abx-sub-parent[aria-expanded=true] .abx-sub-total,.abx-sub-parent.is-selected .abx-sub-total{background:#fff}
-.abx-sub-children{margin:5px 0 10px 17px;border-left:2px solid #dedbf9;padding-left:9px}
+#abxSubstancePicker .abx-sub-children .abx-sub-branch{min-height:46px;padding-block:8px;font-size:14px}
+.abx-sub-children{margin:4px 0 10px 16px;border-left:2px solid #dfddfb;padding-left:9px}
+.abx-sub-children .abx-sub-group:last-child{border-bottom:0}
+.abx-sub-label{padding:9px 12px 3px;font-size:12px;font-weight:650;color:#596986}
+.abx-sub-children .abx-sub-total{background:transparent;color:#5c6c88;font-weight:510;padding:0}
+#abxSubstancePicker .abx-sub-children .abx-sub-branch:is([aria-expanded=true],.is-selected){background:#f5f5ff}
+#abxSubstancePicker .abx-sub-strength strong{font-variant-numeric:tabular-nums}
+.abx-sub-strength+.abx-sub-children{border-left-color:#d5e7ef}
+.abx-sub-option+.abx-sub-option{box-shadow:0 -1px #edf0f7}
 #abxSubstancePicker .abx-sub-option{font-size:14px;margin-block:2px}
 .abx-sub-body{display:grid;gap:4px}
 .abx-sub-body strong{font-weight:650}
 .abx-sub-meta{display:block;font-size:13px;font-weight:450;line-height:1.45;color:#52627c}
-.abx-sub-atc{font-size:12px;letter-spacing:.015em;color:#4d5d78;font-weight:560}
 .abx-sub-reference{display:inline-block;color:#493cae;font-size:11px;font-weight:610;padding:2px 6px;margin-left:6px;border-radius:6px;background:#eeedff}
 .abx-sub-arrow{font-size:20px;color:#5242bf}
 #abxSubstancePicker .abx-sub-option[aria-current=true]{background:#f0f0ff;color:#392eaa}
 @media(hover:hover){
- #abxSubstancePicker :is(.abx-sub-parent,.abx-sub-option):hover{background:#f5f6fc}
+ #abxSubstancePicker :is(.abx-sub-branch,.abx-sub-option):hover{background:#f5f6fc}
 }
 .abx-sub-empty{text-align:center;padding:32px 12px;color:#546480;font-size:14px}
 #abxSubstancePicker .abx-sub-empty button{display:block;margin:8px auto;color:#493cb7;font-weight:620}
@@ -1100,9 +1111,10 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
  #antibioticsCatalog #abxSubstanceTitle{font-size:17px}
  .abx-sub-search{margin:0 12px 12px;padding:0 9px;gap:7px}
  #abxSubstanceList{padding:4px 8px calc(14px + env(safe-area-inset-bottom))}
- #abxSubstancePicker .abx-sub-parent,#abxSubstancePicker .abx-sub-option{gap:8px;padding:10px 8px}
- .abx-sub-children{margin-left:10px;padding-left:5px}
+ #abxSubstancePicker .abx-sub-branch,#abxSubstancePicker .abx-sub-option{gap:8px;padding:10px 8px}
+ .abx-sub-children{margin-left:7px;padding-left:4px}
+ .abx-sub-label{padding-left:8px}
+ .abx-sub-chevron{width:7px;height:7px;margin-right:2px}
  .abx-sub-total,#abxSubstanceCount{font-size:11px;padding:4px 6px}
- .abx-sub-atc{font-size:11px}
  #antibioticsCatalog #abxSubstanceTrigger{font-size:16px}
 }

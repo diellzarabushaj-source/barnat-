@@ -413,3 +413,49 @@ test('a profile that needs confirmation points to the age group before a hidden 
  assert.match(t.renderChoices({...filters,...childContext('3','12')}),/Konfirmo statusin te Pacienti/);
  assert.match(t.renderChoices({...filters,population:'Të rritur',pregnancy:'pregnancy'}),/Ky profil përjashton shtatzëninë/);
 });
+
+test('form and strength sublists partition every eligible pack while retaining raw AKPPM values',()=>{
+ const {organize,variants}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core),registered=groups.flatMap(g=>g.products);
+ const linked=new Set(registered.filter((_,n)=>n%3===0).map(p=>p.id));
+ const rows=organize(groups,linked,'',core.normalize),seen=[];
+ for(const row of rows){
+  for(const form of variants(row.choices,'formLabel',linked)){
+   const strengths=variants(form.choices,'strength',linked);
+   assert.equal(strengths.length,new Set(strengths.map(t=>t.name)).size);
+   for(const strength of strengths){
+    assert.equal(strength.linked,strength.choices.some(c=>c.linked));
+    for(const {group,linked:match} of strength.choices){
+     assert.equal(group.item.name,row.name);
+     assert.equal(match,group.products.some(p=>linked.has(p.id)));
+     assert.equal(new Set(group.products.map(p=>p.strength)).size,1);
+     for(const p of group.products){
+      assert.equal(p.formLabel,form.name);
+      assert.equal(p.brand.trim(),group.brand);
+      assert(group.item.products.includes(p));
+      seen.push(p.id);
+     }
+    }
+   }
+  }
+ }
+ assert.deepEqual(seen.sort(),registered.map(p=>p.id).sort());
+});
+test('the picker scopes references and multi-term searches to one form and strength',()=>{
+ const {organize,variants}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core);
+ const pack=groups.find(g=>g.brand==='Amoxi-Denk').products.find(p=>p.strength==='500 mg');
+ const linked=new Set([pack.id]);
+ const search=q=>organize(groups,linked,q,core.normalize);
+ const [form]=variants(search('Amoxi-Denk')[0].choices,'formLabel',linked);
+ const strengths=variants(form.choices,'strength',linked);
+ assert.deepEqual(strengths.map(s=>[s.name,s.linked]),[['500 mg',true],['1000 mg',false]]);
+ assert.equal(search('amoxi-denk 1000mg')[0].linked,false);
+ assert.deepEqual(search('amoxi-denk 500 1000'),[]);
+ assert.deepEqual(search('ALMACIN ® kapsulë 250mg'),[]);
+ const tablet=variants(search('J01FA09')[0].choices,'formLabel',linked).find(x=>x.name==='Tabletë');
+ const options=variants(tablet.choices,'strength',linked);
+ assert.deepEqual(options.map(s=>s.name),['250 mg','500 mg']);
+ const brands=options[1].choices.map(c=>c.name);
+ assert(brands.includes('CLAREM 500')&&brands.includes('DEKLARIT')&&!brands.includes('CLAREM 250'));
+});

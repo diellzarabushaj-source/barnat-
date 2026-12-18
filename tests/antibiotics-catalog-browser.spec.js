@@ -564,16 +564,23 @@ for(const width of [320,1440])test('Pregnancy context follows the patient group 
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
-async function chooseProduct(page,label){
- const substance={
-  'ALMACIN ®':'Amoxicillin','Amoxi-Denk':'Amoxicillin','CLAREM 500':'Clarithromycin',
-  'Ceftriaxon Lagap':'Ceftriaxone','AMOKLAVIN BID':'Amoxicillin + Clavulanic acid',
-  'Betamox':'Amoxicillin + Clavulanic acid','Betamox Plus 400':'Amoxicillin + Clavulanic acid'
+async function chooseProduct(page,label,override){
+ const combo='Amoxicillin + Clavulanic acid';
+ const [substance,form,strength]={
+  'ALMACIN ®':['Amoxicillin','Suspension oral','250 mg/5 ml'],
+  'Amoxi-Denk':['Amoxicillin','Tabletë','500 mg'],
+  'CLAREM 500':['Clarithromycin','Tabletë','500 mg'],
+  'Ceftriaxon Lagap':['Ceftriaxone','Pluhur për infuzion','2000 mg'],
+  'AMOKLAVIN BID':[combo,'Tabletë','1000 mg'],
+  'Betamox':[combo,'Suspension oral','(250 mg+62.5 mg)/5 ml'],
+  'Betamox Plus 400':[combo,'Suspension oral','(400 mg+57 mg)/5 ml']
  }[label];
  const picker=page.locator('#abxSubstancePicker');
  await page.locator('#abxSubstanceTrigger').click();
  await picker.locator('input').fill(label);
  await picker.getByText(substance,{exact:true}).click();
+ await picker.getByText(form,{exact:true}).click();
+ await picker.getByText(override||strength,{exact:true}).click();
  await picker.getByText(label,{exact:true}).click();
  await expect(picker).toBeHidden();
 }
@@ -601,27 +608,47 @@ for(const width of [320,1440])test('Substance picker opens only matching AKPPM s
  await trigger.click();
  await expect(named('Amoxicillin')).toHaveCount(0);
  await expect(children).toHaveCount(0);
- await named('Clarithromycin').click();
+ const forms=picker.locator('.abx-sub-form'),strengths=picker.locator('.abx-sub-strength');
+ await parents.filter({hasText:'Clarithromycin'}).locator('.abx-sub-chevron').click();
+ await expect(named('Forma')).toBeVisible();
+ await expect(named('Tabletë')).toBeVisible();
+ await expect(strengths).toHaveCount(0);
+ await expect(children).toHaveCount(0);
+ await named('Tabletë').click();
+ await expect(named('Fortësia')).toBeVisible();
+ await expect(named('500 mg')).toHaveCount(1);
+ await expect(children).toHaveCount(0);
+ await named('250 mg').click();
+ await expect(named('Produkti')).toBeVisible();
  await expect(named('CLAREM 250')).toBeVisible();
- await expect(named('CLAREM 500')).toBeVisible();
+ await expect(named('CLAREM 500')).toHaveCount(0);
  await expect(children.filter({hasText:'CLAREM 250'})).toContainText('Tabletë · 250 mg');
+ await named('500 mg').click();
+ await expect(named('CLAREM 250')).toHaveCount(0);
+ await expect(named('CLAREM 500')).toBeVisible();
  await expect(named('ERYTHROMYCIN 500')).toHaveCount(0);
  await named('Erythromycin').click();
- await expect(named('CLAREM 250')).toHaveCount(0);
+ await expect(children).toHaveCount(0);
+ await expect(strengths).toHaveCount(0);
+ await named('Tabletë').click();
+ await named('500 mg').click();
  await expect(named('ERYTHROMYCIN 500')).toBeVisible();
  await named('Erythromycin').click();
+ await expect(forms).toHaveCount(0);
  await expect(children).toHaveCount(0);
  await search.fill('dEkLaRiT');
  await expect(parents).toHaveCount(1);
  await expect(parents).toContainText('Clarithromycin');
  await expect(children).toHaveCount(0);
  await search.press('ArrowDown');
- await page.keyboard.press('ArrowRight');
- await expect(children).toHaveCount(1);
- await page.keyboard.press('ArrowDown');
- await expect(children).toBeFocused();
+ for(const layer of [forms,strengths,children]){
+  await page.keyboard.press('ArrowRight');
+  await expect(layer).toHaveCount(1);
+  await page.keyboard.press('ArrowDown');
+  await expect(layer).toBeFocused();
+ }
  await page.keyboard.press('ArrowLeft');
- await expect(parents).toBeFocused();
+ await expect(strengths).toBeFocused();
  await expect(children).toHaveCount(0);
  await page.keyboard.press('Enter');
  expect(await ui('SubstanceList').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
@@ -634,8 +661,14 @@ for(const width of [320,1440])test('Substance picker opens only matching AKPPM s
  await expect(search).toHaveValue('');
  await expect(children).toHaveCount(0);
  await named('Clarithromycin').click();
+ await named('Tabletë').click();
+ await named('500 mg').click();
  await expect(picker.locator('[aria-current=true]')).toContainText('DEKLARIT');
+ await named('250 mg').click();
+ await expect(named('CLAREM 250')).toBeVisible();
  await picker.getByRole('button',{name:'Mbyll'}).click();
+ await expect(trigger).toHaveText('Clarithromycin · DEKLARIT');
+ await expect(ui('ProductStrength').locator('option:checked')).toHaveText('500 mg');
  await ui('ClearProduct').click();
  await expect(trigger).toHaveText('Zgjidh substancën aktive');
  await expect(ui('CatalogIndication').locator('option:checked')).toHaveText('Impetigo');
@@ -673,9 +706,7 @@ for(const width of [320,1440])test('Pediatric age and kg narrow the selected AKP
  await expect(ui('PickedResult').locator('.abx-dose-line')).toHaveCount(0);
  await expect(ui('ChildAge')).toHaveValue('7');
  await choose('ALMACIN ®');
- await expect(ui('ProductForm')).toHaveValue('');
- await expect(ui('ProductStrength')).toBeDisabled();
- await ui('ProductForm').selectOption({label:'Suspension oral'});
+ await expect(ui('ProductForm')).toHaveValue('Suspension oral');
  await expect(ui('ProductStrength')).toHaveValue('250 mg/5 ml');
  await expect(ui('PickedResult').locator('.abx-age')).toHaveText('5–17 vjeç');
  await ui('AgeUnit').selectOption('months');
@@ -726,9 +757,12 @@ test('Adult product selection limits indications and removes an excluded product
  await ui('CatalogIndication').selectOption({label:'Otit media akut'});
  await chooseProduct(page,'Amoxi-Denk');
  await expect(ui('ProductForm')).toHaveValue('Tabletë');
- await expect(ui('ProductStrength')).toHaveValue('');
- await ui('ProductStrength').selectOption({label:'1000 mg'});
+ await expect(ui('ProductStrength')).toHaveValue('500 mg');
+ await chooseProduct(page,'Amoxi-Denk','1000 mg');
+ await expect(ui('ProductStrength')).toHaveValue('1000 mg');
  await chooseProduct(page,'Ceftriaxon Lagap');
+ await expect(ui('ProductForm')).toHaveValue('Pluhur për infuzion');
+ await expect(ui('ProductStrength')).toHaveValue('2000 mg');
  await expect(ui('ProductPack')).toBeVisible();
  await expect(ui('ProductPack')).toHaveValue('');
  await ui('ProductPack').selectOption({index:1});
@@ -802,7 +836,7 @@ test('No excluded ingredients or stale references are offered after a change of 
  await ui('ChildAge').fill('3');
  await ui('CatalogIndication').selectOption({label:'Celulit bakterial'});
  await chooseProduct(page,'AMOKLAVIN BID');
- await ui('ProductStrength').selectOption('1000 mg');
+ await expect(ui('ProductStrength')).toHaveValue('1000 mg');
  await ui('ReferenceOptions').locator('summary').click();
  await expect(ui('ReferenceOptions')).toContainText('KLAMER');
  await ui('AllergyToggle').click();
