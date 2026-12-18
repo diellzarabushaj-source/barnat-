@@ -1023,3 +1023,86 @@
  #antibioticsCatalog .abx-patient-row{grid-template-columns:minmax(0,1fr)}
  #antibioticsCatalog .abx-filter-foot button{width:100%}
 }
+
+#antibioticsCatalog .abx-patient-row.abx-allergy-only{grid-template-columns:minmax(0,1fr)}
+#antibioticsCatalog .abx-patient-row #abxMoreContext{display:flex;justify-content:center;align-items:center;min-height:46px;line-height:1.3;font-size:13px;color:#483db4;background:#f6f6fe;border:1px solid #e2e2f7;border-radius:10px;padding:6px 8px}
+#antibioticsCatalog #abxMoreContext:hover{background:#efeeff}
+#antibioticsCatalog .abx-caret{display:inline-block;width:8px;height:8px;flex:none;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:-4px 4px 0 2px}
+#antibioticsCatalog #abxAllergyToggle .abx-caret{margin-left:auto}
+#antibioticsCatalog [aria-expanded=true] .abx-caret{transform:rotate(225deg);margin-block:4px 0}
+
+/* AKPPM picker. The clinical controls keep the exact registration context. */
+.abx-substance-field{display:grid;gap:6px;min-width:0}
+#antibioticsCatalog #abxProductBrand[hidden],#abxSubstancePicker:not([open]),#abxSubstancePicker [hidden]{display:none!important}
+#antibioticsCatalog #abxSubstanceTrigger{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;min-height:46px;
+ background:#fff;color:#18284c;border:1px solid #d6dff0;border-radius:10px;box-shadow:0 2px 4px #14245404;
+ text-align:left;font-size:15px;line-height:1.4;font-weight:510;padding:9px 10px 9px 12px
+}
+#abxSubstanceTrigger svg,#abxSubstancePicker svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#abxSubstanceTrigger svg{color:#435677}
+#abxSubstanceText{overflow-wrap:anywhere}
+#antibioticsCatalog #abxSubstanceTrigger:hover:not(:disabled),#antibioticsCatalog #abxSubstanceTrigger[aria-expanded=true]{border-color:#8677e7}
+#antibioticsCatalog #abxSubstanceTrigger:disabled{cursor:default;color:#56637d;background:#f7f8fb}
+html:has(#abxSubstancePicker[open]){overflow:hidden}
+#abxSubstancePicker::backdrop{background:rgba(20,28,60,.32)}
+#antibioticsCatalog #abxSubstancePicker[open]{
+ position:fixed;inset:0;box-sizing:border-box;margin:auto;display:flex;flex-direction:column;
+ width:min(580px,calc(100% - 32px));max-width:none;height:min(660px,82dvh);max-height:calc(100dvh - 28px);
+ padding:0;border:1px solid #e0e4f2;border-radius:20px;box-shadow:0 22px 68px #16204438;
+ overflow:hidden;overscroll-behavior:contain;color:#18284c;background:white;font-family:inherit
+}
+#abxSubstancePicker :is(button,input){appearance:none;font:inherit;color:inherit;border:0;background:none;min-width:0}
+#abxSubstancePicker button{cursor:pointer;min-height:44px;text-align:left;padding:0}
+#abxSubstancePicker button:focus-visible{outline:2px solid #5142c7;outline-offset:-3px;border-radius:10px}
+#abxSubstancePicker header,#abxSubstancePicker header>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#abxSubstancePicker header{flex:none;justify-content:space-between;padding:12px 14px 8px 20px}
+#abxSubstancePicker header>div{flex:1;gap:5px 10px}
+#antibioticsCatalog #abxSubstanceTitle{font-size:19px;line-height:1.35;margin:0;font-weight:690;letter-spacing:-.035em}
+#abxSubstanceCount,.abx-sub-total{color:#4a3eb0;background:#f0efff;font-size:12px;font-weight:590;border-radius:8px;padding:5px 8px;white-space:nowrap}
+#abxSubstancePicker [data-close]{display:grid;place-items:center;width:44px;color:#485574;border-radius:12px}
+#abxSubstancePicker [data-close]:hover{background:#f3f5fc}
+#abxSubstancePicker [data-close] svg{width:21px;height:21px}
+.abx-sub-search{display:flex;align-items:center;flex:none;border:1px solid #dbe1f1;border-radius:12px;padding:0 12px;
+ background:#f8f9fe;margin:0 18px 14px;gap:10px;color:#5144cc}
+.abx-sub-search:focus-within{border-color:#7265d9;box-shadow:0 0 0 3px #6554fe14}
+#antibioticsCatalog #abxSubstancePicker input{outline:none!important;width:100%;height:46px;padding:0;background:none;box-shadow:none!important;font-size:16px;color:#172951}
+#abxSubstancePicker input::placeholder{color:#596987}
+#abxSubstanceList{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid #e3e7f4;
+ padding:4px 12px 14px;scrollbar-width:thin;scrollbar-color:#d1d7e9 transparent;scroll-padding:6px}
+.abx-sub-group{border-bottom:1px solid #e9edf6}
+#abxSubstancePicker .abx-sub-parent,#abxSubstancePicker .abx-sub-option{
+ display:flex;align-items:center;width:100%;gap:12px;line-height:1.4;border-radius:10px;min-height:56px;padding:10px 12px
+}
+#abxSubstancePicker .abx-sub-parent{font-size:15px;margin:3px 0}
+.abx-sub-parent strong,.abx-sub-body{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:600}
+.abx-sub-chevron{width:8px;height:8px;flex:none;transform:rotate(-45deg);border-bottom:2px solid;border-right:2px solid;color:#6159b8;margin:0 4px 0 2px}
+.abx-sub-parent[aria-expanded=true] .abx-sub-chevron{transform:rotate(45deg);margin-bottom:3px}
+#abxSubstancePicker .abx-sub-parent:is([aria-expanded=true],.is-selected){color:#3a30a6;background:#efeeff}
+.abx-sub-parent[aria-expanded=true] .abx-sub-total,.abx-sub-parent.is-selected .abx-sub-total{background:#fff}
+.abx-sub-children{margin:5px 0 10px 17px;border-left:2px solid #dedbf9;padding-left:9px}
+#abxSubstancePicker .abx-sub-option{font-size:14px;margin-block:2px}
+.abx-sub-body{display:grid;gap:4px}
+.abx-sub-body strong{font-weight:650}
+.abx-sub-meta{display:block;font-size:13px;font-weight:450;line-height:1.45;color:#52627c}
+.abx-sub-atc{font-size:12px;letter-spacing:.015em;color:#4d5d78;font-weight:560}
+.abx-sub-reference{display:inline-block;color:#493cae;font-size:11px;font-weight:610;padding:2px 6px;margin-left:6px;border-radius:6px;background:#eeedff}
+.abx-sub-arrow{font-size:20px;color:#5242bf}
+#abxSubstancePicker .abx-sub-option[aria-current=true]{background:#f0f0ff;color:#392eaa}
+@media(hover:hover){
+ #abxSubstancePicker :is(.abx-sub-parent,.abx-sub-option):hover{background:#f5f6fc}
+}
+.abx-sub-empty{text-align:center;padding:32px 12px;color:#546480;font-size:14px}
+#abxSubstancePicker .abx-sub-empty button{display:block;margin:8px auto;color:#493cb7;font-weight:620}
+@media(max-width:640px){
+ #antibioticsCatalog #abxSubstancePicker[open]{margin:auto 0 0;width:100%;max-height:94dvh;height:84dvh;border:0;border-radius:20px 20px 0 0}
+ #abxSubstancePicker header{padding:9px 8px 7px 14px}
+ #antibioticsCatalog #abxSubstanceTitle{font-size:17px}
+ .abx-sub-search{margin:0 12px 12px;padding:0 9px;gap:7px}
+ #abxSubstanceList{padding:4px 8px calc(14px + env(safe-area-inset-bottom))}
+ #abxSubstancePicker .abx-sub-parent,#abxSubstancePicker .abx-sub-option{gap:8px;padding:10px 8px}
+ .abx-sub-children{margin-left:10px;padding-left:5px}
+ .abx-sub-total,#abxSubstanceCount{font-size:11px;padding:4px 6px}
+ .abx-sub-atc{font-size:11px}
+ #antibioticsCatalog #abxSubstanceTrigger{font-size:16px}
+}

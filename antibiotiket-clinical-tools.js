@@ -37,7 +37,9 @@
     }).join('');
     return '<section class="abx-choice-tier is-'+tier+'"><h3>'+title+'</h3><ul>'+cards+'</ul></section>';
    }).join('');
-   const reason=problem?(selected?'Ky profil përjashton shtatzëninë. Verifiko udhëzimin për shtatzëni.':'Konfirmo më lart që shtatzënia përjashtohet para se të përdorësh këtë profil.'):
+   const confirm=!filters.population?'Zgjidh grupmoshën te Pacienti për të konfirmuar statusin e shtatzënisë.':
+    'Ky profil kërkon që të përjashtohet shtatzënia. Konfirmo statusin te Pacienti.';
+   const reason=problem?(selected?'Ky profil përjashton shtatzëninë. Verifiko udhëzimin për shtatzëni.':confirm):
     'Asnjë opsion me produkt të përshtatshëm nuk përputhet me profilin dhe filtrat. Kontrollo udhëzimin ose këshillohu me mikrobiologun.';
    return '<section class="abx-choice-panel abx-filtered-options" aria-label="Opsionet sipas udhëzimit">'+heading+picker+
     '<p class="abx-choice-context">'+esc(profile.note)+'</p>'+

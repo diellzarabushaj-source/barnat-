@@ -67,14 +67,15 @@
   }
   return [...groups.values()].sort((a,b)=>a.brand.localeCompare(b.brand,'sq'));
  }
- function mount({view,core,render,filters,hasReference}){
+ function mount({view,core,render,filters,choices,hasReference}){
   const get=id=>view.querySelector('#abx'+id),age=get('ChildAge'),unit=get('AgeUnit'),weight=get('ChildWeight');
   const brand=get('ProductBrand'),form=get('ProductForm'),strength=get('ProductStrength'),pack=get('ProductPack');
+  const picker=window.DRX_ABX_SUBSTANCES.mount({view,brand,core});
   const fields=[brand,form,strength,pack],switches=view.querySelectorAll('[data-population]');
   function clearProduct(from=0){for(const node of fields.slice(from))node.value='';}
   function clearChild(){age.value='';weight.value='';unit.value='years';}
   let removed=false,available=[],pending=null;
-  function reset(){removed=false;clearChild();clearProduct();}
+  function reset(){picker.close();removed=false;clearChild();clearProduct();}
   function options(select,list,title,auto=false){
    const prev=select.value,signature=JSON.stringify([title,list]);
    if(select._signature!==signature){
@@ -95,6 +96,34 @@
    select.disabled=!list.length;
    select.value=list.some(([id])=>id===prev)?prev:auto&&list.length===1?list[0][0]:'';
   }
+  const pregnancy=get('Pregnancy'),more=get('MoreContext'),pregnancyField=get('PregnancyField');
+  let previousPopulation,showContext=false;
+  function syncContext(pop,patient){
+   // Never infer pregnancy from age. Discard stale answers on a population switch.
+   if(previousPopulation!==pop){
+    filters.pregnancy=pregnancy.value='';
+    previousPopulation=pop;
+    showContext=false;
+   }
+   const readyChild=pop===child&&patient.ready;
+   const eligible=pop==='Të rritur'||readyChild;
+   // An unfinished pediatric form cannot expose a reference. Keep an explicit
+   // answer during weight edits, and restore it only when the form is complete.
+   filters.pregnancy=eligible?pregnancy.value:'';
+   const needsConfirmation=readyChild&&core.choiceProfiles(choices,filters.indication,pop)
+    .some(profile=>profile.nonPregnantOnly&&patient.allows(profile));
+   // Age only affects whether the optional field starts expanded.
+   const optional=readyChild&&patient.months<120&&!showContext&&!pregnancy.value;
+   more.textContent=needsConfirmation?'Konfirmo statusin':'+ Kontekst shtesë';
+   more.hidden=!optional;
+   pregnancyField.hidden=pregnancy.disabled=!eligible||optional;
+   pregnancyField.parentElement.classList.toggle('abx-allergy-only',!eligible);
+  }
+  more.addEventListener('click',()=>{
+   showContext=true;
+   syncContext(filters.population,filters.patient);
+   pregnancy.focus();
+  });
   function syncChild(){
    const pop=filters.population,isBaby=pop===neonate,pediatric=pop===child||isBaby;
    for(const b of switches)b.setAttribute('aria-pressed',String(b.dataset.population===pop));
@@ -104,6 +133,7 @@
    for(const el of [age,weight])el.required=pediatric;
    get('AgeUnitField').hidden=isBaby;get('DayUnit').hidden=!isBaby;
    const patient=readChild(pop,age.value,unit.value,weight.value);
+   syncContext(pop,patient);
    get('ChildHint').textContent=patient?.message||'';
    get('ChildHint').hidden=!patient?.message;
    return patient;
@@ -154,6 +184,7 @@
     g.products.some(p=>linked.has(p.id))])),
     groups.length?'Zgjidh produktin':'Pa produkt të përputhshëm');
    const group=groups.find(g=>g.id===brand.value);
+   picker.sync(groups,linked,group);
    let products=group?.products||[];
    const values=key=>sections([...new Set(products.map(p=>p[key]))].map(v=>
     [v,v,products.some(p=>p[key]===v&&linked.has(p.id))]));
@@ -175,7 +206,7 @@
    filters.incomplete=Boolean(group&&!pack.value);
    const note=get('ProductNote');
    note.hidden=!group&&!removed;
-   note.textContent=group?[group.item.name,group.item.atc,
+   note.textContent=group?[group.item.atc,
     !form.value?'Zgjidh formën':!strength.value?'Zgjidh fortësinë':!pack.value?'Zgjidh paketimin':
      !filters.indication?'Zgjidh indikacionin':!filters.population?'Zgjidh grupmoshën':''].filter(Boolean).join(' · '):
     removed?'Produkti u hoq sepse nuk përputhet me filtrat e rinj.':'';
@@ -190,7 +221,7 @@
   for(const el of [age,weight])el.addEventListener('input',()=>render());
   unit.addEventListener('change',()=>{age.value='';render();age.focus()});
   fields.forEach((field,index)=>field.addEventListener('change',()=>{clearProduct(index+1);render();}));
-  get('ClearProduct').addEventListener('click',()=>{clearProduct();render();brand.focus()});
+  get('ClearProduct').addEventListener('click',()=>{clearProduct();render();get('SubstanceTrigger').focus()});
   return {sync,clearChild,reset,linkedProducts,selectLinked};
  }
  return Object.freeze({readChild,presentations,mount});
