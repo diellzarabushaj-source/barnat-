@@ -79,6 +79,9 @@
  }
  function sourceFormMatches(sourceForm,productForm){
   const source=normalize(sourceForm),product=normalize(productForm);if(!source)return true;if(!product)return false;
+  // A solution is not an unrestricted oral presentation. Check explicit
+  // solution-only references before the broader form families.
+  if(source==='solucion oral'&&!/oral solution|solution for oral/.test(product))return false;
   const kinds=[/krem|cream/,/pomad|ointment/,/tablet/,/kapsul|capsul/,/suspens/,/ovul|pessary/,/pika|drops/,/xhel|gel/,/pulber|powder|pluhur/,/granul/];
   const ss=kinds.filter(r=>r.test(source)),pp=kinds.filter(r=>r.test(product));if(ss.length&&!ss.some(r=>pp.includes(r)))return false;
   const delayed=/te vonuar|delayed[- ]release|\bdr\b/;
@@ -87,12 +90,69 @@
   if(extended.test(source)!==extended.test(product))return false;
   return true;
  }
+ // Cross-checks of the imported references. These are display restrictions,
+ // not changes to the source sheet or approvals of a local presentation.
+ const tridox={
+  title:'TRIDOX · ALIMS, pika 4.2',url:'https://www.alims.gov.rs/doc_file/lekovi/smpc/515-01-04606-21-001.pdf',
+  comparison:'DailyMed',other:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f',
+  reason:'TRIDOX 40 mg/5 mL ka udhëzime të veçanta për moshën, dozën dhe maksimumin. Kontrollo dokumentin e autorizuar në Kosovë.'
+ };
+ const piyelo={
+  title:'PiYELOSEPTYL · Biofarma, pika 4.2',url:'https://www.biofarma.com.tr/upload/Piyeloseptyl-Oral-Suspansiyon-100-ml_KUB.pdf',
+  comparison:'NICE NG109',other:'https://www.nice.org.uk/guidance/ng109/chapter/Recommendations',
+  reason:'Për PiYELOSEPTYL 25 mg/5 mL burimet ndryshojnë për moshën dhe kohëzgjatjen. Kontrollo dokumentin vendor dhe funksionin renal.'
+ };
+ const cephalexin={reason:'Teksti aktual i Mayo Clinic nuk konfirmon të gjitha hollësitë e kësaj skeme.'};
+ const holds=new Map([
+  ['M054',cephalexin],['M055',cephalexin],['M056',cephalexin],
+  ['M093',tridox],['M096',tridox],['M194',piyelo],['M195',piyelo]
+ ]);
+ const regimenHold=ref=>holds.get(ref.id);
+ function productCaution(product,condition){
+  if(product.id==='PRD-97b1b539b39f5e'&&['COND-25908ace4baa','COND-bd436d732d5c','COND-767d04d32fbb'].includes(condition))return tridox;
+  if(product.id==='PRD-10c2ec08dafd4d'&&['COND-8a91311af40c','COND-f5f958e42eeb','COND-47f8c083c9d8'].includes(condition))return piyelo;
+  return null;
+ }
+ const compact=value=>normalize(value).replace(/\s/g,'');
+ function registeredStrength(product){
+  const strength=compact(product.strength);
+  // Kosovo price list entry 54. Only this granule registration uses “3.g”.
+  if(strength==='3.g'&&product.id==='PRD-f35c822208f08d'&&product.atc==='J01XX01'&&product.formLabel==='Granula')return '3g';
+  return strength;
+ }
+ function legacyPresentationMatches(ref,product){
+  const source=normalize(ref.form||ref.formulation),strength=registeredStrength(product);
+  if(!source)return true;
+  const brand=normalize(product.brand);
+  if(source.includes('oracea')&&!/\boracea\b/.test(brand))return false;
+  if(source.includes('pce®')&&!/\bpce\b/.test(brand))return false;
+  // “tabletë DS / tabletë / suspension” explicitly includes regular tablets.
+  if(/^tablete ds(?:$| \/ suspension$)/.test(source)){
+   if(/suspens/i.test(product.form))return source.includes('suspension')&&strength==='(200mg+40mg)/5ml';
+   return product.atc==='J01EE01'&&/tablet/i.test(product.form)&&(
+    (product.id==='PRD-a7af059566dc99'&&strength==='800mg+160mg')||
+    (product.id==='PRD-0b6286cbb06ab9'&&strength==='160mg+800mg'));
+  }
+  // Match an explicit mass or concentration in the archive as a whole.
+  // Do not fill missing units or transfer a reference between concentrations.
+  const specified=source.match(/\b\d+(?:[.,]\d+)?\s*(?:mg|g)\b(?:\s*\/\s*(?:\d+(?:[.,]\d+)?\s*)?ml\b)?/g);
+  if(specified&&(specified.length!==1||compact(specified[0])!==strength))return false;
+  if(ref.id==='M193'&&strength!=='100mg')return false;
+  if(product.id==='PRD-97b1b539b39f5e'){
+   const ids=ref.legacyIds?.length?ref.legacyIds:[ref.id];
+   if(ids.every(id=>['M088','M090','M091','M092','M094','M095','M097'].includes(id)))return false;
+  }
+  return true;
+ }
  function referenceMatchesProduct(ref,product){
   if(product.status!=='Active'||reviewReason(product))return false;
   if(Array.isArray(ref.presentations)){
-   const strength=normalize(product.strength).replace(/\s/g,'');
+   const strength=registeredStrength(product);
    if(!ref.presentations.some(p=>sourceFormMatches(p.form,product.form)&&(!p.strengthExact||strength===normalize(p.strengthExact).replace(/\s/g,''))&&(!p.strengthPrefix||strength===p.strengthPrefix||strength.startsWith(p.strengthPrefix+'('))))return false;
-  }else if(!sourceFormMatches(ref.form||ref.formulation,product.form))return false;
+  }else{
+   if(!sourceFormMatches(ref.form||ref.formulation,product.form))return false;
+   if((ref.legacyIds?.length||/^M\d{3}$/.test(ref.id))&&!legacyPresentationMatches(ref,product))return false;
+  }
   const s=ref.route||'',p=product.route||'';
   if(s==='PO')return p==='PO';
   // A possible injection route in an export note cannot establish IV or IM use.
@@ -101,14 +161,20 @@
   if(s.startsWith('TOP'))return p.startsWith('TOP');
   return ['OPH','OTIC','NASAL','VAG','INH','PR','OROMUC'].some(r=>s.includes(r)&&p.split(' / ').some(x=>x===r));
  }
+ // The source describes cystitis specifically. Keep broad UTI indexing in
+ // the archive, but never use it for a dose or a product-level match.
+ function sourceScope(ref){
+  if(!['M257','M258','M259'].includes(ref.id)&&!ref.legacyIds?.some(id=>['M257','M258','M259'].includes(id)))return ref;
+  return {...ref,conditionIds:ref.conditionIds.filter(id=>id==='COND-9b80e9faaf82')};
+ }
  function productInView(item,p,filters={}){
   if(p.status!=='Active'||!routeMatches(p,filters.route)||filters.form&&filters.form!==p.formLabel)return false;
   if(!filters.population&&!filters.indication)return true;
   return !item.indicationReferences?.length||item.indicationReferences.some(r=>
-   (!filters.indication||r.conditionIds.includes(filters.indication))&&
+   (!filters.indication||sourceScope(r).conditionIds.includes(filters.indication))&&
    (!filters.population||r.populations.includes(filters.population))&&referenceMatchesProduct(r,p));
  }
- function matchingRegimens(item,filters={}){return (item.regimens||[]).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p)&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&(!filters.route||r.route.split(' / ').includes(filters.route)));}
+ function matchingRegimens(item,filters={}){return (item.regimens||[]).map(sourceScope).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p)&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&(!filters.route||r.route.split(' / ').includes(filters.route)));}
  function withChoiceReferences(items,choiceData,conditions){
   const names=new Map(conditions.map(c=>[c.id,c.name])),sources=new Map((choiceData.sources||[]).map(s=>[s.id,s]));
   return items.map(item=>{
@@ -117,7 +183,8 @@
     const s=sources.get(p.sourceId);if(row.substanceId!==item.id||!s||!item.products.some(product=>referenceMatchesProduct(row,product)))continue;
     extra.push({id:p.id+'-'+index,sourceId:s.id,url:s.url,readDate:s.readDate,conditionIds:p.conditionIds.filter(id=>names.has(id)),route:row.route,form:row.form,presentations:row.presentations,population:p.label,populations:p.populations||[p.population],originalText:p.label+' · '+row.note,note:p.note,calculatorApproved:false,origin:'Renditja e udhëzimit; pa dozë'});
    }
-   const refs=[...item.indicationReferences,...extra],ids=[...new Set(refs.flatMap(r=>r.conditionIds))];
+   const refs=[...item.indicationReferences.map(sourceScope),...extra];
+   const ids=[...new Set(refs.filter(r=>!r.legacyIds?.length||item.products.some(p=>referenceMatchesProduct(r,p))).flatMap(r=>r.conditionIds))];
    return {...item,indicationReferences:refs,conditionIds:ids,indications:ids.map(id=>names.get(id)),populations:[...new Set([...item.populations,...extra.flatMap(r=>r.populations)])]};
   });
  }
@@ -128,10 +195,10 @@
   if(!product)reasons.push('Zgjidh produktin dhe fortësinë konkrete.');
   if(!regimen)reasons.push('Mungon skema Mayo e përzgjedhur për këtë indikacion dhe produkt.');
   if(/^bllokuar/i.test(item.clinicalStatus)||/^bllokuar/i.test(product?.clinicalStatus||'')||/^bllokuar/i.test(regimen?.qaStatus||''))reasons.push('Bllokuar — kërkohet rishikim klinik.');
-  if(regimen&&(!regimen.conditionIds.includes(conditionId)||!product||regimen.route!==product.route||!referenceMatchesProduct(regimen,product)))reasons.push('Skema nuk përputhet saktësisht me indikacionin, rrugën dhe formën e produktit.');
+  if(regimen&&(regimenHold(regimen)||!sourceScope(regimen).conditionIds.includes(conditionId)||!product||regimen.route!==product.route||!referenceMatchesProduct(regimen,product)))reasons.push('Skema nuk përputhet saktësisht me indikacionin, rrugën dhe formën e produktit.');
   if(product&&!product.registryVerifiedAt)reasons.push('Mungon verifikimi lokal i produktit dhe përqendrimit.');
   if(!isCalculatorApproved(regimen))reasons.push('Llogaritja nuk është miratuar klinikisht.');
   return {enabled:false,result:null,reasons,product,regimen};
  }
- return Object.freeze({allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,reviewReason,productInView,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
+ return Object.freeze({sourceScope,regimenHold,productCaution,allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,reviewReason,productInView,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
 });

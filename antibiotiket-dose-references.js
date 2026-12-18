@@ -126,6 +126,8 @@
    notes.push('Mos transfero vëllimin te një përqendrim tjetër.');
   }
   if(key==='clarithromycin'&&profile.population===child)notes.push('Për peshë jashtë intervaleve të tabelës, verifiko dozën në burimin pediatrik.');
+  if(profile.id==='cystitis-child'&&key==='nitrofurantoin'&&products.some(p=>p.id==='PRD-10c2ec08dafd4d'))
+   notes.push('Kohëzgjatja e NICE ndryshon nga ajo e prodhuesit të PiYELOSEPTYL. Mos e zbato këtë skemë automatikisht për atë produkt.');
   if(key==='ciprofloxacin')notes.push('Vetëm kur alternativat e zakonshme janë të papërshtatshme. Rrezik efektesh të rënda, të zgjatura ose të pakthyeshme.');
   return notes.join(' ');
  }
@@ -170,8 +172,17 @@
  function create({core,choices,esc,link}){
   const keys=new Map(Object.entries(choices.drugIds||{}).map(([k,id])=>[id,k]));
   const sources=new Map(choices.sources.map(s=>[s.id,s]));
+  // In the reference library a source can be read independently. Never
+  // transfer a conflicting foreign label to the selected patient or product.
+  function productConflict(item,filters){
+   if(!item||filters.incomplete||core.excludedByAllergy(item,filters.allergies))return null;
+   const pp=item.products.filter(p=>core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form));
+   if(pp.length!==1)return null;
+   return core.productCaution(pp[0],filters.indication);
+  }
   function productsFor(profile,row,item,filters){
-   const products=core.compatibleProducts(row,item,filters).filter(p=>!p.issues);
+   const products=core.compatibleProducts(row,item,filters).filter(p=>!p.issues&&
+    (!(filters.picked||filters.patient)||!core.productCaution(p,filters.indication)));
    if(keys.get(item?.id)!=='coamoxiclav')return products;
    return products.filter(p=>pair('500','125')(p)||(profile.population===child&&
     (pair('250','125')(p)||hasLiquid('125','31.25')(p)||hasLiquid('250','62.5')(p))));
@@ -213,6 +224,8 @@
   function missingReason(item,filters){
    const fallback='Nuk ka skemë të lidhur për këtë produkt, indikacion dhe grupmoshë. Verifiko dokumentin e produktit.';
    if(core.excludedByAllergy(item,filters.allergies)||filters.incomplete)return fallback;
+   const conflict=productConflict(item,filters);
+   if(conflict)return conflict.reason;
    if(filters.patient&&filters.indication==='COND-e3d467e6cec5')return footAdvice;
    const band=presentationAges(item,filters);
    if(band)return 'Mosha e shënuar është jashtë intervalit të udhëzimit për këtë formë dhe fortësi. '+band+'.';
@@ -266,13 +279,16 @@
     if(!sourceLines||filters.population&&filters.population!==pop)continue;
     const products=item.indicationReferences.filter(r=>r.conditionIds.includes(filters.indication)&&r.route==='PO'&&r.populations.includes(pop))
      .flatMap(r=>core.compatibleProducts(r,item,filters))
-     .filter(p=>/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form));
+     .filter(p=>/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form))
+     .filter(p=>!core.productCaution(p,filters.indication)||(!filters.patient&&!filters.picked&&item.products.length>1&&!filters.form));
     const eligible=pop===child?pediatricLines(sourceLines,products):sourceLines;
     const lines=filters.patient?filters.patient.select(eligible):eligible;
     if(!products.length||!lines.length)continue;
     const source=ref.url.startsWith(dailyMed)?'DailyMed · etiketë e SHBA':'CDC · trajtimi';
     const second=ref.url===metronidazole?link('https://www.cdc.gov/yellow-book/hcp/preparing-international-travelers/travelers-diarrhea.html','CDC · faza luminale'):'';
-    blocks.push(group(pop,'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(ref.limit)+'</div>'+
+    const discrepancy=products.map(p=>core.productCaution(p,filters.indication)).find(Boolean);
+    const warning=discrepancy&&pop===child?'<div class="abx-regimen-note">'+esc(discrepancy.reason)+' '+link(discrepancy.url,discrepancy.title)+'</div>':'';
+    blocks.push(group(pop,warning+'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(ref.limit)+'</div>'+
      doseBody({lines})+'<div class="abx-dose-cite">'+link(ref.url,source)+' '+second+'</div>',pop===child));
    }
    return blocks;
@@ -313,7 +329,7 @@
    if(!blocks.length)return '';
    return '<div class="abx-dose-grid">'+blocks.join('')+'</div>';
   }
-  return Object.freeze({lookup,card,summary,productsFor,missingReason,presentationAges});
+  return Object.freeze({lookup,card,summary,productsFor,missingReason,presentationAges,productConflict});
  }
  return Object.freeze({create,footAdvice});
 });

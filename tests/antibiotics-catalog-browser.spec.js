@@ -676,7 +676,7 @@ for(const width of [320,1440])test('equivalent strengths open the original regis
 test('Mayo alternatives stay discrete and daily amounts have a daily label',async({page})=>{
  for(const [drug,indication,id,expected] of [
   ['Clarithromycin','Infeksion nga Helicobacter pylori','M125','10 ose 14 ditë'],
-  ['Nitrofurantoin','Infeksione urinare','M195','5 ose 7 mg/kg/ditë']
+  ['Sulfamethoxazole + Trimethoprim','Pneumoni nga Pneumocystis jirovecii','M140','15–20 mg TMP/kg/ditë']
  ]){
   await page.goto(url+'/antibiotiket.html');
   await page.locator('#abxCatalogSearch').fill(drug);
@@ -685,7 +685,7 @@ test('Mayo alternatives stay discrete and daily amounts have a daily label',asyn
   if(await item.locator('[data-dose-condition]').count())await item.locator('[data-dose-condition]').selectOption({label:indication});
   const facts=item.locator('.abx-catalog-regimen').filter({hasText:id}).locator('.abx-dose-facts');
   await expect(facts).toContainText(expected);
-  if(id==='M195')await expect(facts).toContainText('Doza totale në 24 orë');
+  if(id==='M140')await expect(facts).toContainText('Doza totale në 24 orë');
  }
 });
 
@@ -991,4 +991,52 @@ test('one selected indication does not expand to sibling diagnoses from a shared
  await item.getByRole('button',{name:'Shiko detajet'}).click();
  await expect(item.locator('.abx-indication > strong')).toHaveText(['Bakteremi']);
  await expect(item.locator('[data-dose-condition]')).toHaveCount(0);
+});
+
+test('a product-specific discrepancy stays visible without a borrowed dose at 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:800});
+ const ui=id=>page.locator('#abx'+id);
+ for(const [substance,indication,strength,brand,authority] of [
+  ['Cefpodoxime','Faringjit','40 mg/5 ml','TRIDOX','alims.gov.rs'],
+  ['Nitrofurantoin','Infeksione urinare','25 mg/5 ml','PiYELOSEPTYL','biofarma.com.tr']
+ ]){
+  await page.goto(url+'/antibiotiket.html');
+  await page.locator('[data-population="Fëmijë / adoleshentë"]').click();
+  await ui('ChildWeight').fill('20');
+  await ui('ChildAge').fill('6');
+  await ui('CatalogIndication').selectOption({label:indication});
+  await ui('SubstanceTrigger').click();
+  for(const label of [substance,'Suspension oral',strength,brand])await ui('SubstancePicker').getByText(label,{exact:true}).click();
+  const result=ui('PickedResult');
+  await expect(result).toContainText('Pa dozë të përputhshme');
+  await expect(result.locator('.abx-gap')).toContainText(brand);
+  await expect(result.locator('a[href*="'+authority+'"]')).toBeVisible();
+  await expect(result.locator('.abx-dose-line,[data-calculate]')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+});
+
+test('conflicting archived regimens show sources without numerical instructions',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxCatalogSearch').fill('Nitrofurantoin');
+ const item=page.locator('[data-antibiotic-id="ABX-b53e37fb2262"]');
+ await item.getByRole('button',{name:'Shiko detajet'}).click();
+ await item.locator('[data-dose-condition]').selectOption({label:'Infeksione urinare'});
+ const row=item.locator('.abx-catalog-regimen').filter({hasText:'M195'});
+ await expect(row).toContainText('Kërkon verifikim');
+ await expect(row.locator('a')).toHaveCount(3);
+ await expect(row).toContainText('Fëmijë ≥1 muaj');
+ await expect(row.locator('.abx-dose-facts')).toHaveCount(0);
+ await expect(item.locator('.abx-catalog-regimen').filter({hasText:'M205'})).toHaveCount(0);
+});
+
+test('both co-trimoxazole tablet labels specify each amount against its ingredient',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxCatalogSearch').fill('Sulfamethoxazole');
+ const item=page.locator('[data-antibiotic-id="ABX-15699217069b"]');
+ await item.getByRole('button',{name:'Shiko detajet'}).click();
+ const rows=item.locator('.abx-catalog-product').filter({has:page.locator('.abx-product-strength').filter({hasText:'Sulfamethoxazole 800 mg + Trimethoprim 160 mg'})});
+ await expect(rows).toHaveCount(2);
+ await expect(rows.filter({hasText:'BACTRE®'})).toContainText('800 mg + 160 mg (si në eksport)');
+ await expect(rows.filter({hasText:'Trimoks Fort'})).toContainText('160 mg+800 mg (si në eksport)');
 });

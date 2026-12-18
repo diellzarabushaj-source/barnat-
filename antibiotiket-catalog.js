@@ -132,6 +132,16 @@
   return '<dl class="abx-dose-facts">'+facts.map(([title,value])=>'<div><dt>'+esc(title)+'</dt><dd>'+esc(value||'Nuk specifikohet')+'</dd></div>').join('')+'</dl>';
  }
  const presentation=(item,p)=>window.DRX_ABX_STRENGTH.describe(p.strength,item,p);
+ // SMX and TMP are listed in opposite orders across the two source records.
+ function componentLabel(p){
+  if(p.atc!=='J01EE01')return '';
+  const strength=p.strength.replace(/\s/g,'').toLowerCase();
+  if((p.id==='PRD-0b6286cbb06ab9'&&strength==='160mg+800mg')||
+     (p.id==='PRD-a7af059566dc99'&&strength==='800mg+160mg')){
+   return 'Sulfamethoxazole 800 mg + Trimethoprim 160 mg';
+  }
+  return '';
+ }
  function formSummary(item,products){
   const forms=new Map();
   for(const p of products){
@@ -148,13 +158,13 @@
   const conditionIds=sortConditions(refs.flatMap(r=>r.conditionIds).filter(id=>!filters.indication||id===filters.indication));
   const ind=conditionIds.length?conditionIds.map(id=>{const rr=refs.filter(r=>r.conditionIds.includes(id));return '<li class="abx-indication"><strong>'+esc(conditions.get(id))+'</strong><button type="button" class="abx-indication-calc" data-use-condition="'+esc(id)+'" data-substance="'+esc(a.id)+'">'+(clinicalTools.calculatorAvailable(a,id)?'Hap kalkulatorin':'Shiko dozimin')+'</button><span>'+esc(sorted(rr.map(r=>r.route)).join(' · '))+'</span><details><summary>Burimi dhe kufizimet</summary>'+rr.map(r=>'<div class="abx-indication-ref"><p>'+esc(r.originalText)+'</p><p class="abx-source-context">'+esc([r.form,r.population].filter(Boolean).join(' · '))+'</p>'+sourceDetails(r)+'</div>').join('')+'</details></li>';}).join(''):'<li class="abx-subtle-empty">Mungon indikacioni specifik i verifikuar për këtë përzgjedhje.</li>';
   const pp=a.products.filter(p=>core.productInView(a,p,filters));
-  const products=pp.map(p=>'<article class="abx-catalog-product"><div><b>'+esc(p.brand)+'</b>'+clinicalBadge(core.reviewReason(p)?'Bllokuar':p.clinicalStatus)+'</div><p class="abx-product-strength">'+esc(p.strength)+' <span>· '+esc(p.formLabel)+'</span></p><dl><div><dt>Substanca</dt><dd>'+esc(p.activeIngredient)+'</dd></div><div><dt>Forma origjinale</dt><dd>'+esc(p.form)+'</dd></div><div><dt>Rruga</dt><dd>'+esc(p.route)+' <small>e nxjerrë nga forma; për verifikim</small></dd></div><div><dt>Paketimi</dt><dd>'+esc(p.packaging||'I paspecifikuar')+'</dd></div><div><dt>MA / RMA</dt><dd>'+esc(p.registration)+'</dd></div><div><dt>Burimi</dt><dd>Products.xlsx · '+esc(p.sourceTab)+' · rreshti '+p.sourceRow+'</dd></div><div><dt>Verifikimi online</dt><dd>'+esc(p.registryVerifiedAt||'Mungon verifikimi')+'</dd></div></dl>'+(core.reviewReason(p)?'<p class="abx-product-issue">'+esc(core.reviewReason(p))+'</p>':'')+'</article>').join('');
+  const products=pp.map(p=>'<article class="abx-catalog-product"><div><b>'+esc(p.brand)+'</b>'+clinicalBadge(core.reviewReason(p)?'Bllokuar':p.clinicalStatus)+'</div><p class="abx-product-strength">'+esc(componentLabel(p)||p.strength)+' <span>· '+esc(p.formLabel)+'</span></p><dl><div><dt>Substanca</dt><dd>'+esc(componentLabel(p)?p.activeIngredient+' · '+p.strength+' (si në eksport)':p.activeIngredient)+'</dd></div><div><dt>Forma origjinale</dt><dd>'+esc(p.form)+'</dd></div><div><dt>Rruga</dt><dd>'+esc(p.route)+' <small>e nxjerrë nga forma; për verifikim</small></dd></div><div><dt>Paketimi</dt><dd>'+esc(p.packaging||'I paspecifikuar')+'</dd></div><div><dt>MA / RMA</dt><dd>'+esc(p.registration)+'</dd></div><div><dt>Burimi</dt><dd>Products.xlsx · '+esc(p.sourceTab)+' · rreshti '+p.sourceRow+'</dd></div><div><dt>Verifikimi online</dt><dd>'+esc(p.registryVerifiedAt||'Mungon verifikimi')+'</dd></div></dl>'+(core.reviewReason(p)?'<p class="abx-product-issue">'+esc(core.reviewReason(p))+'</p>':'')+'</article>').join('');
   // Free-text multi-drug protocols cannot be screened reliably at ingredient level.
   if(filters.allergies.length||filters.pregnancy||filters.patient||filters.picked)return '<div class="abx-catalog-detail"><section class="abx-detail-section"><h3>Produktet në AKPPM <small>'+pp.length+' produkte</small></h3><p class="abx-section-note">Vetëm përbërësit aktivë të katalogut filtrohen. Skemat me kombinime nuk kontrollohen automatikisht. Verifiko fletëudhëzimin dhe disponueshmërinë.</p><div class="abx-catalog-product-list">'+products+'</div></section></div>';
   const eligible=core.matchingRegimens(a,filters),doseIds=filters.indication?[filters.indication]:sortConditions([...conditionIds,...eligible.flatMap(r=>r.conditionIds)]);const chosen=filters.indication||(doseIds.includes(doseConditions.get(a.id))?doseConditions.get(a.id):doseIds.length===1?doseIds[0]:'');const regimens=chosen?eligible.filter(r=>r.conditionIds.includes(chosen)):[];const chooser=doseIds.length>1?'<label class="abx-dose-selector">Indikacioni për skemën dhe kalkulatorin<select data-dose-condition="'+esc(a.id)+'"><option value="">Zgjidh infeksionin konkret</option>'+doseIds.map(id=>'<option value="'+esc(id)+'" '+(id===chosen?'selected':'')+'>'+esc(conditions.get(id))+'</option>').join('')+'</select></label>':'';
-  const doses=regimens.map(r=>/^bllokuar/i.test(r.qaStatus)?
+  const doses=regimens.map(r=>core.regimenHold(r)?clinicalTools.sourceWarning(r):/^bllokuar/i.test(r.qaStatus)?
    '<li class="abx-catalog-regimen">'+clinicalBadge(r.qaStatus)+'<p class="abx-dose-block-reason">'+esc(r.id+' · '+r.qaReason)+'</p>'+link(r.mayoUrl,'Mayo Clinic')+'</li>':
-   '<li class="abx-catalog-regimen"><header><div><span class="abx-dose-id">'+esc(r.id)+' · '+esc(r.sourceType)+'</span><h4>'+esc(conditions.get(chosen))+'</h4></div>'+clinicalBadge(r.qaStatus)+'</header><p class="abx-dose-original">'+esc(r.originalIndication)+'</p><p class="abx-dose-context">'+esc(r.population||'Popullata nuk specifikohet')+' <span>·</span> '+esc(r.route)+' <span>·</span> '+esc(r.formulation)+'</p>'+doseFacts(r)+(r.note?'<p class="abx-dose-note">'+esc(r.note)+'</p>':'')+'<div class="abx-dose-source">'+link(r.mayoUrl,'Mayo Clinic')+'<details><summary>Kufizimet dhe kontrolli</summary><p><b>Teksti i indikacionit në skemë:</b> '+esc(r.originalIndication)+'</p><p><b>Maksimumi:</b> '+(r.maxDaily!=null?esc(r.maxDaily)+' mg/24 h':'Nuk specifikohet')+'</p><p><b>Statusi i auditit:</b> '+esc(r.qaStatus)+'</p><p>'+esc(r.qaReason)+'</p><p>Kalkulatori: JO. Burimet e skemave të trashëguara kërkojnë riverifikim.</p></details></div></li>').join('');
+   '<li class="abx-catalog-regimen"><header><div><span class="abx-dose-id">'+esc(r.id)+' · '+esc(r.sourceType)+'</span><h4>'+esc(conditions.get(chosen))+'</h4></div>'+clinicalBadge(r.qaStatus)+'</header><p class="abx-dose-original">'+esc(r.originalIndication)+'</p><p class="abx-dose-context">'+esc(r.population||'Popullata nuk specifikohet')+' <span>·</span> '+esc(r.route)+' <span>·</span> '+esc(r.formulation)+'</p>'+clinicalTools.regimenCaution(r)+doseFacts(r)+(r.note?'<p class="abx-dose-note">'+esc(r.note)+'</p>':'')+'<div class="abx-dose-source">'+link(r.mayoUrl,'Mayo Clinic')+'<details><summary>Kufizimet dhe kontrolli</summary><p><b>Teksti i indikacionit në skemë:</b> '+esc(r.originalIndication)+'</p><p><b>Maksimumi:</b> '+(r.maxDaily!=null?esc(r.maxDaily)+' mg/24 h':'Nuk specifikohet')+'</p><p><b>Statusi i auditit:</b> '+esc(r.qaStatus)+'</p><p>'+esc(r.qaReason)+'</p><p>Kalkulatori: JO. Burimet e skemave të trashëguara kërkojnë riverifikim.</p></details></div></li>').join('');
   return '<div class="abx-catalog-detail"><section class="abx-detail-section"><h3><span>01</span> Indikacionet specifike <small>Referencë</small></h3><ul class="abx-indications">'+ind+'</ul></section><details class="abx-detail-section"><summary><h3><span>02</span> Produktet në AKPPM <small>'+pp.length+' produkte</small></h3></summary><p class="abx-section-note">Active sipas eksportit. Disponueshmëria në barnatore nuk dihet; verifikimi i regjistrit online mungon.</p><div class="abx-catalog-product-list">'+products+'</div></details><section class="abx-detail-section"><h3><span>03</span> Dozimi sipas Mayo Clinic <small>Vetëm referencë</small></h3><p class="abx-section-note">Çdo infeksion dhe skemë ruhet veçmas. Pa llogaritje automatike.</p>'+chooser+'<ul class="abx-catalog-regimens">'+(doses||'<li class="abx-subtle-empty">Mungon skemë Mayo me indikacion specifik për këtë përzgjedhje. Nuk caktohet dozë me supozim.</li>')+'</ul></section>'+clinicalTools.renderCalculator({...a,products:a.products.filter(p=>!core.reviewReason(p)&&core.routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form)),regimens:eligible},chosen)+'</div>';
  }
  function inlineDose(item,ids){
@@ -165,8 +175,9 @@
    ids.map(id=>'<option value="'+esc(id)+'"'+(id===chosen?' selected':'')+'>'+esc(conditions.get(id))+'</option>').join('')+'</select></label>':'';
   const reference=chosen?clinicalTools.catalogDose(item,{...filters,indication:chosen}):'';
   if(!menu&&!reference&&!filters.indication)return '';
+  const conflict=chosen&&!reference&&item.products.length===1&&core.productCaution(item.products[0],chosen);
   const fallback=chosen&&!reference?'<div class="abx-inline-empty">'+
-   (filters.allergies.length?'Nuk ka dozë të konfirmuar për këtë përzgjedhje. Kontrollo profilin dhe burimin.':
+   (conflict?esc(conflict.reason)+' '+link(conflict.url,conflict.title):filters.allergies.length?'Nuk ka dozë të konfirmuar për këtë përzgjedhje. Kontrollo profilin dhe burimin.':
     'Pa dozë të lidhur me udhëzimin për këtë përzgjedhje. Shih burimet te detajet.')+'</div>':'';
   return '<div class="abx-inline-dose">'+menu+reference+fallback+'</div>';
  }
@@ -223,7 +234,7 @@
     const patientLabel=filters.patient?.label||filters.population;
     const head='<div class="abx-outcome-head"><h2><span class="abx-step" aria-hidden="true">3</span>'+
      (reference?'Doza sipas udhëzimit':'Pa dozë të përputhshme')+'</h2><span class="abx-recap">'+esc(patientLabel)+'</span></div>';
-    const context=esc(conditions.get(filters.indication))+' · '+esc(picked.products[0].brand)+' · '+esc(presentation(picked,picked.products[0]).text);
+    const context=esc(conditions.get(filters.indication))+' · '+esc(picked.products[0].brand)+' · '+esc(componentLabel(picked.products[0])||presentation(picked,picked.products[0]).text);
     const content=reference?reference+'<small>Referencë pa miratim lokal. Nuk llogaritet doza individuale.</small>':
      '<div class="abx-gap"><p>'+esc(missing)+'</p>'+clinicalTools.sourceLink(picked,filters)+'</div>'+reviewOptions();
     result.innerHTML='<section class="abx-picked-result'+(reference?'':' is-unmatched')+'">'+head+
