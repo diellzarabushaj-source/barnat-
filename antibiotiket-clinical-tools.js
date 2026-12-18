@@ -86,6 +86,19 @@
   function refreshStatus(container,item,d){results.delete(draftKey(item.id,d.conditionId));if(typeof container.querySelector!=='function')return;const state=stateFor(item,d),status=container.querySelector('[data-calc-status]'),button=container.querySelector('[data-calculate]'),output=container.querySelector('[data-calc-result]');if(status)status.innerHTML=statusHtml(state);if(button)button.disabled=!state.enabled;if(output)output.replaceChildren();}
   const ageUnits={years:'Vite',months:'Muaj',days:'Ditë'};
   const weightApplies=(item,product)=>(product?[product]:item.products).some(p=>p.route==='PO'||/IV|IM|PARENTERAL|INH/.test(p.route));
+  // Source alternatives must not be interpolated. Keep this presentation
+  // formatter out of the eligibility checks and the calculation engine.
+  function regimenInfo(r){
+   const format=n=>String(n).replace('.',',');
+   const range=(min,max,alternatives)=>format(min)+(max!=null&&max!==min?(alternatives?' ose ':'–')+format(max):'');
+   const daily=/\/(?:ditë|24h)$/.test(r.doseUnit||'');
+   const label=daily?'Doza totale në 24 orë':'Doza referencë';
+   const dose=r.doseMin==null?'Nuk specifikohet':range(r.doseMin,r.doseMax,r.id==='M195'&&r.doseMin===5&&r.doseMax===7)+' '+(r.doseUnit||'');
+   const duration=r.daysMin==null&&r.daysMax==null?'':range(r.daysMin??r.daysMax,r.daysMax,r.id==='M125'&&r.daysMin===10&&r.daysMax===14)+' ditë';
+   const interval=r.id==='M140'&&r.interval==='q6h'&&daily?'Në 4 doza të barabarta, çdo 6 orë':
+    (r.interval||'').replace(/\bq(\d+(?:–\d+)?)h\b/g,'çdo $1 orë').replace(/^q7 ditë$/,'çdo 7 ditë');
+   return {label,dose,interval,duration,summary:[dose,interval,duration].filter(Boolean).join(' · ')};
+  }
   function renderCalculator(item,conditionId){
    workspaces.set(item.id,item);
    const d=draftFor(item,conditionId);
@@ -98,9 +111,10 @@
    const products=routes.map(route=>'<optgroup label="'+esc(route)+'">'+item.products.filter(p=>p.route===route).map(p=>'<option value="'+esc(p.id)+'" '+(p.id===d.productId?'selected':'')+' title="'+esc(p.form)+'">'+esc(p.brand+' · '+p.strength+' · '+p.formLabel+(/modified|extended|prolonged|sustained/i.test(p.form)?' (MR)':''))+'</option>').join('')+'</optgroup>').join('');
    const label='Kalkulatori për '+item.name;
    const chosen=state.selected;
-   const regimenPicker=regimens.length>1?'<label class="abx-calc-wide">Skema e dozimit<select data-calc-field="regimenId"><option value="">Zgjidh skemën e burimit</option>'+regimens.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===d.regimenId?'selected':'')+'>'+esc(r.sourceKind+' · '+r.population+' · '+(/^bllokuar/i.test(r.qaStatus)?'Bllokuar':r.doseMin+' '+r.doseUnit+' · '+r.interval))+'</option>').join('')+'</select></label>':'';
+   const regimenPicker=regimens.length>1?'<label class="abx-calc-wide">Skema e dozimit<select data-calc-field="regimenId"><option value="">Zgjidh skemën e burimit</option>'+regimens.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===d.regimenId?'selected':'')+'>'+esc(r.sourceKind+' · '+r.population+' · '+(/^bllokuar/i.test(r.qaStatus)?'Bllokuar':regimenInfo(r).summary))+'</option>').join('')+'</select></label>':'';
    const renal=item.id==='ABX-7f2058bb1770'?'<label>CrCl (ml/min)<input type="number" min="0" max="250" step="any" inputmode="decimal" autocomplete="off" data-calc-field="crcl" value="'+esc(d.crcl)+'" placeholder="Nëse dihet"></label><label>Dializë<select data-calc-field="dialysis"><option value="">Nuk dihet</option><option value="no" '+(d.dialysis==='no'?'selected':'')+'>Jo</option><option value="yes" '+(d.dialysis==='yes'?'selected':'')+'>Po</option></select></label>':'';
-   const sourceCard=chosen&&!/^bllokuar/i.test(chosen.qaStatus)?'<details class="abx-calculator-source"><summary>Skema dhe burimi · '+esc(chosen.sourceKind)+'</summary><p><b>Doza referencë:</b> '+esc(chosen.doseMin+(chosen.doseMax!=null&&chosen.doseMax!==chosen.doseMin?'–'+chosen.doseMax:'')+' '+chosen.doseUnit+' · '+chosen.interval)+'</p><p>'+esc(chosen.population)+' · '+esc(chosen.route)+'</p><p>'+esc(chosen.note||'')+'</p>'+link(chosen.sourceUrl,chosen.sourceLabel)+'<p>Vetëm referencë; jo rezultat i llogaritur për pacientin.</p></details>':product?'<p class="abx-section-note">'+(regimens.length?'Zgjidh skemën e burimit.':'Ky produkt ende nuk ka skemë numerike të lidhur për këtë indikacion.')+'</p>':'';
+   const ref=chosen&&!/^bllokuar/i.test(chosen.qaStatus)?regimenInfo(chosen):null;
+   const sourceCard=ref?'<details class="abx-calculator-source"><summary>Skema dhe burimi · '+esc(chosen.sourceKind)+'</summary><p><b>'+esc(ref.label)+'</b> '+esc(ref.summary)+'</p><p>'+esc(chosen.population)+' · '+esc(chosen.route)+'</p><p>'+esc(chosen.note||'')+'</p>'+link(chosen.sourceUrl,chosen.sourceLabel)+'<p>Vetëm referencë; jo rezultat i llogaritur për pacientin.</p></details>':product?'<p class="abx-section-note">'+(regimens.length?'Zgjidh skemën e burimit.':'Ky produkt ende nuk ka skemë numerike të lidhur për këtë indikacion.')+'</p>':'';
    const productInfo=product?'<details class="abx-calc-product-details"><summary>Detajet e produktit</summary><dl class="abx-calc-product"><div><dt>Forma</dt><dd>'+esc(product.form)+'</dd></div><div><dt>Fortësia</dt><dd>'+esc(product.strength)+'</dd></div><div><dt>Rruga</dt><dd>'+esc(product.route)+'</dd></div><div><dt>MA / RMA</dt><dd>'+esc(product.registration)+'</dd></div></dl></details>':'';
    if(!releasedSource(item,conditionId,product,chosen)){
     const hasConflict=[item.clinicalStatus,product?.clinicalStatus,chosen?.qaStatus].some(s=>/^bllokuar/i.test(s||''));
@@ -151,7 +165,7 @@
   }
   const hasReference=(item,filters)=>Boolean(doses?.summary(item,filters,undefined,true));
   const presentationAges=(item,filters)=>doses?.presentationAges(item,filters)||'';
-  return {catalogDose,missingReason,sourceLink,reviewContext,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
+  return {regimenInfo,catalogDose,missingReason,sourceLink,reviewContext,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
  }
  root.DRX_ANTIBIOTIC_CLINICAL_TOOLS={create};
 })(typeof window==='object'?window:globalThis);

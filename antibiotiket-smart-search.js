@@ -161,7 +161,7 @@ function filterAntibiotics(all,filters={},selected=[],core){
  const results=textResults(all,{...filters,search:ids?'':text},selected,core);
  return results.flatMap(item=>{
   // Do not derive equivalent strengths for disputed or malformed records.
-  const products=item.products.filter(p=>!core.reviewReason(p)&&core.productInView(item,p,filters)&&(ids?ids.has(p.id):matches(p.strength)));
+  const products=item.products.filter(p=>!core.reviewReason(p)&&core.productInView(item,p,filters)&&(ids?ids.has(p.id):matches(p.strength,item,p)));
   return products.length?[{...item,products}]:[];
  });
 }

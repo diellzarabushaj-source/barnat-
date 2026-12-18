@@ -7,25 +7,63 @@
  'use strict';
  function label(value){
   return String(value??'').trim().replace(/\s+/g,' ').replace(/\s*([+/])\s*/g,'$1')
+   .replace(/(^|\s)(\d+)\.\s*(mg|g)(?=\s|$)/gi,'$1$2 $3')
+   .replace(/\/(\d+),(\d+)(?=\s*ml$)/i,'/$1.$2')
+   .replace(/(\d+(?:\.\d+)?)\s*%/g,(_,n)=>decimal(n)+'%')
    .replace(/(\d)\s*(mg|ml|g|mcg|µg)\b/gi,(_,number,unit)=>number+' '+unit.toLowerCase());
  }
  // Shift decimal digits exactly, without rounding or binary floating point.
- function milligrams(number,unit){
+ function decimal(number,places=0){
   let [whole,frac='']=number.split('.');
-  if(unit==='g'){
-   whole+=frac.padEnd(3,'0').slice(0,3);
-   frac=frac.slice(3);
+  if(places){
+   whole+=frac.padEnd(places,'0').slice(0,places);
+   frac=frac.slice(places);
   }
   whole=whole.replace(/^0+(?=\d)/,'');
   frac=frac.replace(/0+$/,'');
-  return whole+(frac?'.'+frac:'')+' mg';
+  return whole+(frac?'.'+frac:'');
  }
- function describe(value){
-  const text=label(value);
+ const milligrams=(number,unit)=>decimal(number,unit==='g'?3:0)+' mg';
+ // Only these specific substance, form and percent labels have a known mass
+ // basis. A percentage alone never implies mg/g or mg/ml in another context.
+ const byWeight=new Map([
+  ['Betamethasone + Gentamicin|Krem','0.1%+0.1%'],
+  ['Betamethasone + Gentamicin|Pomadë','0.05%+0.1%'],
+  ['Chloramphenicol|Pomadë okulare','1%'],
+  ['Fusidic acid|Krem','2%'],
+  ['Gentamicin|Krem','0.1%'],['Gentamicin|Pomadë','0.1%'],
+  ['Metronidazole|Krem','1%'],['Mupirocin|Pomadë','2%'],
+  ['Silver sulfadiazine|Krem','1%'],['Tetracycline|Pomadë okulare','1%']
+ ]);
+ function notation(value,item,product){
+  let text=label(value);
+  const percent=byWeight.get(item?.name+'|'+product?.formLabel);
+  if(percent&&text.startsWith(percent)){
+   const amounts=percent.split('+').map(x=>decimal(x.slice(0,-1),1)+' mg');
+   if(text===percent)return (amounts.length===1?amounts[0]:'('+amounts.join('+')+')')+'/1 g';
+   const note=text.slice(percent.length).match(/^ \((\d+(?:\.\d+)?) mg\/(?:1(?:\.0+)? )?g\)$/);
+   if(note&&amounts.length===1&&decimal(note[1])+' mg'===amounts[0])return amounts[0]+'/1 g';
+  }
+  // For these combinations a slash separates the two component masses.
+  // A trailing volume applies to the pair. A total without the split stays separate.
+  if(item?.atc==='J01CR02'&&item.name==='Amoxicillin + Clavulanic acid'){
+   text=text.replace(/^(\d+(?:\.\d+)? mg)\/(\d+(?:\.\d+)? mg)(?=$|\/(?:\d+(?:\.\d+)? )?ml$)/,'$1+$2');
+  }
+  if(item?.atc==='J01CR05'&&item.name==='Piperacillin + Tazobactam'&&/^(?:4 g\/0\.5 g|2 g\/0\.25 g)$/.test(text)){
+   text=text.replace('/','+');
+  }
+  // Collapse repeated denominators only when both are exactly one identical unit.
+  const repeated=text.match(/^(\d+(?:\.\d+)? mg)\/(?:1 )?(g|ml)\+(\d+(?:\.\d+)? mg)\/(?:1 )?\2$/);
+  if(repeated)return '('+repeated[1]+'+'+repeated[3]+')/1 '+repeated[2];
+  return text.replace(/^([^/]+)\/(ml|g)$/,'$1/1 $2')
+   .replace(/^(\d+(?:\.\d+)? mg\+\d+(?:\.\d+)? mg)(\/\d+(?:\.\d+)? (?:ml|g))$/,'($1)$2');
+ }
+ function describe(value,item,product){
+  const text=notation(value,item,product);
   const literal={text,key:text,masses:[]};
   // Preserve the denominator and component order. Never sum ingredients,
-  // simplify ratios, or interpret percent, IU, mixed or ambiguous units.
-  const parts=text.match(/^([^/]+)(\/(?:\d+(?:\.\d+)? ml|ml|vial))?$/i);
+  // simplify ratios, or interpret any remaining mixed or ambiguous units.
+  const parts=text.match(/^([^/]+)(\/(?:\d+(?:\.\d+)? (?:ml|g)|vial))?$/i);
   if(!parts)return literal;
   const [,numerator,suffix='']=parts;
   const wrapped=numerator.startsWith('(')&&numerator.endsWith(')');
@@ -45,7 +83,9 @@
  const amount=number+'(?:mg|g|mcg|µg|iu|%)';
  const sequence=amount+'(?:[+/]'+amount+')*';
  const denominator='(?:/(?:(?:'+number+')?(?:ml|g)|vial))?';
- const expression=new RegExp('(^|\\s)(\\('+sequence+'\\)'+denominator+'|'+sequence+denominator+')(?=\\s|$)','gi');
+ const perUnit=number+'mg/(?:1)?(?:ml|g)';
+ const repeatedPair=perUnit+'\\+'+perUnit;
+ const expression=new RegExp('(^|\\s)('+repeatedPair+'|\\('+sequence+'\\)'+denominator+'|'+sequence+denominator+')(?=\\s|$)','gi');
  function compact(value){
   return label(value).toLowerCase().replace(/(\d)\s+(mg|ml|g|mcg|µg|iu\b|%)/g,'$1$2');
  }
@@ -67,7 +107,11 @@
   const raw=String(value??'').trim();
   if(!/\d/.test(raw))return {text:raw,matches:null};
   // "gr" is a typing shortcut only. Never reinterpret an ambiguous source unit.
-  const literal={text:'',matches:strength=>compact(strength)===compact(raw)};
+  const literal={text:'',matches:(strength,item,product)=>{
+   if(compact(strength)===compact(raw))return true;
+   // Only collapse annotated weight-percent labels when the annotation agrees.
+   return /^\d+(?:\.\d+)?\s*%\s*\(/.test(raw)&&notation(strength,item,product)===notation(raw,item,product);
+  }};
   const input=compact(raw.replace(/(\d)\s*gr\b/gi,'$1g').replace(/(\d),(?=\d)/g,'$1.'));
   // Keep annotated, mixed-unit and nonstandard registry labels searchable
   // verbatim. Do not extract an isolated number from inside a label.
@@ -75,17 +119,29 @@
   const constraints=[];
   const text=input.replace(expression,(_,space,term)=>{
    const {key}=searchKey(term);
-   constraints.push({key,exact:/[+/]/.test(term)});
+   constraints.push({key,term,exact:/[+/]/.test(term)});
    return space;
   }).trim();
   // A malformed or unfinished strength must not fall back to fuzzy word hits.
   if(/\d(?:mg|g|mcg|µg|iu)\b|\d%|(?:^|\s)\d+(?:\.\d+)?\s*[+/]\d/i.test(text))return literal;
   if(!constraints.length)return {text:raw,matches:null};
   const seen=new Map();
-  return {text,matches:value=>{
+  function lookup(value){
    if(!seen.has(value))seen.set(value,searchKey(compact(value)));
-   const candidate=seen.get(value);
-   return constraints.every(c=>c.exact?candidate.key===c.key:candidate.parts.includes(c.key));
+   return seen.get(value);
+  }
+  return {text,matches:(value,item,product)=>{
+   const candidate=lookup(value);
+   return constraints.every(c=>{
+    if(c.exact?candidate.key===c.key:candidate.parts.includes(c.key))return true;
+    // The same notation rules must apply on both sides, in this product's
+    // context only. Never cache contextual keys by raw label alone.
+    const canonical=v=>lookup(notation(v,item,product));
+    const normalized=canonical(value);
+    if(!c.exact&&normalized.parts.includes(c.key))return true;
+    if(!c.exact&&!c.term.includes('%'))return false;
+    return canonical(c.term).key===normalized.key;
+   });
   }};
  }
  return Object.freeze({label,describe,query});

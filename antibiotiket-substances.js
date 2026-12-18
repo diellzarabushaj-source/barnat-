@@ -34,7 +34,7 @@
    // Each search hit must come from a single eligible registration.
    const products=ids||terms.length||matches?g.products.filter(p=>{
     if(ids)return ids.has(p.id);
-    if(matches&&!matches(p.strength))return false;
+    if(matches&&!matches(p.strength,g.item,p))return false;
     const text=smart.fold(fold([g.item.name,g.item.atc,g.brand,p.formLabel,units.label(p.strength)].join(' ')));
     const compactStrength=fold(p.strength).replace(/\s/g,'');
     return terms.every(t=>/^\d+$/.test(t)?text.split(' ').some(word=>word.match(/^\d+/)?.[0]===t):
@@ -56,10 +56,10 @@
     byValue.get(value).push(p);
    }
    for(const [value,products] of byValue){
-    const info=field==='strength'?units.describe(value):{text:value,key:value};
+    const info=field==='strength'?units.describe(value,group.item,products[0]):{text:value,key:value};
     const row=add(rows,info.text,{...group,products},linked,info.key);
     // Only a simple mass gets a two-unit heading. For a compound expression
-    // keep one registered label, without inventing a total or a new ratio.
+    // keep a single heading, without inventing a total or a new ratio.
     if(row.name!==info.text&&/^\d+(?:\.\d+)? mg$/.test(info.key)){
      const grams=[row.name,info.text].find(name=>name.endsWith(' g'));
      if(grams)row.alias=grams;
@@ -103,7 +103,7 @@
    if(current)button.setAttribute('aria-current','true');
    const body=node('span','abx-sub-body');
    body.append(node('strong','',g.brand));
-   const meta=node('span','abx-sub-meta',[p.formLabel,units.label(p.strength),g.item.atc].join(' · '));
+   const meta=node('span','abx-sub-meta',[p.formLabel,units.describe(p.strength,g.item,p).text,g.item.atc].join(' · '));
    if(g.products.length>1)meta.append(' · '+g.products.length+' paketime');
    if(choice.linked)meta.append(node('span','abx-sub-reference','Me referencë'));
    body.append(meta);

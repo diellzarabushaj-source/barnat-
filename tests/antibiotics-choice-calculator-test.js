@@ -416,6 +416,7 @@ test('a profile that needs confirmation points to the age group before a hidden 
 
 test('form and strength sublists partition every eligible pack while retaining raw AKPPM values',()=>{
  const {organize,variants}=require('../antibiotiket-substances');
+ const {query}=require('../antibiotiket-strength');
  const groups=presentations(all,{},core),registered=groups.flatMap(g=>g.products);
  const linked=new Set(registered.filter((_,n)=>n%3===0).map(p=>p.id));
  const rows=organize(groups,linked,'',core.normalize),seen=[];
@@ -425,11 +426,14 @@ test('form and strength sublists partition every eligible pack while retaining r
    assert.equal(strengths.length,new Set(strengths.map(t=>t.name)).size);
    for(const strength of strengths){
     assert.equal(strength.linked,strength.choices.some(c=>c.linked));
+    const aliases=new Set([strength.name,...strength.choices.map(c=>c.group.products[0].strength)]);
+    const searches=[...aliases].map(value=>[value,query(value)]);
     for(const {group,linked:match} of strength.choices){
      assert.equal(group.item.name,row.name);
      assert.equal(match,group.products.some(p=>linked.has(p.id)));
      assert.equal(new Set(group.products.map(p=>p.strength)).size,1);
      for(const p of group.products){
+      for(const [value,search] of searches)assert(search.matches?.(p.strength,group.item,p),row.name+' '+value+' → '+p.strength);
       assert.equal(p.formLabel,form.name);
       assert.equal(p.brand.trim(),group.brand);
       assert(group.item.products.includes(p));
@@ -533,8 +537,19 @@ test('catalog and picker compare the entire concentration and preserve the sourc
  assert.equal(perMl.length,8);
  assert(perMl.every(p=>p.strength.trim()==='3 mg/1 ml'));
  assert.deepEqual(ids(compare('1000 mg/3,5 ml')),ids(compare('1g/3.5ml')));
- assert.equal(compare('400 mg + 57 mg/5 ml').length,6);
- assert.equal(compare('400mg/57mg/5ml').length,1);
+ for(const [count,queries] of [
+  [7,['400 mg + 57 mg/5 ml','400mg/57mg/5ml','(400mg+57mg)/5ml']],
+  [3,['Fosfomycin 3.g','Fosfomycin 3 g','Fosfomycin 3000mg']],
+  [6,['500mg/125mg','500 mg + 125 mg']],
+  [15,['875 mg/125 mg','875 mg+125mg','0.875g+0.125g']],
+  [4,['Krem 0.1%+0.1%','Krem 1 mg/g+1 mg/g','Krem (1 mg+1 mg)/1 g','Krem 0,1 % + 0,1 %']],
+  [3,['Pomadë (0.5mg+1mg)/g','Pomadë 0.05%+0.1%']],
+  [4,['4 g/0.5 g','4g+500mg']]
+ ]){
+  const expected=ids(compare(queries[0]));
+  assert.equal(expected.length,count,queries[0]);
+  for(const term of queries.slice(1))assert.deepEqual(ids(compare(term)),expected,term);
+ }
  assert.equal(compare('0.3%').length,6);
  for(const invalid of ['500 mg/5 ml','500mg//ml','3 mg/100 ml','57mg+400mg/5ml','125mg+125mg/5ml']){
   assert.deepEqual(compare(invalid),[],invalid);
@@ -577,4 +592,53 @@ test('exact ingredient searches exclude similar names even after narrowing the r
  assert.deepEqual(smart.filterAntibiotics(all,filtered,[],core),[]);
  assert.deepEqual(organize(presentations(all,filtered,core),new Set(),filtered.search,core.normalize),[]);
  assert(smart.filterAntibiotics(all,{search:'cefaleksinë'},[],core).some(a=>a.name==='Cefalexin'));
+});
+
+test('each reviewed notation has one strength row and preserves the exact product behind it',()=>{
+ const {organize,variants}=require('../antibiotiket-substances');
+ const groups=presentations(all,{},core),linked=new Set(['PRD-a18e69ecaf6695']);
+ const rows=organize(groups,linked,'',core.normalize);
+ function strengths(name,form){
+  const substance=rows.find(r=>r.name===name);
+  const branch=variants(substance.choices,'formLabel',linked).find(f=>f.name===form);
+  const options=variants(branch.choices,'strength',linked);
+  return Object.fromEntries(options.map(o=>[o.name,o.choices.length]));
+ }
+ assert.deepEqual(strengths('Fosfomycin','Granula'),{'3 g':3});
+ assert.deepEqual(strengths('Amoxicillin + Clavulanic acid','Tabletë'),{'500 mg+125 mg':6,'875 mg+125 mg':15,'1000 mg':2});
+ assert.deepEqual(strengths('Betamethasone + Gentamicin','Krem'),{'(0.5 mg+1 mg)/1 g':1,'(1 mg+1 mg)/1 g':4});
+ assert.deepEqual(strengths('Silver sulfadiazine','Krem'),{'10 mg/1 g':6});
+ assert.deepEqual(strengths('Betamethasone + Fusidic acid','Krem'),{'2%+0.1%':3});
+ const [steroid]=organize(groups,linked,'Krem 1mg/g+1mg/g',core.normalize);
+ const [selected]=steroid.choices.filter(c=>c.linked);
+ assert.equal(selected.name,'Sterozinil');
+ assert.equal(selected.group.products[0].strength,'0.1%+0.1%');
+ assert.equal(JSON.stringify(data),original);
+});
+
+test('strength aliases require the right combination, denominator and percentage basis',()=>{
+ const {describe,query}=require('../antibiotiket-strength');
+ const pair=get('Betamethasone + Gentamicin'),cream={formLabel:'Krem'};
+ const key=(value,item=pair,product=cream)=>describe(value,item,product).key;
+ assert.notEqual(key('0.1%+0.1%',pair,{formLabel:'Pika okulare'}),key('(1 mg+1 mg)/1 g'));
+ assert.notEqual(key('0.1%+0.1%',{name:'Other + Pair'}),key('(1 mg+1 mg)/1 g'));
+ assert.notEqual(key('1 mg/g+1 mg/ml'),key('1 mg/g+1 mg/g'));
+ assert.notEqual(key('1 mg/g+1 mg/g'),key('1 mg/ml+1 mg/ml'));
+ assert.notEqual(key('500 mg/125 mg'),key('500 mg+125 mg'));
+ assert.notEqual(key('1 % (10.18mg/g)',get('Silver sulfadiazine')),key('10 mg/g'));
+ assert.notEqual(key('0.3 g'),key('3.g'));
+ assert(!query('1000 mg').matches('875mg/125mg',get('Amoxicillin + Clavulanic acid'),{formLabel:'Tabletë'}));
+ assert(!query('400mg/57mg').matches('(400mg+57mg)/5ml',get('Amoxicillin + Clavulanic acid'),{formLabel:'Suspension oral'}));
+ assert(!query('1 mg/g+1 mg/g').matches('0.1%+0.1%',pair,{formLabel:'Pika okulare'}));
+});
+
+test('source options retain alternatives, full ranges, course length and daily-dose context',()=>{
+ const formatter=tools().regimenInfo;
+ const ref=id=>formatter(all.flatMap(a=>a.regimens).find(r=>r.id===id));
+ assert.equal(ref('M125').duration,'10 ose 14 ditë');
+ assert.equal(ref('M195').summary,'5 ose 7 mg/kg/ditë · 4 doza të barabarta/ditë');
+ assert.equal(ref('M195').label,'Doza totale në 24 orë');
+ assert.equal(ref('M140').summary,'15–20 mg TMP/kg/ditë · Në 4 doza të barabarta, çdo 6 orë · 14–21 ditë');
+ assert.equal(formatter({id:'another',doseMin:5,doseMax:7,doseUnit:'mg/dozë',interval:'q8h',daysMin:10,daysMax:14}).summary,'5–7 mg/dozë · çdo 8 orë · 10–14 ditë');
+ assert.equal(JSON.stringify(data),original);
 });
