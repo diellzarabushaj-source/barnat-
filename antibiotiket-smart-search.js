@@ -1,5 +1,5 @@
 /* DRx Antibiotics — ranked, typo-tolerant lookup. UI-only; clinical filters remain in catalog core. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.DRX_ANTIBIOTIC_SMART_SEARCH=api;})(typeof window==='object'?window:globalThis,function(){
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('./antibiotiket-strength'):root.DRX_ABX_STRENGTH);if(typeof module==='object'&&module.exports)module.exports=api;else root.DRX_ANTIBIOTIC_SMART_SEARCH=api;})(typeof window==='object'?window:globalThis,function(units){
 'use strict';
 const fold=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ß/g,'ss').replace(/\b([a-z])-(?=[a-z]{2,})/g,'$1').replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const stop=new Set(['e','te','ne','per','me','dhe','the','for','of']);
@@ -110,6 +110,16 @@ function scopedItem(item,filters,core){
  return {...item,products};
 }
 function filterAntibiotics(all,filters={},selected=[],core){
+ const {text,matches}=units.query(filters.search);
+ if(!matches||filters.scope==='indication'||filters.scope==='substance')return textResults(all,filters,selected,core);
+ const results=textResults(all,{...filters,search:text},selected,core);
+ return results.flatMap(item=>{
+  // Do not derive equivalent strengths for disputed or malformed records.
+  const products=item.products.filter(p=>!core.reviewReason(p)&&core.productInView(item,p,filters)&&matches(p.strength));
+  return products.length?[{...item,products}]:[];
+ });
+}
+function textResults(all,filters,selected,core){
  const phrase=fold(filters.search);
  // A literal brand in product mode must not fall back to a different brand
  // with a similar spelling when the requested formulation is unavailable.

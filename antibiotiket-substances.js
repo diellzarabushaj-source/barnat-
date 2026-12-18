@@ -1,23 +1,19 @@
 /* Presentation only. The patient filter owns the set of eligible AKPPM records. */
 (function(root,factory){
- const api=factory();
+ const api=factory(typeof module==='object'&&module.exports?require('./antibiotiket-strength'):root.DRX_ABX_STRENGTH);
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.DRX_ABX_SUBSTANCES=api;
-})(typeof window==='object'?window:globalThis,function(){
+})(typeof window==='object'?window:globalThis,function(units){
  'use strict';
  const order=new Intl.Collator('sq',{sensitivity:'base',numeric:true});
  const compare=(a,b)=>Number(b.linked)-Number(a.linked)||order.compare(a.name,b.name);
- // Normalize typography only. Never convert units, ratios or component totals.
- function strengthLabel(value){
-  return value.trim().replace(/\s+/g,' ').replace(/\s*([+/])\s*/g,'$1')
-   .replace(/(\d)\s*(mg|ml|g|mcg|µg)\b/gi,(_,number,unit)=>number+' '+unit.toLowerCase());
- }
- function add(rows,name,group,linked){
-  if(!rows.has(name))rows.set(name,{name,choices:[],linked:false});
-  const row=rows.get(name);
+ function add(rows,name,group,linked,key=name){
+  if(!rows.has(key))rows.set(key,{name,choices:[],linked:false});
+  const row=rows.get(key);
   const match=group.products.some(p=>linked.has(p.id));
   row.linked=row.linked||match;
   row.choices.push({name:group.brand,linked:match,group});
+  return row;
  }
  function ordered(rows){
   const result=[...rows.values()].sort(compare);
@@ -26,12 +22,14 @@
  }
  function organize(groups,linked,query,normalize){
   const fold=value=>normalize(value).replace(/[®™]/g,'');
-  const terms=fold(query).split(/\s+/).filter(Boolean);
+  const {text:rest,matches}=units.query(query);
+  const terms=fold(rest).split(/\s+/).filter(Boolean);
   const parents=new Map();
   for(const g of groups){
    // Each search hit must come from a single eligible registration.
-   const products=terms.length?g.products.filter(p=>{
-    const text=fold([g.item.name,g.item.atc,g.brand,p.formLabel,strengthLabel(p.strength)].join(' '));
+   const products=terms.length||matches?g.products.filter(p=>{
+    if(matches&&!matches(p.strength))return false;
+    const text=fold([g.item.name,g.item.atc,g.brand,p.formLabel,units.label(p.strength)].join(' '));
     const compactStrength=fold(p.strength).replace(/\s/g,'');
     return terms.every(t=>text.includes(t)||compactStrength.includes(t));
    }):g.products;
@@ -51,8 +49,15 @@
     byValue.get(value).push(p);
    }
    for(const [value,products] of byValue){
-    const name=field==='strength'?strengthLabel(value):value;
-    add(rows,name,{...group,products},linked);
+    const info=field==='strength'?units.describe(value):{text:value,key:value};
+    const row=add(rows,info.text,{...group,products},linked,info.key);
+    // Only a simple mass gets a two-unit heading. For a compound expression
+    // keep one registered label, without inventing a total or a new ratio.
+    if(row.name!==info.text&&/^\d+(?:\.\d+)? mg$/.test(info.key)){
+     const grams=[row.name,info.text].find(name=>name.endsWith(' g'));
+     if(grams)row.alias=grams;
+     row.name=info.key;
+    }
    }
   }
   return ordered(rows);
@@ -91,7 +96,7 @@
    if(current)button.setAttribute('aria-current','true');
    const body=node('span','abx-sub-body');
    body.append(node('strong','',g.brand));
-   const meta=node('span','abx-sub-meta',[p.formLabel,strengthLabel(p.strength),g.item.atc].join(' · '));
+   const meta=node('span','abx-sub-meta',[p.formLabel,units.label(p.strength),g.item.atc].join(' · '));
    if(g.products.length>1)meta.append(' · '+g.products.length+' paketime');
    if(choice.linked)meta.append(node('span','abx-sub-reference','Me referencë'));
    body.append(meta);
@@ -123,7 +128,9 @@
    const mark=node('span','abx-sub-chevron');
    mark.setAttribute('aria-hidden','true');
    const size=row.choices.length;
-   head.append(mark,node('strong','',row.name),node('span','abx-sub-total',size+(size===1?' produkt':' produkte')));
+   const title=node('strong','',row.name);
+   if(row.alias)title.append(' ',node('span','abx-sub-equivalent','('+row.alias+')'));
+   head.append(mark,title,node('span','abx-sub-total',size+(size===1?' produkt':' produkte')));
    if(row.choices.some(isSelected))head.classList.add('is-selected');
    head.addEventListener('click',()=>{
     if(!children.hidden){collapse(head);return;}
