@@ -7,26 +7,57 @@
  'use strict';
  const order=new Intl.Collator('sq',{sensitivity:'base',numeric:true});
  const compare=(a,b)=>Number(b.linked)-Number(a.linked)||order.compare(a.name,b.name);
+ // Normalize typography only. Never convert units, ratios or component totals.
+ function strengthLabel(value){
+  return value.trim().replace(/\s+/g,' ').replace(/\s*([+/])\s*/g,'$1')
+   .replace(/(\d)\s*(mg|ml|g|mcg|µg)\b/gi,(_,number,unit)=>number+' '+unit.toLowerCase());
+ }
+ function add(rows,name,group,linked){
+  if(!rows.has(name))rows.set(name,{name,choices:[],linked:false});
+  const row=rows.get(name);
+  const match=group.products.some(p=>linked.has(p.id));
+  row.linked=row.linked||match;
+  row.choices.push({name:group.brand,linked:match,group});
+ }
+ function ordered(rows){
+  const result=[...rows.values()].sort(compare);
+  for(const row of result)row.choices.sort(compare);
+  return result;
+ }
  function organize(groups,linked,query,normalize){
   const fold=value=>normalize(value).replace(/[®™]/g,'');
   const terms=fold(query).split(/\s+/).filter(Boolean);
   const parents=new Map();
   for(const g of groups){
-   // Merge identical display names only. Preserve every composition/ATC/brand id.
-   const name=g.item.name;
-   const text=fold([name,g.item.atc,g.brand].join(' '));
-   if(!terms.every(t=>text.includes(t)))continue;
-   if(!parents.has(name))parents.set(name,{name,choices:[],linked:false});
-   const parent=parents.get(name);
-   const match=g.products.some(p=>linked.has(p.id));
-   parent.linked=parent.linked||match;
-   parent.choices.push({name:g.brand,linked:match,group:g});
+   // Each search hit must come from a single eligible registration.
+   const products=terms.length?g.products.filter(p=>{
+    const text=fold([g.item.name,g.item.atc,g.brand,p.formLabel,strengthLabel(p.strength)].join(' '));
+    const compactStrength=fold(p.strength).replace(/\s/g,'');
+    return terms.every(t=>text.includes(t)||compactStrength.includes(t));
+   }):g.products;
+   if(products.length)add(parents,g.item.name,{...g,products},linked);
   }
-  const rows=[...parents.values()].sort(compare);
-  for(const row of rows)row.choices.sort(compare);
-  return rows;
+  return ordered(parents);
  }
- function mount({view,brand,core}){
+ // Partition only the current branch. Retain the exact source strings in each
+ // leaf for the existing form, strength and package controls.
+ function variants(choices,field,linked){
+  const rows=new Map();
+  for(const {group} of choices){
+   const byValue=new Map();
+   for(const p of group.products){
+    const value=p[field];
+    if(!byValue.has(value))byValue.set(value,[]);
+    byValue.get(value).push(p);
+   }
+   for(const [value,products] of byValue){
+    const name=field==='strength'?strengthLabel(value):value;
+    add(rows,name,{...group,products},linked);
+   }
+  }
+  return ordered(rows);
+ }
+ function mount({view,brand,form,strength,core,onChoose}){
   const trigger=view.querySelector('#abxSubstanceTrigger');
   const text=view.querySelector('#abxSubstanceText');
   const dialog=document.createElement('dialog');
@@ -36,65 +67,80 @@
    '<span id="abxSubstanceCount" role="status"></span></div>'+
    '<button type="button" aria-label="Mbyll" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>'+
    '<div class="abx-sub-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'+
-   '<input type="search" autocomplete="off" aria-label="Kërko substancë, produkt ose kod ATC" placeholder="Substanca, produkti ose ATC…" aria-controls="abxSubstanceList"></div>'+
+   '<input type="search" autocomplete="off" aria-label="Kërko substancë, formë, fortësi, produkt ose ATC" placeholder="Substanca, forma, fortësia…" aria-controls="abxSubstanceList"></div>'+
    '<div id="abxSubstanceList"></div>';
   view.append(dialog);
   const list=dialog.querySelector('#abxSubstanceList'),count=dialog.querySelector('#abxSubstanceCount');
   const search=dialog.querySelector('input'),dismiss=dialog.querySelector('[data-close]');
-  let groups=[],linked=new Set(),rows=[];
+  let groups=[],linked=new Set(),serial=0;
   const node=(tag,cls,content)=>{
    const el=document.createElement(tag);
    if(cls)el.className=cls;
    if(content)el.textContent=content;
    return el;
   };
+  function isSelected({group}){
+   return group.id===brand.value&&group.products.some(p=>
+    (!form.value||p.formLabel===form.value)&&(!strength.value||p.strength===strength.value));
+  }
   function productButton(choice){
-   const g=choice.group;
+   const g=choice.group,p=g.products[0];
    const button=node('button','abx-sub-option');
    button.type='button';
-   button.dataset.brandId=g.id;
-   if(brand.value===g.id)button.setAttribute('aria-current','true');
+   const current=Boolean(form.value&&strength.value&&isSelected(choice));
+   if(current)button.setAttribute('aria-current','true');
    const body=node('span','abx-sub-body');
    body.append(node('strong','',g.brand));
-   const seen=new Set();
-   for(const p of g.products){
-    const label=[p.formLabel,p.strength].filter(Boolean).join(' · ');
-    if(seen.has(label))continue;
-    seen.add(label);
-    const meta=node('span','abx-sub-meta',label);
-    if(g.products.some(v=>v.formLabel===p.formLabel&&v.strength===p.strength&&linked.has(v.id)))
-     meta.append(node('span','abx-sub-reference','Me referencë'));
-    body.append(meta);
-   }
-   const side=node('span','abx-sub-atc',g.item.atc);
-   const arrow=node('span','abx-sub-arrow',brand.value===g.id?'✓':'›');
+   const meta=node('span','abx-sub-meta',[p.formLabel,strengthLabel(p.strength),g.item.atc].join(' · '));
+   if(g.products.length>1)meta.append(' · '+g.products.length+' paketime');
+   if(choice.linked)meta.append(node('span','abx-sub-reference','Me referencë'));
+   body.append(meta);
+   const arrow=node('span','abx-sub-arrow',current?'✓':'›');
    arrow.setAttribute('aria-hidden','true');
-   button.append(body,side,arrow);
+   button.append(body,arrow);
+   button.addEventListener('click',()=>{
+    if(!list.contains(button)||!groups.some(group=>group.id===g.id&&group.products.includes(p)))return;
+    close();
+    if(!current)onChoose(g.id,{formLabel:p.formLabel,strength:p.strength});
+   });
    return button;
   }
+  const levels=[
+   {key:'parent',label:'Forma',next:'formLabel'},
+   {key:'form',label:'Fortësia',next:'strength'},
+   {key:'strength',label:'Produkti'}
+  ];
+  function branch(row,depth){
+   const level=levels[depth];
+   const section=node('section','abx-sub-group');
+   const head=node('button','abx-sub-branch abx-sub-'+level.key);
+   head.type='button';
+   head.setAttribute('aria-expanded','false');
+   const children=node('div','abx-sub-children');
+   children.id='abxSubstanceOptions'+(++serial);
+   children.hidden=true;
+   head.setAttribute('aria-controls',children.id);
+   const mark=node('span','abx-sub-chevron');
+   mark.setAttribute('aria-hidden','true');
+   const size=row.choices.length;
+   head.append(mark,node('strong','',row.name),node('span','abx-sub-total',size+(size===1?' produkt':' produkte')));
+   if(row.choices.some(isSelected))head.classList.add('is-selected');
+   head.addEventListener('click',()=>{
+    if(!children.hidden){collapse(head);return;}
+    const choices=level.next?variants(row.choices,level.next,linked).map(r=>branch(r,depth+1)):
+     row.choices.map(productButton);
+    children.replaceChildren(node('div','abx-sub-label',level.label),...choices);
+    expand(head);
+   });
+   section.append(head,children);
+   return section;
+  }
   function populate(){
-   rows=organize(groups,linked,search.value,core.normalize);
+   const rows=organize(groups,linked,search.value,core.normalize);
    count.textContent=String(rows.length);
    count.setAttribute('aria-label',rows.length+(rows.length===1?' substancë':' substanca'));
    const fragment=document.createDocumentFragment();
-   rows.forEach((row,index)=>{
-    const section=node('section','abx-sub-group');
-    const head=node('button','abx-sub-parent');
-    head.type='button';
-    head.dataset.substance=String(index);
-    head.setAttribute('aria-expanded','false');
-    const children=node('div','abx-sub-children');
-    children.id='abxSubstanceOptions'+index;
-    children.hidden=true;
-    head.setAttribute('aria-controls',children.id);
-    const size=row.choices.length;
-    const mark=node('span','abx-sub-chevron');
-    mark.setAttribute('aria-hidden','true');
-    head.append(mark,node('strong','',row.name),node('span','abx-sub-total',size+(size===1?' produkt':' produkte')));
-    if(row.choices.some(c=>c.group.id===brand.value))head.classList.add('is-selected');
-    section.append(head,children);
-    fragment.append(section);
-   });
+   for(const row of rows)fragment.append(branch(row,0));
    if(!rows.length){
     const empty=node('div','abx-sub-empty','Nuk u gjet asnjë substancë.');
     const reset=node('button','','Pastro kërkimin');
@@ -102,31 +148,38 @@
     reset.addEventListener('click',()=>{search.value='';populate();search.focus();});
     empty.append(reset);fragment.append(empty);
    }
+   list.style.removeProperty('--pinned');
    list.replaceChildren(fragment);
    list.scrollTop=0;
   }
   function collapse(head){
+   if(head.classList.contains('abx-sub-parent')){
+    // Closing a pinned header should leave that substance within reach.
+    const offset=head.parentElement.getBoundingClientRect().top-list.getBoundingClientRect().top;
+    if(offset<0)list.scrollTop+=offset;
+    list.style.removeProperty('--pinned');
+   }
    head.setAttribute('aria-expanded','false');
    head.nextElementSibling.hidden=true;
    head.nextElementSibling.replaceChildren();
   }
   function expand(head){
-   const current=list.querySelector('[aria-expanded="true"]');
-   if(current===head){collapse(head);return;}
+   const siblings=head.parentElement.parentElement;
+   const current=siblings.querySelector(':scope > .abx-sub-group > [aria-expanded="true"]');
    const top=head.getBoundingClientRect().top-list.getBoundingClientRect().top;
    if(current)collapse(current);
    const panel=head.nextElementSibling;
-   panel.replaceChildren(...rows[Number(head.dataset.substance)].choices.map(productButton));
    panel.hidden=false;
    head.setAttribute('aria-expanded','true');
+   if(head.classList.contains('abx-sub-parent'))list.style.setProperty('--pinned',head.offsetHeight+'px');
    const newTop=head.getBoundingClientRect().top-list.getBoundingClientRect().top;
-   const space=Math.max(0,list.clientHeight-head.offsetHeight-Math.min(panel.offsetHeight,150));
+   const space=Math.max(0,list.clientHeight-head.offsetHeight-Math.min(panel.offsetHeight+12,list.clientHeight*.55));
    list.scrollTop+=newTop-Math.max(0,Math.min(top,space));
   }
   function close(){
    if(dialog.open){dialog.close();trigger.focus({preventScroll:true});}
    trigger.setAttribute('aria-expanded','false');
-   list.replaceChildren();rows=[];search.value='';
+   list.replaceChildren();search.value='';
   }
   function open(){
    if(trigger.disabled||dialog.open)return;
@@ -159,26 +212,15 @@
    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close();
   });
   search.addEventListener('input',populate);
-  list.addEventListener('click',e=>{
-   const head=e.target.closest('[data-substance]');
-   if(head){expand(head);return;}
-   const option=e.target.closest('[data-brand-id]');
-   if(!option)return;
-   const id=option.dataset.brandId;
-   if(!groups.some(group=>group.id===id))return;
-   close();
-   if(brand.value===id)return;
-   brand.value=id;
-   brand.dispatchEvent(new Event('change',{bubbles:true}));
-  });
   dialog.addEventListener('keydown',e=>{
    if(e.key==='Escape'){e.preventDefault();close();return;}
-   const head=e.target.closest('[data-substance]');
+   const head=e.target.closest('.abx-sub-branch');
    if(e.key==='ArrowRight'&&head&&head.getAttribute('aria-expanded')==='false'){
-    e.preventDefault();expand(head);return;
+    e.preventDefault();head.click();return;
    }
    if(e.key==='ArrowLeft'&&list.contains(e.target)){
-    const parent=e.target.closest('.abx-sub-group')?.querySelector('[aria-expanded="true"]');
+    const parent=head?.getAttribute('aria-expanded')==='true'?head:
+     e.target.closest('.abx-sub-children')?.previousElementSibling;
     if(parent){e.preventDefault();collapse(parent);parent.focus();}
     return;
    }
@@ -190,5 +232,5 @@
   });
   return {sync,close};
  }
- return Object.freeze({organize,mount});
+ return Object.freeze({organize,variants,mount});
 });

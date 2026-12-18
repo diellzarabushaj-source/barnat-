@@ -70,7 +70,7 @@
  function mount({view,core,render,filters,choices,hasReference}){
   const get=id=>view.querySelector('#abx'+id),age=get('ChildAge'),unit=get('AgeUnit'),weight=get('ChildWeight');
   const brand=get('ProductBrand'),form=get('ProductForm'),strength=get('ProductStrength'),pack=get('ProductPack');
-  const picker=window.DRX_ABX_SUBSTANCES.mount({view,brand,core});
+  const picker=window.DRX_ABX_SUBSTANCES.mount({view,brand,form,strength,core,onChoose:selectVariant});
   const fields=[brand,form,strength,pack],switches=view.querySelectorAll('[data-population]');
   function clearProduct(from=0){for(const node of fields.slice(from))node.value='';}
   function clearChild(){age.value='';weight.value='';unit.value='years';}
@@ -150,11 +150,14 @@
    const g=available.find(g=>g.products.some(p=>p.id===id));
    if(!g)return false;
    const product=g.products.find(p=>p.id===id);
-   clearProduct();
-   brand.value=g.id;
-   pending=product;
-   try{render();}finally{pending=null;}
+   selectVariant(g.id,product);
    return pack.value===id;
+  }
+  function selectVariant(brandId,variant){
+   clearProduct();
+   brand.value=brandId;
+   pending=variant;
+   try{render();}finally{pending=null;}
   }
   function sync(items){
    filters.patient=syncChild();
@@ -196,7 +199,7 @@
    if(strength.value)products=products.filter(p=>p.strength===strength.value);
    const packs=strength.value?products.map(p=>[p.id,[p.packaging,p.registration,'#'+p.sourceRow].join(' · ')]):[];
    options(pack,packs,'Zgjidh paketimin',true);
-   if(pending)pack.value=pending.id;
+   if(pending?.id)pack.value=pending.id;
    get('PackField').hidden=packs.length<2;
    if(pack.value)products=products.filter(p=>p.id===pack.value);
    get('ClearProduct').hidden=!group;
