@@ -181,13 +181,31 @@
     'Pa dozë të lidhur me udhëzimin për këtë përzgjedhje. Shih burimet te detajet.')+'</div>':'';
   return '<div class="abx-inline-dose">'+menu+reference+fallback+'</div>';
  }
- function reviewOptions(){
-  const alternatives=patient.linkedProducts();
+ function reviewOptions(sameDrug){
+  let alternatives=patient.linkedProducts();
+  if(sameDrug){
+   // No substitution. Show only an exact registration with its own draft
+   // for this indication, ingredient, route, population and allergy history.
+   alternatives=alternatives.filter(({item})=>item.id===sameDrug.id).map(({item,products})=>{
+    const matching=products.filter(p=>{
+     if(p.id===sameDrug.products[0].id||p.route!==sameDrug.products[0].route)return false;
+     let supported=false;
+     clinicalTools.catalogDose({...item,products:[p]},filters,c=>{
+      if(window.DRX_ABX_SIGNATURE.plan(c,core)?.options)supported=true;
+     });
+     return supported;
+    });
+    return {item,products:matching};
+   }).filter(g=>g.products.length);
+   if(!alternatives.length)return '';
+  }
   if(!alternatives.length&&(filters.search||filters.route||filters.form||filters.group||filters.subgroup||filters.selectedOnly))
    return '<button type="button" class="abx-back-indication" data-relax-search>Pastro kufizimet e kërkimit</button>';
   if(!alternatives.length)return '<button type="button" class="abx-back-indication" data-back-indication>Shih indikacionin pa produkt</button>';
   const total=alternatives.reduce((sum,g)=>sum+g.products.length,0);
-  return '<details id="abxReferenceOptions"><summary>Shih '+total+(total===1?' produkt':' produkte')+' me referencë</summary>'+
+  const heading=sameDrug?'E njëjta substancë · '+total+(total===1?' produkt me signaturë':' produkte me signaturë'):
+   'Shih '+total+(total===1?' produkt':' produkte')+' me referencë';
+  return '<details id="abxReferenceOptions"><summary>'+heading+'</summary>'+
    '<p>Kontrollo kushtet e udhëzimit para zgjedhjes. Produktet nuk janë zëvendësime të barasvlershme.</p>'+
    alternatives.map(({item,products})=>'<section><h3>'+esc(item.name)+'</h3>'+clinicalTools.reviewContext(item,filters)+
     products.map(p=>'<button type="button" data-pick-reference="'+esc(p.id)+'"><span><b>'+esc(p.brand)+'</b> · '+esc(p.formLabel)+' · '+esc(presentation(item,p).text)+
@@ -203,6 +221,7 @@
   result.focus({preventScroll:true});
   result.scrollIntoView({block:'nearest'});
  });
+ let lastReference='';
  function render(){
   $('abxChooseInfection').hidden=Boolean(filters.indication);
   const activeFilters=['group','subgroup','route','form'].filter(k=>filters[k]).length+Number(Boolean(view.dataset.searchScope&&view.dataset.searchScope!=='all'));
@@ -225,10 +244,16 @@
   }
   const result=$('abxPickedResult');
   result.hidden=!specific||!filters.population||filters.incomplete||Boolean(filters.patient&&!filters.patient.ready);
-  result.replaceChildren();
+  // UI-only actions (opening the directory, expanding details) must not
+  // erase a course. Any change in clinical context invalidates it immediately.
+  const referenceKey=result.hidden?'':JSON.stringify([filters.indication,filters.population,filters.patient?.label,
+   filters.pregnancy,filters.allergies,filters.route,filters.form,picked.id,picked.products[0].id]);
+  const refreshReference=!referenceKey||referenceKey!==lastReference||!result.querySelector('.abx-signature');
+  if(refreshReference)result.replaceChildren();
+  lastReference='';
   if(specific){
    $('abxChoicePanel').replaceChildren();
-   if(!result.hidden){
+   if(!result.hidden&&refreshReference){
     const drafts=[];
     const reference=clinicalTools.catalogDose(picked,filters,context=>drafts.push(context));
     const missing=reference?'':clinicalTools.missingReason(picked,filters);
@@ -240,11 +265,15 @@
      '<div class="abx-gap"><p>'+esc(missing)+'</p>'+clinicalTools.sourceLink(picked,filters)+'</div>'+reviewOptions();
     result.innerHTML='<section class="abx-picked-result'+(reference?'':' is-unmatched')+'">'+head+
      '<div class="abx-case">'+context+'</div>'+content+'</section>';
-    result.querySelectorAll('[data-signature-slot]').forEach((slot,index)=>{
-     window.DRX_ABX_SIGNATURE?.mount(slot,drafts[index],core);
-    });
+    const slots=result.querySelectorAll('[data-signature-slot]');
+    slots.forEach((slot,index)=>window.DRX_ABX_SIGNATURE?.mount(slot,drafts[index],core));
+    if(slots.length===1&&slots[0].querySelector('.abx-sig-reason')){
+     const choices=reviewOptions(picked);
+     if(choices)slots[0].insertAdjacentHTML('beforeend',choices);
+    }
    }
   }else $('abxChoicePanel').innerHTML=clinicalTools.renderChoices(filters,visible);
+  lastReference=referenceKey;
   // A catalog match is not a therapeutic alternative, particularly during pregnancy.
   const guided=Boolean(filters.indication&&(filters.allergies.length||filters.pregnancy||specific));
   $('abxShowCatalog').hidden=!guided;

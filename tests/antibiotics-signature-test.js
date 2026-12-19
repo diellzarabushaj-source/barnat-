@@ -84,12 +84,61 @@ test('no draft survives a contraindication, incomplete selection, missing source
  assert(!plan('PiYELOSEPTYL','25 mg/5 ml','Cistit akut',patient(4,18))?.options);
  assert(!plan('CLAREM 500','500 mg','Sinusit akut bakterial',null,{pregnancy:'pregnancy'})?.options);
  assert(plan('CLAREM 500','500 mg','Sinusit akut bakterial',null,{pregnancy:''}).statusNeeded);
- assert(!plan('Anaerobex','500 mg','Amebiazë intestinale akute')?.options);
+ assert.equal(line(plan('Anaerobex','500 mg','Amebiazë intestinale akute'),5),'');
  assert.doesNotMatch(fs.readFileSync(require.resolve('../antibiotiket-signature'),'utf8'),/localStorage|sessionStorage|fetch\(|postMessage|console\.|innerHTML/);
 });
-test('the review matrix covers every quick-reference indication, including the four exceptions',()=>{
+test('the review matrix covers every quick-reference indication, including conditional product-specific examples',()=>{
  const {rows,report}=require('../scripts/audit-antibiotic-signatures').audit();
  assert.equal(report,fs.readFileSync(require.resolve('../docs/antibiotics-signature.md'),'utf8'));
- assert.deepEqual(rows.filter(r=>!r.count).map(r=>r.substance).sort(),['Metronidazole',...Array(3).fill('Phenoxymethylpenicillin')]);
+ assert.equal(rows.filter(r=>r.count).length,54);
+ assert.equal(rows.filter(r=>r.kinds[0].has('iu')).length,3);
  assert.equal(new Set(rows.map(r=>r.indication)).size,19);
+});
+
+test('amoxicillin comparison ranges can only suppress a fixed example',()=>{
+ const otitis=(age,kg)=>plan('ALMACIN ®','250 mg/5 ml','Otit media akut',patient(age,kg));
+ for(const [age,kg] of [[3,8.333],[3,37.501],[6,14],[6,16.666],[3,41]]){
+  const draft=otitis(age,kg);
+  assert(!draft.options);
+  assert.match(draft.reason,/peshën/);
+ }
+ for(const [age,kg] of [[3,8.334],[3,37.5],[6,16.667],[12,40]])assert(otitis(age,kg).options);
+ const combo=kg=>plan('Betamox','(250 mg+62.5 mg)/5 ml','Otit media akut',patient(7,kg));
+ for(const kg of [12.49,37.501,40])assert(!combo(kg).options);
+ for(const kg of [12.5,37.5])assert(combo(kg).options);
+});
+test('adult Ospen instructions use distinct IU sources, exact packs and explicit eligibility',()=>{
+ const gas=['OSPEN 1.5 - Filmtabletten','1500000 IU','Faringjit streptokoksik'];
+ const sinus=['OSPEN 1.0 - Filmtabletten','1000000 IU','Sinusit akut bakterial'];
+ for(const args of [gas,[gas[0],gas[1],'Tonsilit streptokoksik'],sinus]){
+  const ctx=select(...args),draft=sig.plan(ctx,core),p=ctx.item.products[0];
+  const day=args===sinus?5:10,max=args===sinus?160:120;
+  const line=(weight,confirmIU=true,days=day)=>sig.sentence(draft,draft.options[0],days,{weight,confirmIU});
+  for(const w of ['','-1',40,'1e2',max+0.001,'70 kg','70..1'])assert.equal(line(w),'');
+  assert.equal(line(70,false),'');
+  assert.equal(line(70,true,day===5?10:5),'');
+  for(const w of ['40,001',70,max])assert.match(line(w),args===sinus?/4 herë.+5 ditë/:/çdo 12 orë.+10 ditë/);
+  for(const patch of [{registration:'x'},{manufacturer:'x'},{activeIngredient:'x'},{strength:'500 mg'},{packaging:'x'},{id:'x'}]){
+   assert(!sig.plan({...ctx,item:{...ctx.item,products:[{...p,...patch}]}},core)?.options);
+  }
+  assert(!sig.plan({...ctx,url:'https://example.test'},core)?.options);
+  assert(!plan(...args,patient(14,49))?.options);
+  for(const extra of [{allergies:['penicillin']},{pregnancy:'pregnancy'},{pregnancy:''}])assert(!plan(...args,null,extra)?.options);
+ }
+ assert(!plan(gas[0],gas[1],sinus[2])?.options);
+ assert(!plan(sinus[0],sinus[1],gas[2])?.options);
+ assert(!plan('OSPEN ® 1500',gas[1],gas[2])?.options);
+});
+test('equal halves are confined to the verified reference pair and exact Anaerobex presentation',()=>{
+ const ctx=select('Anaerobex','500 mg','Amebiazë intestinale akute'),p=ctx.item.products[0];
+ const draft=sig.plan(ctx,core),option=draft.options[0];
+ assert.equal(sig.sentence(draft,option,7),'');
+ assert.equal(sig.sentence(draft,option,7,{confirmIU:true}),'');
+ assert.equal(sig.sentence(draft,option,11,{confirmSplit:true}),'');
+ assert.match(sig.sentence(draft,option,5,{confirmSplit:true}),/1 tabletë e gjysmë/);
+ for(const patch of [{registration:'x'},{brand:'x'},{id:'x'},{form:'Tablet'},{strength:'400 mg'},{packaging:'x'},{manufacturer:'x'}]){
+  assert(!sig.plan({...ctx,item:{...ctx.item,products:[{...p,...patch}]}},core)?.options);
+ }
+ assert(!sig.plan({...ctx,lines:[['','750 mg','3 herë/ditë','5–10 ditë']]},core)?.options);
+ assert(!sig.plan({...ctx,url:'https://example.test'},core)?.options);
 });

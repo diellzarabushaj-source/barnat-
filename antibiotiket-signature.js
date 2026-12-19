@@ -96,7 +96,6 @@
    return [option('250 mg','4 herë/ditë',true),option('500 mg','4 herë/ditë',true),
     option('500 mg','2 herë/ditë',true),option('1 000 mg','2 herë/ditë',true)].filter(Boolean);
   if(['250–500 mg','250 mg ose 500 mg'].includes(dose))return [option('250 mg',freq,true),option('500 mg',freq,true)].filter(Boolean);
-  if(p.atc==='J01XD01'&&dose==='500 mg ose 750 mg')return [option('500 mg',freq,true)].filter(Boolean);
   const fixed=option(dose);
   if(fixed&&['Gra','Burra'].includes(band))fixed.label=band;
   return fixed?[fixed]:[];
@@ -104,6 +103,67 @@
  // ZITHROMAX label §2.3, table 6: printed example weights only. No
  // interpolation, nearest-weight matching or transfer to another concentration.
  const azithroExamples=new Map([[8,'2,5'],[17,'5'],[25,'7,5'],[33,'10'],[40,'12,5']]);
+ // Adult foreign references, restricted to the selected Kosovo registration.
+ // The IU courses are independent of NICE. Never transform the mg line, infer
+ // tablet divisibility from a score, or promote these examples to a release.
+ const ospenSmPC='https://medikamente.basg.gv.at/documents/15535__DOTC_FACH_INFO.pdf';
+ const anaerobexSmPC='https://medikamente.basg.gv.at/documents/16494__DOTC_FACH_INFO.pdf';
+ const sinusIU='https://www.sundhed.dk/sundhedsfaglig/information-til-praksis/hovedstaden/almen-praksis/patientbehandling/laegemidler/antibiotikavejledning/a04-oevre-luftveje-og-oerer/akut-sinuitis/';
+ const gasIU='https://koroun.nil.gov.pl/wp-content/uploads/2026/02/Rekomendacje%20GDO_2025%20strona.pdf#page=39';
+ const mgOnly={reason:'Ky produkt është në IU. Nuk bëhet konvertim nga mg. Kontrollo dokumentin e produktit.'};
+ function matchesPack(p,maker,ingredient){
+  return p.form==='Film coated tablet'&&p.route==='PO'&&p.manufacturer===maker&&
+   p.authorizationHolder===maker&&p.activeIngredient===ingredient;
+ }
+ function ospen(p,context){
+  const {profile,filters,url}=context;
+  if(filters.population!==adult||!matchesPack(p,'Sandoz GmbH, Austria','Phenoxymethylpenicillin Potassium')||
+    p.packaging!=='Box containing 3 blisters x 10 film coated tablets (30 tablets)')return mgOnly;
+  const sinus=profile?.id==='sinus-adult'&&filters.indication==='COND-09ff5a5ec8e3'&&
+   url==='https://www.nice.org.uk/guidance/ng79/chapter/Recommendations'&&
+   p.id==='PRD-cdbddb5d0df4f9'&&p.registration==='MA-0130/17/06/2022'&&
+   p.brand==='OSPEN 1.0 - Filmtabletten'&&p.strength==='1000000 IU';
+  const throat=profile?.id==='throat-adult'&&['COND-8c37c186481b','COND-272a5b4200f4'].includes(filters.indication)&&
+   url==='https://www.nice.org.uk/guidance/ng84/chapter/Recommendations'&&
+   p.id==='PRD-99b5d0f64d91fa'&&p.registration==='MA-0131/17/06/2022'&&
+   p.brand==='OSPEN 1.5 - Filmtabletten'&&p.strength==='1500000 IU';
+  if(!sinus&&!throat)return mgOnly;
+  if(filters.pregnancy!=='nonpregnant')return filters.pregnancy?mgOnly:{statusNeeded:true};
+  // SmPC 4.2: at least 25,000 IU/kg/day. Fixed example filter only.
+  // GAS uses the 3 million IU/day end of recommendation 4. No weight-based dose.
+  const iu=sinus?{
+   source:sinusIU,name:'Sundhed.dk · sinusit',upper:160,
+   scope:'Vetëm për sinusit akut bakterial të pakomplikuar. SmPC kërkon edhe 3 ditë pas zhdukjes së simptomave. Kontrollo kohëzgjatjen.',
+   schedule:'1 000 000 IU për marrje · 4 herë në ditë · 5 ditë',
+   check:'Verifikova indikacionin dhe kohëzgjatjen në dokumentin vendor.'
+  }:{
+   source:gasIU,name:'KOROUN · rekomandimi 4',upper:120,
+   scope:'Për S. pyogenes të konfirmuar. Burimi jep 2–3 milionë IU në ditë.',
+   schedule:'1 500 000 IU për marrje · çdo 12 orë · 10 ditë',
+   check:'Konfirmoj S. pyogenes dhe skemën me 3 milionë IU në ditë.'
+  };
+  return {pediatric:false,kind:'tablet',iu,options:[{quantity:'1 tabletë',frequency:sinus?times['4 herë/ditë']:times['çdo 12 orë'],
+   days:sinus?[5]:[10]}]};
+ }
+ function amoeba(p,context){
+  const {filters,url,lines}=context;
+  if(filters.population!==adult||p.id!=='PRD-89a12748febeb3'||p.registration!=='RMA-03582/10/01/2024'||
+   p.brand!=='Anaerobex'||p.strength!=='500 mg'||p.packaging!=='14 film coated tablets'||
+   !matchesPack(p,'G.L. Pharma GmbH, Austria','metronidazole')||
+   url!=='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4920fcf7-5ceb-46e9-82e0-dc508900bb91'||lines.length!==1)return null;
+  const intestinal=filters.indication==='COND-075123aad6a9'&&lines[0].join('|')==='Dizenteri amebike akute|750 mg|3 herë/ditë|5–10 ditë';
+  const hepatic=filters.indication==='COND-3ffcfb4f7160'&&lines[0].join('|')==='Absces amebik hepatik|500 mg ose 750 mg|3 herë/ditë|5–10 ditë';
+  if(!intestinal&&!hepatic)return null;
+  if(filters.pregnancy!=='nonpregnant')return filters.pregnancy?null:{statusNeeded:true};
+  const fixed={frequency:times['3 herë/ditë'],days:courses['5–10 ditë']};
+  const options=[{...fixed,quantity:'1 tabletë e gjysmë',label:'750 mg · 1½ tableta',split:true}];
+  if(hepatic)options.unshift({...fixed,quantity:'1 tabletë',label:'500 mg · 1 tabletë'});
+  return {pediatric:false,kind:'tablet',options,choose:hepatic};
+ }
+ function weightMatches(iu,weight){
+  const raw=String(weight??'').trim().replace(',','.');
+  return /^\d{1,3}(?:\.\d{1,3})?$/.test(raw)&&Number(raw)>40&&Number(raw)<=iu.upper;
+ }
  function plan(context,core){
   if(!context)return null;
   const {item,filters,lines,route,profile,row,population,url}=context;
@@ -120,11 +180,25 @@
   if(profile&&(!profile.conditionIds.includes(indication)||row.substanceId!==item.id||!core.referenceMatchesProduct(row,p)))return null;
   if(row?.context&&row.context!==pregnancy)return pregnancy?null:{statusNeeded:true};
   if((profile?.nonPregnantOnly&&pregnancy!=='nonpregnant')||(!profile&&pregnancy==='pregnancy'))return null;
-  if(p.atc==='J01CE02')return {reason:'Fortësia është në IU dhe doza në mg. Verifiko barasvlerën në dokumentin e produktit.'};
+  if(p.atc==='J01CE02')return ospen(p,context);
+  if(p.atc==='J01XD01'&&['COND-075123aad6a9','COND-3ffcfb4f7160'].includes(indication))
+   return amoeba(p,context)||{reason:unsupported};
   if(!kind&&/ml/i.test(p.strength))return {reason:'Verifiko formën dhe përqendrimin pas përgatitjes.'};
   if(!kind||(kind==='topical')!==(route==='TOP'))return {reason:route==='TOP'?
    'Verifiko përqendrimin e preparatit për lëkurë.':unsupported};
+  // Reject a fixed age-band example outside the comparison label's daily
+  // range. Never use these checks to compute or rescale a patient dose.
+  if(pediatric&&p.atc==='J01CA04'){
+   const daily={'125 mg':375,'250 mg':750,'500 mg':1500}[lines[0][1]],kg=patient.kg;
+   if(lines.length!==1||lines[0][2]!=='3 herë/ditë'||!daily)return null;
+   if(kg<40?(daily>90*kg||daily<20*kg):daily!==1500)
+    return {reason:'Skema sipas moshës nuk përputhet me peshën. Verifiko dozën sipas kg para përdorimit.',
+     source:strength==='125mg/5ml'?'https://www.medicines.org.uk/emc/product/10892/smpc':'https://www.medicines.org.uk/emc/product/10891/smpc'};
+  }
   if(pediatric&&kind==='liquid'){
+   if(p.atc==='J01CR02'&&strength==='(250mg+62.5mg)/5ml'&&(patient.kg<12.5||patient.kg>37.5))
+    return {reason:'Skema fikse e këtij suspensioni nuk përputhet me peshën. Verifiko dozën sipas kg.',
+     source:'https://www.medicines.org.uk/emc/product/4237/smpc'};
    if(p.atc==='J01FA09'&&(patient.months<6||patient.months>=144))return {reason:'Kontrollo kufijtë e moshës për këtë suspension të klaritromicinës.'};
    if(p.atc==='J01CR02'&&patient.kg>=40)return {reason:'Në peshë ≥40 kg, kontrollo formën dhe skemën në dokumentin e produktit.'};
   }
@@ -145,8 +219,10 @@
   return {pediatric,kind,options,choose:options.length>1||lines.length>1||options[0].choose===true,
    suspension:kind==='liquid'&&/suspension/i.test(p.form)};
  }
- function sentence(plan,option,days){
+ function sentence(plan,option,days,checks={}){
   if(!plan?.options?.includes(option)||!option.days.includes(days))return '';
+  if(plan.iu&&(!weightMatches(plan.iu,checks.weight)||checks.confirmIU!==true))return '';
+  if(option.split&&checks.confirmSplit!==true)return '';
   const verb=plan.pediatric?'Jepi':'Merr';
   if(option.topical)return 'Aplikoje në lëkurën e prekur '+option.frequency+' për '+days+' ditë.';
   if(plan.kind==='sachet')return 'Trete përmbajtjen e 1 qeseje në ujë dhe pije menjëherë, një herë të vetme.';
@@ -178,42 +254,116 @@
    return;
   }
   if(draft.reason){
-   add(slot,'p',draft.reason,'abx-sig-reason');
+   const note=add(slot,'p',draft.reason+' ','abx-sig-reason');
+   if(draft.source)cite(note,draft.source,'SmPC krahasues');
    return;
   }
-  slot.className='abx-signature';
-  add(slot,'div','Signatura · për verifikim','abx-sig-label');
-  const {options,choose}=draft;
-  let option=choose?null:options[0],duration=null;
-  function buttons(parent,title,values,label,select){
+  const {options,choose,iu}=draft;
+  let option=choose?null:options[0],duration=null,checks={};
+  const mg=slot.nextElementSibling;
+  if(iu&&!mg?.matches('[data-mg-reference]'))return;
+  const card=add(slot,'div','','abx-signature');
+  add(card,'div','Signatura · për verifikim','abx-sig-label');
+  function cite(parent,href,name){
+   const a=add(parent,'a',name+' ↗');
+   a.href=href;
+   a.target='_blank';
+   a.rel='noopener noreferrer';
+  }
+  function checkbox(parent,title,onChange){
+   const label=add(parent,'label','','abx-sig-check');
+   const input=add(label,'input','');
+   input.type='checkbox';
+   input.autocomplete='off';
+   add(label,'span',title);
+   input.addEventListener('change',()=>{onChange(input.checked);update();});
+   return input;
+  }
+  function buttons(parent,title,values,label,select,active){
    const field=add(parent,'fieldset','','abx-sig-field');
    add(field,'legend',title);
    for(const value of values){
     const button=add(field,'button',label(value));
     button.type='button';
-    button.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-pressed',String(active===value));
     button.addEventListener('click',()=>{
      for(const b of field.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
      select(value);
     });
    }
+   return field;
   }
-  if(choose)buttons(slot,options.length===1?'Konfirmo skemën fikse':'Zgjidh skemën',options,o=>o.label,
+  if(iu){
+   // Keep the two independently sourced courses mutually exclusive.
+   const tabs=buttons(slot,'Burimi i dozës',['NICE në mg','Skema në IU'],x=>x,selected=>{
+    const show=selected==='Skema në IU';
+    if(show===mg.hidden)return;
+    card.hidden=!show;
+    mg.hidden=show;
+    checks={};
+    weight.value='';
+    confirm.checked=false;
+    confirm.disabled=true;
+    hint.textContent='';
+    update();
+   },'NICE në mg');
+   slot.prepend(tabs);
+   card.hidden=true;
+   const grid=add(card,'div','','abx-iu-grid');
+   const evidence=add(grid,'div','');
+   const inputs=add(grid,'div','');
+   add(evidence,'strong',iu.schedule,'abx-sig-schedule');
+   add(evidence,'p',iu.scope+' Pa konvertim nga mg.','abx-sig-info');
+   const sources=add(evidence,'div','','abx-sig-links');
+   cite(sources,iu.source,iu.name);
+   cite(sources,ospenSmPC,'SmPC · Austri');
+   add(evidence,'p','Verifiko dokumentin vendor dhe funksionin renal. Në anuri kërkohet përshtatje.','abx-sig-info');
+   const field=add(inputs,'label','','abx-sig-weight');
+   add(field,'span','Pesha e matur (kg)');
+   const weight=add(field,'input','');
+   weight.type='text';
+   weight.inputMode='decimal';
+   weight.autocomplete='off';
+   weight.placeholder='kg';
+   const hint=add(inputs,'p','','abx-sig-info');
+   hint.setAttribute('role','status');
+   const confirm=checkbox(inputs,iu.check,checked=>{checks.confirmIU=checked;});
+   confirm.disabled=true;
+   weight.addEventListener('input',()=>{
+    checks={weight:weight.value};
+    confirm.checked=false;
+    confirm.disabled=!weightMatches(iu,weight.value);
+    hint.textContent=confirm.disabled&&weight.value?'Shembulli vlen vetëm për peshë mbi 40 kg dhe deri në '+iu.upper+' kg. Kontrollo skemën individuale.':'';
+    update();
+   });
+  }
+  if(choose)buttons(card,options.length===1?'Konfirmo skemën fikse':'Zgjidh skemën',options,o=>o.label,
    selected=>{if(selected===option)return;option=selected;refreshCourse();});
-  const coursesBox=add(slot,'div','');
-  const output=add(slot,'p','','abx-sig-text');
+  const coursesBox=add(card,'div','');
+  // Keep the strength beside the sentence even when the heading has scrolled away.
+  const product=context.item.products[0];
+  const strengthLabel=window.DRX_ABX_STRENGTH.describe(product.strength,context.item,product).text;
+  const identity=add(card,'p',product.brand+' · '+strengthLabel.replace(/(\d)(?=(\d{3})+ IU$)/g,'$1 '),'abx-sig-product');
+  const output=add(card,'p','','abx-sig-text');
   output.setAttribute('role','status');
-  const tip=add(slot,'p','','abx-sig-tip');
+  const tip=add(card,'p','','abx-sig-tip');
   function update(){
-   output.textContent=sentence(draft,option,duration);
-   output.hidden=!output.textContent;
-   tip.hidden=output.hidden||draft.kind!=='liquid';
-   tip.textContent=tip.hidden?'':(draft.suspension?'Tunde shishen para çdo doze. ':'')+'Mat sasinë me shiringë orale të shkallëzuar në mL.';
+   output.textContent=sentence(draft,option,duration,checks);
+   identity.hidden=output.hidden=!output.textContent;
+   tip.hidden=output.hidden||(!iu&&draft.kind!=='liquid');
+   tip.textContent=tip.hidden?'':iu?'Merre 1 orë para ushqimit me një gotë ujë.':
+    (draft.suspension?'Tunde shishen para çdo doze. ':'')+'Mat sasinë me shiringë orale të shkallëzuar në mL.';
   }
   function refreshCourse(){
    coursesBox.replaceChildren();
+   checks={};
    duration=option?.days.length===1?option.days[0]:null;
-   if(option&&duration===null)buttons(coursesBox,'Zgjidh kohëzgjatjen',option.days,n=>n+' ditë',n=>{duration=n;update();});
+   if(option?.split){
+    const note=add(coursesBox,'p','Anaerobex 500 mg · Austri · ','abx-sig-info');
+    cite(note,anaerobexSmPC,'SmPC · §3');
+    checkbox(coursesBox,'Fletëudhëzimi vendor lejon ndarjen në dy doza të barabarta.',checked=>{checks.confirmSplit=checked;});
+   }
+   if(option&&duration===null)buttons(coursesBox,'Zgjidh kohëzgjatjen',option.days,n=>n+' ditë',n=>{duration=n;update();}).classList.add('abx-sig-days');
    update();
   }
   refreshCourse();

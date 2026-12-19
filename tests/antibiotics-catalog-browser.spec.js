@@ -581,6 +581,9 @@ for(const width of [320,1440])test('Pregnancy context follows the patient group 
 async function chooseProduct(page,label,override){
  const combo='Amoxicillin + Clavulanic acid';
  const [substance,form,strength]={
+  'OSPEN 1.5 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1500000 IU'],
+  'OSPEN 1.0 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1000000 IU'],
+  'Anaerobex':['Metronidazole','Tabletë','500 mg'],
   'ALMACIN ®':['Amoxicillin','Suspension oral','250 mg/5 ml'],
   'Amoxi-Denk':['Amoxicillin','Tabletë','500 mg'],
   'CLAREM 500':['Clarithromycin','Tabletë','500 mg'],
@@ -1056,9 +1059,17 @@ for(const width of [320,1440])test('selected pediatric signature requires a dura
  await row.getByRole('button',{name:'7 ditë'}).click();
  await expect(sig).toHaveText('Jepi 5 mL nga goja, 3 herë në ditë, për 7 ditë.');
  await expect(row.locator('.abx-sig-tip')).toContainText('shiringë orale');
+ await expect(row.locator('.abx-sig-product')).toContainText('ALMACIN ® · 250 mg/5 ml');
  await expect(row.locator('.abx-dose-line')).toContainText('250 mg');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await ui('ShowCatalog').click();
+ await expect(sig).toContainText('për 7 ditë.');
+ await ui('ShowCatalog').click();
+ await expect(sig).toContainText('për 7 ditë.');
  await ui('ChildAge').fill('6');
+ await expect(sig).toHaveCount(0);
+ await expect(row.locator('.abx-sig-reason')).toContainText('peshën');
+ await ui('ChildWeight').fill('21');
  await expect(sig).toBeHidden();
  await row.getByRole('button',{name:'5 ditë'}).click();
  await expect(sig).toHaveText('Jepi 10 mL nga goja, 3 herë në ditë, për 5 ditë.');
@@ -1107,4 +1118,79 @@ test('selected pediatric combination keeps the fixed schedule separate from the 
  await expect(sig).toHaveText('Jepi 5 mL nga goja, 3 herë në ditë, për 6 ditë.');
  await chooseProduct(page,'Betamox Plus 400');
  await expect(sig).toHaveCount(0);
+});
+
+for(const width of [320,1440])test('IU reference stays separate from mg and requires a matching adult and source at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:880});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await page.locator('[data-population="Të rritur"]').click();
+ await ui('Pregnancy').selectOption('nonpregnant');
+ await ui('CatalogIndication').selectOption({label:'Faringjit streptokoksik'});
+ await chooseProduct(page,'OSPEN 1.5 - Filmtabletten');
+ const result=ui('PickedResult'),mg=result.locator('[data-mg-reference]'),sig=result.locator('.abx-sig-text');
+ await expect(mg).toBeVisible();
+ await result.getByRole('button',{name:'Skema në IU'}).click();
+ await expect(mg).toBeHidden();
+ await expect(result.locator('.abx-sig-schedule')).toContainText('1 500 000 IU');
+ const weight=result.getByRole('textbox'),confirm=result.getByRole('checkbox');
+ await weight.fill('40');
+ await expect(confirm).toBeDisabled();
+ await weight.fill('71,5');
+ await confirm.check();
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, çdo 12 orë, për 10 ditë.');
+ await expect(result.locator('.abx-sig-product')).toContainText('1 500 000 IU');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await weight.fill('74');
+ await expect(confirm).not.toBeChecked();
+ await expect(sig).toBeHidden();
+ await confirm.check();
+ await result.getByRole('button',{name:'NICE në mg'}).click();
+ await expect(mg).toBeVisible();
+ await expect(sig).toBeEmpty();
+ await result.getByRole('button',{name:'Skema në IU'}).click();
+ await expect(weight).toHaveValue('');
+ await expect(confirm).toBeDisabled();
+ await ui('CatalogIndication').selectOption({label:'Sinusit akut bakterial'});
+ await expect(result.locator('.abx-sig-schedule')).toHaveCount(0);
+ const options=result.locator('#abxReferenceOptions');
+ await options.locator('summary').click();
+ await expect(options.locator('button')).toHaveCount(1);
+ await expect(options.locator('button')).toContainText('OSPEN 1.0');
+ await options.locator('button').click();
+ await expect(result.locator('.abx-case')).toContainText('OSPEN 1.0');
+ await result.getByRole('button',{name:'Skema në IU'}).click();
+ await weight.fill('75');
+ await confirm.check();
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, 4 herë në ditë, për 5 ditë.');
+ await ui('NewPatient').click();
+ await expect(result).toBeEmpty();
+});
+test('only the documented split requires leaflet confirmation and switching course removes the previous text',async({page})=>{
+ await page.setViewportSize({width:320,height:850});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await page.locator('[data-population="Të rritur"]').click();
+ await ui('Pregnancy').selectOption('nonpregnant');
+ await ui('CatalogIndication').selectOption({label:'Amebiazë intestinale akute'});
+ await chooseProduct(page,'Anaerobex');
+ const result=ui('PickedResult'),sig=result.locator('.abx-sig-text'),confirm=result.getByRole('checkbox');
+ await result.getByRole('button',{name:'7 ditë'}).click();
+ await expect(sig).toBeEmpty();
+ await confirm.check();
+ await expect(sig).toHaveText('Merr 1 tabletë e gjysmë nga goja, 3 herë në ditë, për 7 ditë.');
+ await confirm.uncheck();
+ await expect(sig).toBeEmpty();
+ await ui('CatalogIndication').selectOption({label:'Absces amebik i mëlçisë'});
+ await result.getByRole('button',{name:/750 mg/}).click();
+ await expect(confirm).not.toBeChecked();
+ await confirm.check();
+ await result.getByRole('button',{name:'6 ditë'}).click();
+ await expect(sig).toContainText('e gjysmë');
+ await result.getByRole('button',{name:/500 mg/}).click();
+ await expect(sig).toBeEmpty();
+ await expect(confirm).toHaveCount(0);
+ await result.getByRole('button',{name:'8 ditë'}).click();
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, 3 herë në ditë, për 8 ditë.');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
