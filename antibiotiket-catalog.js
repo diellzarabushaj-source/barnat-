@@ -259,7 +259,7 @@
     const missing=reference?'':clinicalTools.missingReason(picked,filters);
     const patientLabel=filters.patient?.label||filters.population;
     const head='<div class="abx-outcome-head"><h2><span class="abx-step" aria-hidden="true">3</span>'+
-     (reference?'Doza sipas udhëzimit':'Pa dozë të përputhshme')+'</h2><span class="abx-recap">'+esc(patientLabel)+'</span></div>';
+     '<span data-outcome-title>'+(reference?'Doza sipas udhëzimit':'Pa dozë të përputhshme')+'</span></h2><span class="abx-recap">'+esc(patientLabel)+'</span></div>';
     const context=esc(conditions.get(filters.indication))+' · '+esc(picked.products[0].brand)+' · '+esc(componentLabel(picked.products[0])||presentation(picked,picked.products[0]).text);
     const content=reference?reference+'<small>Referencë pa miratim lokal. Nuk llogaritet doza individuale.</small>':
      '<div class="abx-gap"><p>'+esc(missing)+'</p>'+clinicalTools.sourceLink(picked,filters)+'</div>'+reviewOptions();
@@ -267,6 +267,12 @@
      '<div class="abx-case">'+context+'</div>'+content+'</section>';
     const slots=result.querySelectorAll('[data-signature-slot]');
     slots.forEach((slot,index)=>window.DRX_ABX_SIGNATURE?.mount(slot,drafts[index],core));
+    if(result.querySelector('.abx-signature,.abx-sig-context')){
+     result.querySelector('[data-outcome-title]').textContent='Signatura dhe doza';
+     for(const panel of result.querySelectorAll('.abx-dose-confirm')){
+      if(panel.querySelector('.abx-signature,.abx-sig-context'))panel.querySelector('summary').append(' dhe signaturën');
+     }
+    }
     if(slots.length===1&&slots[0].querySelector('.abx-sig-reason')){
      const choices=reviewOptions(picked);
      if(choices)slots[0].insertAdjacentHTML('beforeend',choices);
