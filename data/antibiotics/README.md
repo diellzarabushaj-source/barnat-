@@ -62,3 +62,9 @@ The read-only regimen formatter preserves discrete choices for [M125](https://ww
 Search scopes, route shortcuts and advanced catalog filters open from the search bar. Resetting them preserves patient inputs, indication and compatible product selections. Use the separate new-patient action to clear the clinical context. An explicitly selected, unique product or indication suggestion fills the corresponding field. A text search alone never confirms a diagnosis or product.
 
 The selected product view distinguishes an unspecified combination ratio from a missing age band, pregnancy restriction or missing reference. The example of AMOKLAVIN BID 1000 mg cannot be mapped to individual component amounts from its total strength. A reference list can be opened for the current context. It reuses the same eligibility checks and does not establish interchangeability. Changing presentations requires the user to select the exact product. The original export, source dose tables, and clinical release flags are unchanged.
+
+## Draft instructions for a selected product
+
+The [coverage matrix](../../docs/antibiotics-signature.md) lists the tested indication and substance pairs. A draft uses a single selected registration and an eligible reference for the current patient. Only documented fixed equivalents or specific printed examples are offered. The prescriber must resolve any alternatives and course length before the sentence appears. The original source and clinical limitations stay on the card. The draft does not confer product approval or enable the calculator.
+
+Run `node scripts/audit-antibiotic-signatures.js --check` to compare the matrix and `node --test tests/antibiotics-signature-test.js` for dosing and eligibility checks.

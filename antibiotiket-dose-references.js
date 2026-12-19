@@ -270,7 +270,14 @@
   function group(title,content,pediatric=false){
    return '<section class="abx-age-column'+(pediatric?' is-pediatric':'')+'"><h4>'+esc(title)+'</h4>'+content+'</section>';
   }
-  function labelGroups(item,filters){
+  // Only the selected product pane requests a draft. The callback receives
+  // the same eligible source lines as the reference directly beside it.
+  function draftSlot(capture,item,filters,source){
+   if(!capture||!filters.picked||filters.incomplete||!filters.population||item.products.length!==1)return '';
+   capture({item,filters,...source});
+   return '<div data-signature-slot></div>';
+  }
+  function labelGroups(item,filters,capture){
    if(filters.pregnancy==='pregnancy')return [];
    const ref=adjuncts.find(entry=>entry.drug===item.id&&entry.ids.includes(filters.indication));
    if(!ref)return [];
@@ -289,11 +296,11 @@
     const discrepancy=products.map(p=>core.productCaution(p,filters.indication)).find(Boolean);
     const warning=discrepancy&&pop===child?'<div class="abx-regimen-note">'+esc(discrepancy.reason)+' '+link(discrepancy.url,discrepancy.title)+'</div>':'';
     blocks.push(group(pop,warning+'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(ref.limit)+'</div>'+
-     doseBody({lines})+'<div class="abx-dose-cite">'+link(ref.url,source)+' '+second+'</div>',pop===child));
+     draftSlot(capture,item,filters,{lines,population:pop,url:ref.url,route:'PO'})+doseBody({lines})+'<div class="abx-dose-cite">'+link(ref.url,source)+' '+second+'</div>',pop===child));
    }
    return blocks;
   }
-  function summary(item,filters,selection,checkOnly=false){
+  function summary(item,filters,selection,checkOnly=false,capture){
    if(filters.incomplete||filters.patient&&!filters.patient.ready||!filters.indication||core.excludedByAllergy(item,filters.allergies))return '';
    const pp=core.choiceProfiles(choices,filters.indication,filters.population);
    const blocks=[],seen=new Set();
@@ -313,8 +320,9 @@
      const context=row.context==='pregnancy'?'Vetëm në shtatzëni':row.context==='nonpregnant'||profile.nonPregnantOnly?'Jo në shtatzëni':'';
      const route=row.route==='TOP'?'Në lëkurë':'Nga goja';
      const restrictionsHtml='<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>';
+     const slot=draftSlot(capture,item,filters,{lines:result.lines,population:profile.population,profile,row,route:row.route,url:result.source.url});
      const details='<div class="abx-dose-route">'+esc([/ · (oral|PO|TOP|lëkurë)/.test(profile.label)?'':route,context].filter(Boolean).join(' · '))+'</div>'+
-      (filters.picked?restrictionsHtml:'')+doseBody(result)+(filters.picked?'':restrictionsHtml)+
+      (filters.picked?restrictionsHtml:'')+slot+doseBody(result)+(filters.picked?'':restrictionsHtml)+
       '<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
      const label=esc(profile.label);
      const caution='<div class="abx-regimen-note">'+esc(profile.note)+'</div>';
@@ -325,7 +333,7 @@
      if(profile.id==='diabetic-foot-mild')blocks.push(group('Fëmijë dhe adoleshentë','<div class="abx-specialist">'+esc(footAdvice)+'</div>',true));
     }
    }
-   if(!blocks.length&&!selection)blocks.push(...labelGroups(item,filters));
+   if(!blocks.length&&!selection)blocks.push(...labelGroups(item,filters,capture));
    if(!blocks.length)return '';
    return '<div class="abx-dose-grid">'+blocks.join('')+'</div>';
   }
