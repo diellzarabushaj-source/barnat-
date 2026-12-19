@@ -18,6 +18,14 @@ const originals=JSON.stringify(data.nodes.filter(n=>['J02','J04','I10'].includes
 const started=performance.now();
 for(const [q,first] of tests){const rows=H.suggestionPayload(data,{q}).rows;assert.equal(rows[0]?.code,first,q+': '+rows.slice(0,5).map(n=>n.code));assert.equal(new Set(rows.map(r=>r.code)).size,rows.length);}
 assert.equal(JSON.stringify(data.nodes.filter(n=>['J02','J04','I10'].includes(n.code))),originals,'Search augmentation must not rewrite canonical source nodes');
+const abbr=H.suggestionPayload(data,{q:'SPOK'}).rows;
+assert.equal(abbr[0].code,'J44');
+assert.ok(abbr.every(n=>!n.searchMatch.type.startsWith('fuzzy-')),'An exact abbreviation suppresses approximate spelling neighbours');
+const family=H.suggestionPayload(data,{q:'A15'}).rows;
+assert.equal(family[0].code,'A15');
+const children=family.filter(n=>n.parentCode==='A15').map(n=>n.code);
+assert.ok(children.length>1);
+assert.deepEqual(family.slice(1,1+children.length).map(n=>n.code),[...children].sort(),'Subcodes follow the category in numeric order before broader context');
 const pharyngitis=H.suggestionPayload(data,{q:'faringitis acu'}).rows;
 assert.ok(pharyngitis.findIndex(n=>n.code==='J02.9')<pharyngitis.findIndex(n=>n.code==='J04'),'The matching family precedes weaker near-spellings');
 assert.equal(H.suggestionPayload(data,{q:'infarkt akut'}).rows.some(n=>['G36','J22','N12'].includes(n.code)),false,'A long medical term must not match the candidate word i');
