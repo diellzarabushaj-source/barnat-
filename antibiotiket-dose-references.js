@@ -321,9 +321,10 @@
      const route=row.route==='TOP'?'Në lëkurë':'Nga goja';
      const restrictionsHtml='<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>';
      const slot=draftSlot(capture,item,filters,{lines:result.lines,population:profile.population,profile,row,route:row.route,url:result.source.url});
+     const sourceBody=doseBody(result)+'<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
      const details='<div class="abx-dose-route">'+esc([/ · (oral|PO|TOP|lëkurë)/.test(profile.label)?'':route,context].filter(Boolean).join(' · '))+'</div>'+
-      (filters.picked?restrictionsHtml:'')+slot+doseBody(result)+(filters.picked?'':restrictionsHtml)+
-      '<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
+      (filters.picked?restrictionsHtml:'')+slot+(slot&&item.atc==='J01CE02'?'<div data-mg-reference>'+sourceBody+'</div>':sourceBody)+
+      (filters.picked?'':restrictionsHtml);
      const label=esc(profile.label);
      const caution='<div class="abx-regimen-note">'+esc(profile.note)+'</div>';
      const gated=profile.confirm&&selection!==profile.id;

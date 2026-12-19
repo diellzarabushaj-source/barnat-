@@ -37,6 +37,11 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
   let checked = 0;
   for (const width of [320,390,768,1024,1440,1920]) {
    const context = await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',isMobile:width<761,hasTouch:width<1024});
+   // Match the synthetic registry row. Empty card batches trigger three retries
+   // and can outlive navigation to the books page in WebKit.
+   await context.route('**/api/dosage?view=cards&nrs=1',route=>route.fulfill({json:{ok:true,cards:[{
+    registryNumber:'1',drugId:rows[0].id,adultDose:'Doza testuese',pediatricDose:'Referencë testuese'
+   }]}}));
    await context.route('**/api/dosage?view=master-catalog', route => route.fulfill({json:master.catalog()}));
    await context.route('**/api/dosage?view=pediatric-common-reference*', route => route.fulfill({json:pediatricReference}));
    await context.route('**/api/icd?dataset=labs**', route => route.fulfill({json:labFixture}));
@@ -349,6 +354,7 @@ const rows = [{id:'11111111-1111-4111-8111-111111111111',registryNumber:1,pdid:'
      fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,`premium-${name}-${width}.png`)});
     }
     if(name==='index'&&(width===320||width===1440)){
+     await expect(page.locator('#registryRows [data-dose-adult="1"]')).toContainText('Doza testuese');
      if (width===320) await dock.getByRole('button').click();
      const search = page.getByRole('searchbox', {name:'Kërko seksionet'});
      const results = page.locator('#drxSectionResults');

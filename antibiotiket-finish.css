@@ -1155,3 +1155,47 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
  #abxPickedResult .abx-signature{padding:11px 12px}
  #abxPickedResult .abx-sig-field button{flex:1 1 auto;padding:8px 10px}
 }
+
+/* One source and one course visible at a time, including on small phones. */
+#abxPickedResult [data-signature-slot] [hidden],
+#abxPickedResult [data-mg-reference][hidden]{display:none!important}
+#abxPickedResult .abx-sig-info,#abxPickedResult .abx-sig-links{
+ color:#435778;font-size:13px;line-height:1.5;margin:9px 0 0
+}
+#abxPickedResult .abx-sig-info:empty{display:none}
+#abxPickedResult .abx-sig-links{display:flex;flex-wrap:wrap;column-gap:16px}
+#abxPickedResult .abx-signature a{color:var(--sig-color);font-weight:620;text-underline-offset:3px}
+#abxPickedResult .abx-sig-schedule{display:block;font-size:16px;line-height:1.45;margin:10px 0 4px;color:#172e52}
+#abxPickedResult .abx-sig-check,#abxPickedResult .abx-sig-weight{
+ display:flex;gap:10px;align-items:center;margin:10px 0 0;padding:10px 12px;min-height:44px;
+ background:var(--sig-tint);border-radius:10px;color:#263659;cursor:pointer;font-size:14px;line-height:1.45;font-weight:540
+}
+#abxPickedResult .abx-sig-check input{width:20px;height:20px;flex:0 0 auto;accent-color:var(--sig-color);margin:0}
+#abxPickedResult .abx-sig-check:has(:disabled){color:#536381;cursor:default;background:#f6f7fa}
+#abxPickedResult .abx-sig-weight{justify-content:space-between;padding:0;background:none}
+#abxPickedResult .abx-sig-weight input{
+ width:6em;max-width:45%;min-height:44px;border:1px solid #bfc9e6;border-radius:9px;
+ font:inherit;font-size:16px;padding:8px 10px;background:white;color:#183052
+}
+#abxPickedResult .abx-sig-weight input:focus-visible,#abxPickedResult .abx-sig-check input:focus-visible{
+ outline:3px solid var(--sig-color);outline-offset:2px
+}
+#abxPickedResult [data-signature-slot]>.abx-sig-field{
+ --sig-color:#4433b9;--sig-line:#d5d7f8;--sig-tint:white;margin:12px 0 6px
+}
+#abxPickedResult .abx-sig-product{margin:10px 0 0;font-size:13px;font-weight:650;line-height:1.45;color:var(--sig-color);border-top:1px solid var(--sig-line);padding-top:10px}
+#abxPickedResult .abx-sig-label + div:empty + .abx-sig-product{padding-top:0;border:0}
+#abxPickedResult .abx-sig-product + .abx-sig-text{margin-top:4px}
+
+#abxPickedResult .abx-iu-grid{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+#abxPickedResult .abx-sig-field.abx-sig-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#abxPickedResult .abx-sig-days:has(button:nth-of-type(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#abxPickedResult .abx-sig-days button{padding-inline:3px}
+#abxPickedResult :is(input,button,summary,.abx-sig-text){scroll-margin-block:88px}
+#abxPickedResult [data-signature-slot] #abxReferenceOptions>summary{display:flex;justify-content:space-between}
+#abxPickedResult [data-signature-slot] #abxReferenceOptions button>span{min-width:0;overflow-wrap:anywhere}
+@container abx (min-width:760px){
+ #abxPickedResult .abx-iu-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px}
+ #abxPickedResult .abx-sig-field.abx-sig-days{display:flex}
+ #abxPickedResult .abx-sig-days button{padding-inline:15px}
+}
