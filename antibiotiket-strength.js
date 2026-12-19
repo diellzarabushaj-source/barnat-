@@ -52,6 +52,12 @@
   if(item?.atc==='J01CR05'&&item.name==='Piperacillin + Tazobactam'&&/^(?:4 g\/0\.5 g|2 g\/0\.25 g)$/.test(text)){
    text=text.replace('/','+');
   }
+  // TrePharm lists BACTRE in TMP + SMX order. Display this pair in the
+  // catalog heading's SMX + TMP order. Never sort arbitrary ingredient amounts.
+  if(item?.atc==='J01EE01'&&item.name==='Sulfamethoxazole + Trimethoprim'&&product?.formLabel==='Tabletë'){
+   if(text==='160 mg+800 mg')return '800 mg+160 mg';
+   if(text==='80 mg+400 mg')return '400 mg+80 mg';
+  }
   // Collapse repeated denominators only when both are exactly one identical unit.
   const repeated=text.match(/^(\d+(?:\.\d+)? mg)\/(?:1 )?(g|ml)\+(\d+(?:\.\d+)? mg)\/(?:1 )?\2$/);
   if(repeated)return '('+repeated[1]+'+'+repeated[3]+')/1 '+repeated[2];

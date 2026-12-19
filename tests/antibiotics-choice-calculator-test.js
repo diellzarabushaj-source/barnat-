@@ -203,8 +203,8 @@ test('all 21 NICE profiles have matched dose references only for available prese
  }
  assert.equal(matched,66);
  const covered=all.flatMap(item=>item.conditionIds.filter(indication=>reference.summary(item,{indication})).map(id=>[item.id,id]));
- assert.equal(covered.length,55);
- assert.equal(new Set(covered.map(r=>r[1])).size,20);
+ assert.equal(covered.length,54);
+ assert.equal(new Set(covered.map(r=>r[1])).size,19);
  assert.equal(JSON.stringify(data),original);
 });
 test('NG19 mild diabetic foot never borrows an adult dose for under-18s',()=>{
@@ -235,8 +235,11 @@ test('child intervals, liquid concentrations, course and dose units remain disti
  assert.equal(lookupDose('cystitis-child','nitrofurantoin',{form:'Suspension oral'}).lines[0][1],'750 mikrogramë/kg për dozë');
  assert.equal(lookupDose('cystitis-child','nitrofurantoin',{pregnancy:'pregnancy'}),null);
  const metro=all.find(a=>a.id==='ABX-9669707eecd5'),indication=condition('Amebiazë');
- assert.match(reference.summary(metro,{indication}),/35–50 mg\/kg në 24 orë/);
- assert.doesNotMatch(reference.summary(metro,{indication}),/mg\/kg për dozë/);
+ // MEZYL 125 mg/5 ml cannot satisfy the archived 100 mg/ml suspension.
+ assert.equal(reference.summary(metro,{indication}),'');
+ const regimen=core.matchingRegimens(metro,{indication}).find(r=>r.id==='M270');
+ assert.equal(tools().regimenInfo(regimen).dose,'35–50 mg/kg/ditë');
+ assert.equal(tools().regimenInfo(regimen).label,'Doza totale në 24 orë');
  assert.equal(reference.summary(metro,{indication,route:'IV'}),'');
  assert.equal(reference.summary(metro,{indication,allergies:['imidazole']}),'');
  assert.equal(reference.summary(get('Amoxicillin'),{indication:condition('Infeksion nga Helicobacter pylori')}),'');
@@ -338,7 +341,9 @@ test('NICE bands track age and weight independently and retain only the original
 test('age-limited and nonpregnant urinary profiles do not cross the 3 month or 16 year boundaries',()=>{
  const ctx=months=>({...childContext(String(months),'40','months'),pregnancy:'nonpregnant'});
  assert.equal(lookupDose('cystitis-child','nitrofurantoin',ctx(2)),null);
- assert.ok(lookupDose('cystitis-child','nitrofurantoin',ctx(3)));
+ assert.equal(lookupDose('cystitis-child','nitrofurantoin',ctx(3)),null);
+ assert.equal(lookupDose('cystitis-child','cefalexin',ctx(2)),null);
+ assert.ok(lookupDose('cystitis-child','cefalexin',ctx(3)));
  assert.equal(lookupDose('cystitis-child','nitrofurantoin',childContext('6','22')),null);
  for(const [p,older,drug] of [['cystitis-child','cystitis-women-nonpregnant','nitrofurantoin'],['pyelonephritis-child','pyelonephritis-oral-nonpregnant','cefalexin']]){
   assert.ok(lookupDose(p,drug,ctx(191)));
@@ -641,4 +646,72 @@ test('source options retain alternatives, full ranges, course length and daily-d
  assert.equal(ref('M140').summary,'15–20 mg TMP/kg/ditë · Në 4 doza të barabarta, çdo 6 orë · 14–21 ditë');
  assert.equal(formatter({id:'another',doseMin:5,doseMax:7,doseUnit:'mg/dozë',interval:'q8h',daysMin:10,daysMax:14}).summary,'5–7 mg/dozë · çdo 8 orë · 10–14 ditë');
  assert.equal(JSON.stringify(data),original);
+});
+
+test('legacy references require the actual brand, oral form, concentration or DS components',()=>{
+ const byId=id=>all.flatMap(a=>a.regimens).find(r=>r.id===id);
+ const matches=(id,p)=>core.referenceMatchesProduct(byId(id),p);
+ for(const id of ['M114','M115','M232','M233','M263','M264','M181','M182','M186','M187','M279','M280','M281','M283','M284','M285','M205']){
+  const drug=all.find(a=>a.regimens.some(r=>r.id===id));
+  assert(!drug.products.some(p=>matches(id,p)),id);
+  const ref=drug.indicationReferences.find(r=>r.legacyIds?.includes(id));
+  assert(ref&&!drug.products.some(p=>core.referenceMatchesProduct(ref,p)),id);
+ }
+ const tablet=get('Azithromycin').products.find(p=>p.formLabel==='Tabletë');
+ assert(matches('M114',{...tablet,strength:'600 mg'}));
+ assert(!matches('M114',{...tablet,strength:'600 mg/5 ml'}));
+ const nitro=get('Nitrofurantoin').products.find(p=>p.formLabel==='Suspension oral');
+ assert(matches('M196',nitro));
+ assert(matches('M205',{...nitro,strength:'50 mg/5 ml'}));
+ const cotrim=get('Sulfamethoxazole + Trimethoprim');
+ assert.deepEqual(cotrim.products.filter(p=>matches('M149',p)).map(p=>p.brand).sort(),['BACTRE®','Trimoks Fort']);
+ assert(!cotrim.products.some(p=>matches('M151',p)&&p.strength.includes('400 mg')));
+ assert(!matches('M149',{...cotrim.products.find(p=>p.brand==='Trimoks Fort'),strength:'960 mg'}));
+ const fos=get('Fosfomycin');
+ const uti=condition('Infeksione urinare');
+ assert(!core.filterAntibiotics([fos],{indication:uti}).length);
+ assert(!core.matchingRegimens(fos,{indication:uti}).length);
+ for(const p of fos.products){
+  assert(core.referenceMatchesProduct(profileById('cystitis-women-nonpregnant').rows.find(r=>r.substanceId===fos.id),p));
+  assert(!globalThis.DRX_ANTIBIOTIC_PROTOCOLS.candidates(fos,uti,p,core).length);
+ }
+ assert.equal(JSON.stringify(data),original);
+});
+
+test('suspension source conflicts never supply a patient, picker shortcut or archived product dose',()=>{
+ const t=tools();
+ for(const [name,diagnosis,drug,source] of [
+  ['Cefpodoxime','Faringjit','TRIDOX','ALIMS'],['Cefpodoxime','Tonsilit','TRIDOX','ALIMS'],
+  ['Cefpodoxime','Sinusit bakterial','TRIDOX','ALIMS'],
+  ['Nitrofurantoin','Cistit akut','PiYELOSEPTYL','Biofarma'],
+  ['Nitrofurantoin','Infeksione urinare','PiYELOSEPTYL','Biofarma']
+ ]){
+  const a=get(name),p=a.products.find(p=>p.brand===drug&&p.formLabel==='Suspension oral');
+  const item={...a,products:[p]},indication=condition(diagnosis);
+  const filters={...childContext('6','20'),indication,pregnancy:'nonpregnant',picked:true};
+  assert.equal(t.hasReference(item,filters),false);
+  assert.equal(t.catalogDose(item,filters),'');
+  assert(t.missingReason(item,filters).includes(drug));
+  assert(t.sourceLink(item,filters).includes(source));
+  assert.deepEqual(globalThis.DRX_ANTIBIOTIC_PROTOCOLS.candidates(a,indication,p,core),[]);
+  assert(!a.products.filter(other=>other.formLabel==='Tabletë').some(other=>core.productCaution(other,indication)));
+ }
+ for(const id of ['M054','M055','M056','M093','M096','M194','M195']){
+  const r=all.flatMap(a=>a.regimens).find(r=>r.id===id);
+  assert(core.regimenHold(r));
+  assert(!t.sourceWarning(r).includes('abx-dose-facts'));
+ }
+ assert(t.regimenCaution({id:'M125'}).includes('gi.org'));
+ assert(t.regimenCaution({id:'M192'}).includes('gov.uk'));
+});
+
+test('co-trimoxazole in the two reviewed tablet strengths is searchable in both orders',()=>{
+ const {organize,variants}=require('../antibiotiket-substances');
+ const a=get('Sulfamethoxazole + Trimethoprim'),groups=presentations([a],{},core),set=new Set();
+ const rows=q=>organize(groups,set,q,core.normalize)[0].choices;
+ const form=variants(rows(''),'formLabel',set).find(r=>r.name==='Tabletë');
+ assert.deepEqual(variants(form.choices,'strength',set).map(r=>[r.name,r.choices.length]),[['400 mg+80 mg',3],['800 mg+160 mg',2]]);
+ for(const [a,b] of [['160mg+800mg','800mg+160mg'],['80mg+400mg','400mg+80mg']]){
+  assert.deepEqual(rows(a).map(c=>c.group.id),rows(b).map(c=>c.group.id));
+ }
 });

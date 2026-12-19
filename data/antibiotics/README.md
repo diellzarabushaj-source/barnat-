@@ -23,9 +23,11 @@ Rebuild with `node scripts/build-antibiotics-catalog.js`. The browser reads the 
 
 A future import must preserve IDs where identities are unchanged, reconcile authorization status, retain source history, and rerun the catalog tests. Clinical approval must name the exact regimen, product, route, form, concentration, clinician, date and source version; it cannot be inferred from a checkbox or from an Active registration.
 
-## Verification on 2026-12-16
+## Verification on 2026-12-19
 
-The [review report](../../docs/antibiotics-verification-20261216.md) lists every catalog context, age-specific dose coverage, source links, and products that require reconciliation. Rebuild with `node scripts/build-antibiotics-catalog.js` and run `node scripts/audit-antibiotics-coverage.js --check`. The latter checks the local snapshot and rendered reference coverage. It does not fetch live registry data.
+The [review report](../../docs/antibiotics-verification-20261219.md) lists every catalog context, age-specific dose coverage, source links, and products that require reconciliation. Rebuild with `node scripts/build-antibiotics-catalog.js` and run `node scripts/audit-antibiotics-coverage.js --check`. The latter checks the local snapshot and rendered reference coverage. It does not fetch live registry data.
+
+The [previous comparison](../../docs/antibiotics-verification-20261216.md) records the Sheet check. The latest report traces the 93 pending rows to their 18 Mayo pages. Specific brand, strength, release and presentation restrictions also apply to aggregated references. Discrepancies between the reviewed foreign product information and general references suppress numerical instructions for the affected product. The archive retains its original values. Resolving a discrepancy requires review of the applicable local product documents.
 
 Only explicit compatible routes and formulations qualify. The clinical review overlay excludes disputed registrations and ambiguous strengths while retaining the original records. Solid-only searches omit pediatric rows requiring a liquid presentation. This is a conservative display restriction. It does not validate suitability by age or authorize splitting, substitution, or conversion from IU. Brand-specific filters operate on one presentation at a time. Pregnancy remains separate from the allergy selection and is cleared for a new patient.
 
@@ -47,7 +49,7 @@ No clinical release or calculation was added. A reference in mg or mg/kg does no
 
 The catalog and picker recognize whole ingredient names before narrowing by patient or route. An exact search for Ofloxacin also finds combinations containing Ofloxacin. It excludes Levofloxacin even when filters remove every exact hit. The catalog can retain records marked for review. Those records remain unavailable in the picker.
 
-An explicit concentration matches one registered strength, including its denominator. The queries `125mg/5ml` and `0,125 g / 5 ml` use the same lookup key. The short form `/mL` means `/1 mL` for lookup only. Written component order is preserved. The lookup never rescales volumes, adds components or uses a registration number to complete a strength. An exact trade name can contain numbers that differ from the strength field. The product retains the original strength and package ID.
+An explicit concentration matches one registered strength, including its denominator. The queries `125mg/5ml` and `0,125 g / 5 ml` use the same lookup key. The short form `/mL` means `/1 mL` for lookup only. Written component order is preserved except for the two documented co-trimoxazole tablet pairs, which are searchable in either order and displayed as sulfamethoxazole + trimethoprim. The lookup never rescales volumes, adds components or uses a registration number to complete a strength. An exact trade name can contain numbers that differ from the strength field. The product retains the original strength and package ID.
 
 The strength formatter groups notation only. The clinical gate continues to use the exact source row, route, form, strength and registration. Every heading and original spelling must retrieve all eligible packages in that branch.
 
