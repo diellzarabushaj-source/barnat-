@@ -6,8 +6,8 @@
   const workspaces=new Map();
   const doses=root.DRX_ABX_DOSE_REFERENCES?.create({core,choices,esc,link,conditions});
   const cardDose=(profile,row,item,filters)=>doses?.card(profile,row,item,filters)||'';
-  function catalogDose(item,filters){
-   return doses?.summary(item,filters,filters.picked?undefined:profiles.get(filters.indication))||'';
+  function catalogDose(item,filters,capture){
+   return doses?.summary(item,filters,filters.picked?undefined:profiles.get(filters.indication),false,capture)||'';
   }
   const tierNames={first:'Zgjedhja e parë',second:'Zgjedhja e dytë',alternative:'Alternativa'};
   function filteredChoices(filters,visible,profile,heading,picker){

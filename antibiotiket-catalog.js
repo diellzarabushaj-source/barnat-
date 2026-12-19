@@ -229,7 +229,8 @@
   if(specific){
    $('abxChoicePanel').replaceChildren();
    if(!result.hidden){
-    const reference=clinicalTools.catalogDose(picked,filters);
+    const drafts=[];
+    const reference=clinicalTools.catalogDose(picked,filters,context=>drafts.push(context));
     const missing=reference?'':clinicalTools.missingReason(picked,filters);
     const patientLabel=filters.patient?.label||filters.population;
     const head='<div class="abx-outcome-head"><h2><span class="abx-step" aria-hidden="true">3</span>'+
@@ -239,6 +240,9 @@
      '<div class="abx-gap"><p>'+esc(missing)+'</p>'+clinicalTools.sourceLink(picked,filters)+'</div>'+reviewOptions();
     result.innerHTML='<section class="abx-picked-result'+(reference?'':' is-unmatched')+'">'+head+
      '<div class="abx-case">'+context+'</div>'+content+'</section>';
+    result.querySelectorAll('[data-signature-slot]').forEach((slot,index)=>{
+     window.DRX_ABX_SIGNATURE?.mount(slot,drafts[index],core);
+    });
    }
   }else $('abxChoicePanel').innerHTML=clinicalTools.renderChoices(filters,visible);
   // A catalog match is not a therapeutic alternative, particularly during pregnancy.

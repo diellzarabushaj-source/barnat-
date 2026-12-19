@@ -1119,3 +1119,39 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
  .abx-sub-total,#abxSubstanceCount{font-size:11px;padding:4px 6px}
  #antibioticsCatalog #abxSubstanceTrigger{font-size:16px}
 }
+
+/* Selected-product instructions. Keep the source, context and limits adjacent. */
+#abxPickedResult .abx-signature{
+ --sig-color:#4231af;--sig-line:#dad5fd;--sig-tint:#f5f3ff;
+ margin:12px 0 4px;border-radius:12px;background:white;padding:14px 16px;
+ border:1px solid var(--sig-line);box-shadow:0 3px 8px #25336605;
+}
+#abxPickedResult .is-pediatric .abx-signature{
+ --sig-color:#a22459;--sig-line:#f1cddd;--sig-tint:#fff1f7;
+}
+#abxPickedResult .abx-sig-label{
+ display:flex;align-items:center;gap:8px;color:var(--sig-color);font-size:13px;font-weight:660;
+}
+#abxPickedResult .abx-sig-label::before{
+ content:"Rx";display:inline-grid;place-items:center;min-width:27px;height:25px;background:var(--sig-tint);border-radius:7px;font-weight:740;
+}
+#abxPickedResult .abx-sig-field{
+ display:flex;gap:6px;flex-wrap:wrap;padding:0;min-width:0;margin:10px 0 0;border:0;
+}
+#abxPickedResult .abx-sig-field legend{display:block;padding:0;margin-bottom:6px;font-size:13px;font-weight:600;color:#384c6d}
+#abxPickedResult .abx-sig-field button,#abxPickedResult .abx-sig-context{
+ background:var(--sig-tint,#fff);border:1px solid var(--sig-line,#ddd9f7);border-radius:10px;color:var(--sig-color,#3b2cb4);
+ font:inherit;font-size:14px;line-height:1.35;font-weight:620;padding:9px 13px;min-height:44px;min-width:0;max-width:100%;cursor:pointer;
+ white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;
+}
+#abxPickedResult .abx-sig-context{margin-top:8px}
+#abxPickedResult .abx-sig-field button[aria-pressed="true"]{color:white;background:var(--sig-color);border-color:var(--sig-color)}
+#abxPickedResult .abx-sig-field button:hover{border-color:var(--sig-color)}
+#abxPickedResult .abx-sig-field button:focus-visible,#abxPickedResult .abx-sig-context:focus-visible{outline:3px solid #6b5ad8;outline-offset:2px}
+#abxPickedResult p.abx-sig-text{margin:10px 0 0;line-height:1.45;font-size:clamp(17px,1.4vw,20px);font-weight:670;color:#142749;letter-spacing:-.015em;user-select:all}
+#abxPickedResult p.abx-sig-tip{color:#4a5f7c;font-size:13px;margin-top:6px}
+#abxPickedResult p.abx-sig-reason{margin-top:8px;padding:8px 10px;border-inline-start:3px solid #c48529;background:#fffaef;color:#754612;font-size:13px}
+@media(max-width:520px){
+ #abxPickedResult .abx-signature{padding:11px 12px}
+ #abxPickedResult .abx-sig-field button{flex:1 1 auto;padding:8px 10px}
+}
