@@ -308,8 +308,8 @@
     const REGISTRY_TABLE_LAYOUT = 'registry-table-16-column-layout-v1';
     const widths = {
       registry:68, name:235, substance:260, strength:112, form:165, prescription:300,
-      drugClass:205, use:215, population:145, atc:94,
-      adultDose:200, pediatricDose:200, updateStatus:160, status:110, price:96,
+      drugClass:225, use:260, population:145, atc:94,
+      adultDose:235, pediatricDose:235, updateStatus:160, status:110, price:96,
     };
     const visibleWidth = COLUMN_DEFS.reduce((sum, item) => {
       return state.visibleColumns.has(item.id) ? sum + (widths[item.id] || 100) : sum;
@@ -1558,9 +1558,13 @@
     setDoseLoadMessage('Doza s’u ngarkua', 'error');
   }
 
-  function doseMarkup(dose, route) {
+  function doseMarkup(dose, route, provenance) {
     if (!clean(dose)) return '<span class="dose-missing">Pa dozë të publikuar</span>';
-    return `<div class="dose-cell"><span class="dose-text">${escapeHtml(dose)}</span><button class="dose-toggle" type="button" data-dose-toggle aria-expanded="false" hidden>Më shumë</button>${clean(route) ? `<span class="route-chip">${escapeHtml(route)}</span>` : ''}</div>`;
+    const reviewed = provenance === 'published_reviewed';
+    const note = reviewed ? '' : provenance === 'source_summary'
+      ? 'Përmbledhje burimore · kërkon verifikim'
+      : 'Statusi i verifikimit i paplotë';
+    return `<div class="dose-cell">${note ? `<span class="dose-review-note">${escapeHtml(note)}</span>` : ''}<span class="dose-text">${escapeHtml(dose)}</span><button class="dose-toggle" type="button" data-dose-toggle aria-expanded="false" hidden>Më shumë</button>${clean(route) ? `<span class="route-chip">${escapeHtml(route)}</span>` : '<span class="dose-route-missing">Rruga e paspecifikuar</span>'}</div>`;
   }
 
   // Read all heights before changing any button visibility. List fields
@@ -1595,7 +1599,7 @@
         cell.dataset.doseStatus = 'loading';
         continue;
       }
-      cell.innerHTML = adult ? doseMarkup(card.adultDose, card.adultRoute) : doseMarkup(card.pediatricDose, card.pediatricRoute);
+      cell.innerHTML = adult ? doseMarkup(card.adultDose, card.adultRoute, card.adultDoseProvenance) : doseMarkup(card.pediatricDose, card.pediatricRoute, card.pediatricDoseProvenance);
       cell.dataset.doseStatus = 'ready';
     }
     if (state.doseFailed) setDoseLoadMessage('Doza s’u ngarkua', 'error');
