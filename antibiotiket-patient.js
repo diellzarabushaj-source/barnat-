@@ -176,7 +176,7 @@
     clinicalKey=key;
    }
    const ready=filters.indication&&filters.population&&(!filters.patient||filters.patient.ready);
-   const groups=ready?presentations(items,filters,core):[],counts=new Map();
+   const groups=(ready||!filters.indication)?presentations(items,filters,core):[],counts=new Map();
    const linked=new Set();
    if(filters.population&&filters.indication&&(!filters.patient||filters.patient.ready)){
     const context={...filters,picked:true,incomplete:false};
@@ -223,7 +223,7 @@
    filters.picked=Boolean(group);
    filters.incomplete=Boolean(group&&!pack.value);
    const note=get('ProductNote');
-   if(!ready){
+   if(!ready&&!group&&!removed){
     note.hidden=false;
     note.textContent=!filters.indication?'Zgjidh indikacionin.':!filters.population?'Zgjidh grupmoshën.':'Plotëso të dhënat e pacientit.';
     return items;

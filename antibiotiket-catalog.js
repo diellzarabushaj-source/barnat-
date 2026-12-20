@@ -29,7 +29,7 @@
  </header>
  <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="false" aria-controls="abxFilterPanel">Filtrat <span class="abx-caret" aria-hidden="true"></span></button></div>
  <section class="abx-patient" aria-label="Filtrat e pacientit">
-  <section class="abx-person" style="grid-column:1/-1" aria-labelledby="abxIndicationTitle">
+  <section class="abx-indication" style="grid-column:1/-1;min-width:0;padding:14px var(--pad) 20px" aria-labelledby="abxIndicationTitle">
    <div class="abx-section-bar"><h2 id="abxIndicationTitle"><span class="abx-step" aria-hidden="true">1</span>Indikacioni</h2></div>
    <div class="abx-pick-grid"><label class="abx-full"><select id="abxCatalogIndication" aria-labelledby="abxIndicationTitle" autocomplete="off"></select></label></div>
   </section>

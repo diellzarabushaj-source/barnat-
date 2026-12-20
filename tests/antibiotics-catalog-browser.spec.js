@@ -741,7 +741,9 @@ for(const width of [320,1440])test('Substance picker opens only matching AKPPM s
  await search.press('Escape');
  await expect(trigger).toBeFocused();
  await ui('CatalogIndication').selectOption({label:'Impetigo'});
- await trigger.click();
+ await expect(trigger).toBeDisabled();
+ await page.locator('[data-population="Të rritur"]').click();
+  await trigger.click();
  await expect(named('Amoxicillin')).toHaveCount(0);
  await expect(children).toHaveCount(0);
  const forms=picker.locator('.abx-sub-form'),strengths=picker.locator('.abx-sub-strength');
@@ -821,18 +823,22 @@ for(const width of [320,1440])test('Pediatric age and kg narrow the selected AKP
  await expect(ui('ChildWeight')).toHaveAttribute('required','');
  await expect(ui('ChildAge')).toHaveAttribute('required','');
  await ui('CatalogIndication').selectOption({label:'Otit media akut'});
- await choose('Betamox');
- await expect(ui('ProductNote')).toContainText('6–11 vjeç');
- await expect(ui('ProductForm')).toHaveValue('Suspension oral');
- await expect(ui('ProductStrength')).toHaveValue('(250 mg+62.5 mg)/5 ml');
- await expect(ui('ChildAge')).toHaveValue('');
+ await expect(ui('SubstanceTrigger')).toBeDisabled();
  await ui('ChildWeight').fill('12,5');
+ await expect(ui('AgeGuide')).toBeVisible();
+ await expect(ui('ChildAge')).toHaveValue('');
+ await expect(ui('SubstanceTrigger')).toBeDisabled();
  await expect(page.locator('.abx-dose-line')).toHaveCount(0);
  await ui('ChildAge').fill('3');
+ await choose('Betamox');
+ await expect(ui('ProductForm')).toHaveValue('Suspension oral');
+ await expect(ui('ProductStrength')).toHaveValue('(250 mg+62.5 mg)/5 ml');
  await expect(ui('PickedResult')).toContainText('6–11 vjeç');
  await expect(ui('PickedResult').locator('.abx-dose-line')).toHaveCount(0);
  await ui('ChildWeight').fill('22');
  await ui('ChildAge').fill('7');
+ await expect(ui('ProductBrand')).toHaveValue('');
+ await choose('Betamox');
  await expect(ui('PickedResult').locator('.abx-dose-line')).toContainText('250/62,5');
  await expect(ui('ProductBrand').locator('optgroup').first()).toContainText('Betamox');
  await expect(ui('PickedResult').locator('.abx-dose-cite a')).toHaveAttribute('href',/ng91/i);
@@ -850,6 +856,7 @@ for(const width of [320,1440])test('Pediatric age and kg narrow the selected AKP
  await expect(ui('PickedResult')).toBeHidden();
  await ui('ChildWeight').fill('8,75');
  await ui('ChildAge').fill('10');
+ await choose('ALMACIN ®');
  await expect(ui('PickedResult').locator('.abx-age')).toHaveText('1–11 muaj');
  await ui('ChildWeight').fill('8..5');
  await expect(ui('PickedResult')).toBeHidden();
@@ -864,15 +871,17 @@ for(const width of [320,1440])test('Pediatric age and kg narrow the selected AKP
  await expect(ui('PickedResult')).toBeEmpty();
 });
 
-test('Adult product selection limits indications and removes an excluded product without substitution',async({page})=>{
+test('Adult product selection preserves indication choices and removes an excluded product without substitution',async({page})=>{
  await page.goto(url+'/antibiotiket.html');
  const ui=id=>page.locator('#abx'+id);
  await page.locator('[data-population="Të rritur"]').click();
  await expect(ui('ChildFields')).toBeHidden();
  const count=await ui('CatalogIndication').locator('option').count();
  await chooseProduct(page,'CLAREM 500');
- expect(await ui('CatalogIndication').locator('option').count()).toBeLessThan(count);
+ expect(await ui('CatalogIndication').locator('option').count()).toBe(count);
  await ui('CatalogIndication').selectOption({label:'Sinusit akut bakterial'});
+ await expect(ui('ProductBrand')).toHaveValue('');
+ await chooseProduct(page,'CLAREM 500');
  await expect(ui('ProductStrength')).toHaveValue('500 mg');
  await expect(ui('PickedResult').locator('.abx-dose-line')).toContainText('500 mg');
  await expect(ui('PickedResult').locator('.is-pediatric')).toHaveCount(0);
@@ -891,6 +900,8 @@ test('Adult product selection limits indications and removes an excluded product
  await ui('NewPatient').click();
  await page.locator('[data-population="Fëmijë / adoleshentë"]').click();
  await ui('CatalogIndication').selectOption({label:'Otit media akut'});
+ await ui('ChildWeight').fill('24');
+ await ui('ChildAge').fill('7');
  await chooseProduct(page,'Amoxi-Denk');
  await expect(ui('ProductForm')).toHaveValue('Tabletë');
  await expect(ui('ProductStrength')).toHaveValue('500 mg');
@@ -1071,9 +1082,12 @@ for(const width of [320,1440])test('selected pediatric signature requires a dura
  await expect(sig).toContainText('për 7 ditë.');
  await ui('ChildAge').fill('6');
  await expect(sig).toHaveCount(0);
+ await expect(ui('ProductBrand')).toHaveValue('');
+ await chooseProduct(page,'ALMACIN ®');
  await expect(row.locator('.abx-sig-reason')).toContainText('peshën');
  await expect(row.locator('.abx-sig-daily')).toHaveCount(0);
  await ui('ChildWeight').fill('21');
+ await chooseProduct(page,'ALMACIN ®');
  await expect(sig).toBeHidden();
  await row.getByRole('button',{name:'5 ditë'}).click();
  await expect(sig).toHaveText('Jepi 10 mL nga goja, 3 herë në ditë, për 5 ditë.');
@@ -1083,6 +1097,8 @@ for(const width of [320,1440])test('selected pediatric signature requires a dura
  await ui('ChildWeight').fill('22');
  await expect(sig).toBeHidden();
  await ui('CatalogIndication').selectOption({label:'Pneumoni e fituar në komunitet'});
+ await expect(ui('PickedResult')).toBeEmpty();
+ await chooseProduct(page,'ALMACIN ®');
  await expect(sig).toHaveText('Jepi 10 mL nga goja, 3 herë në ditë, për 3 ditë.');
  await ui('NewPatient').click();
  await expect(row).toBeEmpty();
@@ -1160,6 +1176,8 @@ for(const width of [320,1440])test('IU reference stays separate from mg and requ
  await expect(weight).toHaveValue('');
  await expect(confirm).toBeDisabled();
  await ui('CatalogIndication').selectOption({label:'Sinusit akut bakterial'});
+ await expect(ui('PickedResult')).toBeEmpty();
+ await chooseProduct(page,'OSPEN 1.5 - Filmtabletten');
  await expect(result.locator('.abx-sig-schedule')).toHaveCount(0);
  const options=result.locator('#abxReferenceOptions');
  await options.locator('summary').click();
@@ -1191,6 +1209,8 @@ test('only the documented split requires leaflet confirmation and switching cour
  await confirm.uncheck();
  await expect(sig).toBeEmpty();
  await ui('CatalogIndication').selectOption({label:'Absces amebik i mëlçisë'});
+ await expect(ui('PickedResult')).toBeEmpty();
+ await chooseProduct(page,'Anaerobex');
  await result.getByRole('button',{name:/750 mg/}).click();
  await expect(confirm).not.toBeChecked();
  await confirm.check();
