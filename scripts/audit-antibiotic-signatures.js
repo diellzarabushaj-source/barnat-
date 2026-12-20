@@ -28,6 +28,15 @@ function audit(){
      if(context.profile)profiles.add(context.profile.id);
      const draft=signature.plan(context,core);
      if(!draft?.options)return;
+     // Simulate stale tables and a different trade name for the same presentation.
+     const changedRows=context.lines.map(([band,dose,freq,course])=>[band,dose,freq,'99 ditë']);
+     assert(!signature.plan({...context,lines:changedRows},core)?.options);
+     assert(!signature.plan({...context,url:'https://example.invalid/'},core)?.options);
+     if(!draft.iu&&!draft.options.some(o=>o.split)){
+      const alias={...product,brand:'Test',manufacturer:'Test',authorizationHolder:'Test'};
+      const renamed=signature.plan({...context,item:{...item,products:[alias]}},core);
+      assert.deepEqual(renamed?.options,draft.options,product.id);
+     }
      assert(!core.reviewReason(product)&&!core.productCaution(product,indication));
      assert.equal(context.route,product.route);
      assert(!product.calculatorApproved);
@@ -87,6 +96,10 @@ function audit(){
  const summary=pairs+' nga '+rows.length+' çifte me të paktën një formulim të mundshëm, '+products.size+' produkte të ndryshme.';
  const report=['# Signatura e antibiotikëve · 20 dhjetor 2026','',
   summary,'',
+  'Rrjedha është indikacioni, pacienti, produkti dhe signatura. Orientimi nga pesha përdor tabelën lokale vetëm për ilustrim. Nuk plotëson moshën dhe nuk hyn në llogaritje. Ndryshimi i kontekstit të pacientit heq produktin e zgjedhur.',
+  '',
+  'Rregullat e signaturës mbulojnë 15 kode ATC dhe ruajnë kombinimet e tabelave të versionit c31d9ca. Për çdo shtesë kontrollo burimin, indikacionin, popullatën, formën, rrugën dhe fortësinë. Krahaso edhe kushtet e produktit vendor. Testet e përputhjes nuk zëvendësojnë verifikimin klinik.',
+  '',
   'U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur. Testi përfshin të rritur, 21 shembuj pediatrikë dhe të dy statuset e shtatzënisë. Kolonat tregojnë rastet ku të paktën një skemë jep tekst. Nuk garantojnë se çdo produkt ose çdo pacient në atë grup ka udhëzim. Shenja “—” tregon se mungon formulimi i gatshëm në këta shembuj. Kjo nuk përcakton kundërindikacion ose miratim klinik.','',
   '| Indikacioni | Substanca | Të rritur | Fëmijë / adoleshentë | Produkte |','|---|---|---|---|---:|',
   ...rows.sort((a,b)=>a.indication.localeCompare(b.indication,'sq')||a.substance.localeCompare(b.substance,'sq'))

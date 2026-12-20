@@ -2,6 +2,10 @@
 
 54 nga 54 çifte me të paktën një formulim të mundshëm, 96 produkte të ndryshme.
 
+Rrjedha është indikacioni, pacienti, produkti dhe signatura. Orientimi nga pesha përdor tabelën lokale vetëm për ilustrim. Nuk plotëson moshën dhe nuk hyn në llogaritje. Ndryshimi i kontekstit të pacientit heq produktin e zgjedhur.
+
+Rregullat e signaturës mbulojnë 15 kode ATC dhe ruajnë kombinimet e tabelave të versionit c31d9ca. Për çdo shtesë kontrollo burimin, indikacionin, popullatën, formën, rrugën dhe fortësinë. Krahaso edhe kushtet e produktit vendor. Testet e përputhjes nuk zëvendësojnë verifikimin klinik.
+
 U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur. Testi përfshin të rritur, 21 shembuj pediatrikë dhe të dy statuset e shtatzënisë. Kolonat tregojnë rastet ku të paktën një skemë jep tekst. Nuk garantojnë se çdo produkt ose çdo pacient në atë grup ka udhëzim. Shenja “—” tregon se mungon formulimi i gatshëm në këta shembuj. Kjo nuk përcakton kundërindikacion ose miratim klinik.
 
 | Indikacioni | Substanca | Të rritur | Fëmijë / adoleshentë | Produkte |

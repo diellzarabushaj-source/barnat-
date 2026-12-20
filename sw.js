@@ -434,6 +434,13 @@ async function navigationResponse({ request }) {
   }
 
   const cached = await authSnapshot() && generation === dataGeneration ? saved || await cache.match(key) : null;
+  // Never revive a pre-migration clinical form on a timeout or server failure.
+  if (cached && url.pathname === '/antibiotiket.html' &&
+      !(await cached.clone().text()).includes('/antibiotiket-signature.js?v=abx-flow-11"')) {
+    return new Response('Versioni i ruajtur i antibiotikëve është i vjetër. Rilidhu dhe rifresko faqen.', {
+      status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
+    });
+  }
   if (cached) return cloneWithHeader(cached, 'X-MedIndex-Cache', 'page-hit');
   if (response) return response;
   return new Response('<!doctype html><html lang="sq"><meta name="viewport" content="width=device-width"><title>DRx · Pa lidhje</title><body style="font:16px system-ui;padding:24px;color:#1c1e54"><h1>Kjo faqe ende nuk është ruajtur</h1><p>Hape një herë me internet për ta përdorur më vonë pa lidhje.</p><a href="/index.html">Kthehu te Barnat</a></body></html>', {status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});

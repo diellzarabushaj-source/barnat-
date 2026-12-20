@@ -205,7 +205,142 @@
   const raw=String(weight??'').trim().replace(',','.');
   return /^\d{1,3}(?:\.\d{1,3})?$/.test(raw)&&Number(raw)>40&&Number(raw)<=iu.upper;
  }
+ // Frozen coverage of the source tables at c31d9ca. Adding a formulation or
+ // changing a regimen requires explicit review. No brand or maker in these keys.
+ const rules={
+  'D06AX01':{"forms":[["TOP","Ointment","2%"],["TOP","Cream","2%(20mg/g)"],["TOP","Cream","2%"]],
+   "scopes":{
+    "impetigo-adult-local|COND-67fc8d258802|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","2% · aplikim në lëkurë","3 herë/ditë","5 ditë"]]]},
+    "impetigo-child-local|COND-67fc8d258802|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","2% · aplikim në lëkurë","3 herë/ditë","5 ditë"]]]}}},
+  'D06AX09':{"forms":[["TOP","Ointment","2%"]],
+   "scopes":{
+    "impetigo-adult-local|COND-67fc8d258802|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","2% · aplikim në lëkurë","3 herë/ditë","5 ditë"]]]},
+    "impetigo-child-local|COND-67fc8d258802|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","2% · aplikim në lëkurë","3 herë/ditë","5 ditë"]]]}}},
+  'J01AA02':{"forms":[["PO","Capsule, hard","100mg"],["PO","Coated tablet","100mg"],["PO","Film coated tablet","100mg"],["PO","Tablet","100mg"],["PO","Capsule","100mg"]],
+   "scopes":{
+    "sinus-adult|COND-09ff5a5ec8e3|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5 ditë"]]]},
+    "sinus-child|COND-09ff5a5ec8e3|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["12–17 vjeç","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5 ditë"]]]},
+    "cap-adult-low|COND-63dfd289a42f|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5 ditë"]]]},
+    "cap-child-nonsevere|COND-63dfd289a42f|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["12–17 vjeç","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5 ditë"]]]},
+    "cellulitis-adult-oral|COND-b015f7e5d777|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5–7 ditë"]]]},
+    "copd-adult-oral|COND-ed153e16743d|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng114/chapter/Recommendations","rows":[[["","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","5 ditë"]]]},
+    "diabetic-foot-mild|COND-e3d467e6cec5|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng19/chapter/Recommendations","rows":[[["","200 mg ditën 1, pastaj 100 mg","1 herë/ditë","7 ditë"]]]}}},
+  'J01CA04':{"forms":[["PO","Powder for oral suspension","250mg/5ml"],["PO","Powder for oral solution","250mg/5ml"],["PO","Granules for oral solution","125mg/5ml"],["PO","Powder for oral suspension","125mg/5ml"],["PO","Capsule, hard","500mg"],["PO","Tablet","500mg"],["PO","Capsule","500mg"],["PO","Capsule","250mg"],["PO","Capsule, soft","500mg"],["PO","Capsule, hard","250mg"]],
+   "scopes":{
+    "aom-child|COND-b79e6949387c|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng91/chapter/Recommendations","rows":[[["1–11 muaj","125 mg","3 herë/ditë","5–7 ditë"]],[["1–4 vjeç","250 mg","3 herë/ditë","5–7 ditë"]],[["5–17 vjeç","500 mg","3 herë/ditë","5–7 ditë"]]]},
+    "cap-adult-low|COND-63dfd289a42f|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["","500 mg","3 herë/ditë","5 ditë"]]]},
+    "cap-child-nonsevere|COND-63dfd289a42f|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["1–2 muaj","125 mg","3 herë/ditë","5 ditë"]],[["3–11 muaj","125 mg","3 herë/ditë","3 ditë"]],[["1–4 vjeç","250 mg","3 herë/ditë","3 ditë"]],[["5–11 vjeç","500 mg","3 herë/ditë","3 ditë"]],[["12–17 vjeç","500 mg","3 herë/ditë","5 ditë"]]]},
+    "cystitis-child|COND-f5f958e42eeb|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["3–11 muaj","125 mg","3 herë/ditë","3 ditë"]],[["1–4 vjeç","250 mg","3 herë/ditë","3 ditë"]],[["5–15 vjeç","500 mg","3 herë/ditë","3 ditë"]]]},
+    "copd-adult-oral|COND-ed153e16743d|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng114/chapter/Recommendations","rows":[[["","500 mg","3 herë/ditë","5 ditë"]]]},
+    "cystitis-child|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["3–11 muaj","125 mg","3 herë/ditë","3 ditë"]],[["1–4 vjeç","250 mg","3 herë/ditë","3 ditë"]],[["5–15 vjeç","500 mg","3 herë/ditë","3 ditë"]]]}}},
+  'J01CE02':{"forms":[["PO","Film coated tablet","1500000iu"],["PO","Film coated tablet","1000000iu"]],
+   "scopes":{
+    "throat-adult|COND-8c37c186481b|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","500 mg × 4 ose 1 000 mg × 2","në ditë","5–10 ditë"]]]},
+    "sinus-adult|COND-09ff5a5ec8e3|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["","500 mg","4 herë/ditë","5 ditë"]]]},
+    "throat-adult|COND-272a5b4200f4|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","500 mg × 4 ose 1 000 mg × 2","në ditë","5–10 ditë"]]]}}},
+  'J01CR02':{"forms":[["PO","Powder for oral suspension","(250mg+62.5mg)/5ml"],["PO","Film coated tablet","500mg/125mg"],["PO","Film coated tablet","500mg+125mg"]],
+   "scopes":{
+    "sinus-child|COND-09ff5a5ec8e3|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["6–11 vjeç","5 mL ose 0,15 mL/kg për dozë · 250/62,5 mg në 5 mL","3 herë/ditë","5 ditë"]],[["12–17 vjeç","500/125 mg","3 herë/ditë","5 ditë"]]]},
+    "sinus-adult|COND-09ff5a5ec8e3|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["","500/125 mg","3 herë/ditë","5 ditë"]]]},
+    "aom-child|COND-b79e6949387c|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng91/chapter/Recommendations","rows":[[["6–11 vjeç","5 mL ose 0,15 mL/kg për dozë · 250/62,5 mg në 5 mL","3 herë/ditë","5–7 ditë"]],[["12–17 vjeç","500/125 mg","3 herë/ditë","5–7 ditë"]]]},
+    "cellulitis-child-oral|COND-b015f7e5d777|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["6–11 vjeç","5 mL ose 0,15 mL/kg për dozë · 250/62,5 mg në 5 mL","3 herë/ditë","5–7 ditë"]],[["12–17 vjeç","500/125 mg","3 herë/ditë","5–7 ditë"]]]},
+    "pyelonephritis-child|COND-11cde143207a|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["6–11 vjeç","5 mL ose 0,15 mL/kg për dozë · 250/62,5 mg në 5 mL","3 herë/ditë","7–10 ditë"]],[["12–15 vjeç","500/125 mg","3 herë/ditë","7–10 ditë"]]]},
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500/125 mg","3 herë/ditë","7–10 ditë"]]]},
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500/125 mg","3 herë/ditë","7–10 ditë"]]]}}},
+  'J01DB01':{"forms":[["PO","Capsule, soft","500mg"],["PO","Capsule, soft","250mg"],["PO","Granules for oral suspension","250mg/5ml"],["PO","Capsule, hard","500mg"]],
+   "scopes":{
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500 mg","2 ose 3 herë/ditë","7–10 ditë"]]]},
+    "pyelonephritis-child|COND-11cde143207a|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["12–15 vjeç","500 mg","2 ose 3 herë/ditë","7–10 ditë"]],[["3–11 muaj","12,5 mg/kg për dozë ose 125 mg","2 herë/ditë","7–10 ditë"]],[["1–4 vjeç","12,5 mg/kg për dozë × 2 ose 125 mg × 3","në ditë","7–10 ditë"]],[["5–11 vjeç","12,5 mg/kg për dozë × 2 ose 250 mg × 3","në ditë","7–10 ditë"]]]},
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500 mg","2 ose 3 herë/ditë","7–10 ditë"]]]},
+    "cystitis-child|COND-f5f958e42eeb|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["12–15 vjeç","500 mg","2 herë/ditë","3 ditë"]],[["3–11 muaj","12,5 mg/kg për dozë ose 125 mg","2 herë/ditë","3 ditë"]],[["1–4 vjeç","12,5 mg/kg për dozë × 2 ose 125 mg × 3","në ditë","3 ditë"]],[["5–11 vjeç","12,5 mg/kg për dozë × 2 ose 250 mg × 3","në ditë","3 ditë"]]]},
+    "cystitis-child|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["12–15 vjeç","500 mg","2 herë/ditë","3 ditë"]],[["3–11 muaj","12,5 mg/kg për dozë ose 125 mg","2 herë/ditë","3 ditë"]],[["1–4 vjeç","12,5 mg/kg për dozë × 2 ose 125 mg × 3","në ditë","3 ditë"]],[["5–11 vjeç","12,5 mg/kg për dozë × 2 ose 250 mg × 3","në ditë","3 ditë"]]]}}},
+  'J01DD13':{"forms":[["PO","Film coated tablet","200mg"],["PO","Film coated tablet","100mg"]],
+   "scopes":{
+    "|COND-767d04d32fbb|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","200 mg","çdo 12 orë","10 ditë"]]]},
+    "|COND-767d04d32fbb|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","200 mg","çdo 12 orë","10 ditë"]]]},
+    "|COND-25908ace4baa|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-25908ace4baa|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-bd436d732d5c|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-bd436d732d5c|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]}}},
+  'J01FA01':{"forms":[["PO","Capsule","250mg"],["PO","Powder for oral suspension","250mg/5ml"],["PO","Film coated tablet","500mg"],["PO","Capsule, hard","500mg"],["PO","Granules for oral solution","250mg/5ml"],["PO","Capsule, hard","250mg"]],
+   "scopes":{
+    "aom-child|COND-b79e6949387c|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng91/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5–7 ditë"]]]},
+    "sinus-adult|COND-09ff5a5ec8e3|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "sinus-child|COND-09ff5a5ec8e3|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "throat-adult|COND-8c37c186481b|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "throat-child|COND-8c37c186481b|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "throat-adult|COND-272a5b4200f4|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "throat-child|COND-272a5b4200f4|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5 ditë"]]]},
+    "cap-adult-low|COND-63dfd289a42f|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["","500 mg","4 herë/ditë","5 ditë"]]]},
+    "cap-child-nonsevere|COND-63dfd289a42f|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["8–11 vjeç","250–500 mg","4 herë/ditë","3 ditë"]],[["12–17 vjeç","250–500 mg","4 herë/ditë","5 ditë"]]]},
+    "cellulitis-adult-oral|COND-b015f7e5d777|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["","500 mg","4 herë/ditë","5–7 ditë"]]]},
+    "cellulitis-child-oral|COND-b015f7e5d777|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg","4 herë/ditë","5–7 ditë"]]]},
+    "impetigo-adult-oral|COND-67fc8d258802|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","250–500 mg","4 herë/ditë","5 ditë"]]]},
+    "impetigo-child-oral|COND-67fc8d258802|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg","4 herë/ditë","5 ditë"]]]},
+    "eczema-adult-oral|COND-9307454d8680|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng190/chapter/Recommendations","rows":[[["","250–500 mg","4 herë/ditë","5–7 ditë"]]]},
+    "eczema-child-oral|COND-9307454d8680|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng190/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg","4 herë/ditë","5–7 ditë"]]]},
+    "diabetic-foot-mild|COND-e3d467e6cec5|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng19/chapter/Recommendations","rows":[[["","500 mg","4 herë/ditë","7 ditë"]]]}}},
+  'J01FA09':{"forms":[["PO","Film coated tablet","250mg"],["PO","Film coated tablet","500mg"],["PO","Granules for oral suspension","250mg/5ml"]],
+   "scopes":{
+    "cap-adult-low|COND-63dfd289a42f|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","5 ditë"]]]},
+    "cap-child-nonsevere|COND-63dfd289a42f|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng250/chapter/Recommendations","rows":[[["12–17 vjeç","250–500 mg","2 herë/ditë","5 ditë"]],[["3 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","3 ditë"]],[["3 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","3 ditë"]],[["3 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","3 ditë"]],[["3 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","3 ditë"]]]},
+    "aom-child|COND-b79e6949387c|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng91/chapter/Recommendations","rows":[[["12–17 vjeç","250–500 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5–7 ditë"]]]},
+    "sinus-adult|COND-09ff5a5ec8e3|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","5 ditë"]]]},
+    "sinus-child|COND-09ff5a5ec8e3|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng79/chapter/Recommendations","rows":[[["12–17 vjeç","250 mg ose 500 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5 ditë"]]]},
+    "throat-adult|COND-8c37c186481b|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","250–500 mg","2 herë/ditë","5 ditë"]]]},
+    "throat-child|COND-8c37c186481b|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["12–17 vjeç","250–500 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5 ditë"]]]},
+    "throat-adult|COND-272a5b4200f4|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["","250–500 mg","2 herë/ditë","5 ditë"]]]},
+    "throat-child|COND-272a5b4200f4|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng84/chapter/Recommendations","rows":[[["12–17 vjeç","250–500 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5 ditë"]]]},
+    "cellulitis-adult-oral|COND-b015f7e5d777|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","5–7 ditë"]]]},
+    "cellulitis-child-oral|COND-b015f7e5d777|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng141/chapter/Recommendations","rows":[[["12–17 vjeç","250–500 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5–7 ditë"]]]},
+    "impetigo-adult-oral|COND-67fc8d258802|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["","250 mg","2 herë/ditë","5 ditë"]]]},
+    "impetigo-child-oral|COND-67fc8d258802|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng153/chapter/Recommendations","rows":[[["12–17 vjeç","250 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5 ditë"]]]},
+    "eczema-adult-oral|COND-9307454d8680|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng190/chapter/Recommendations","rows":[[["","250 mg","2 herë/ditë","5–7 ditë"]]]},
+    "eczema-child-oral|COND-9307454d8680|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng190/chapter/Recommendations","rows":[[["12–17 vjeç","250 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 8–11 kg","62,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 12–19 kg","125 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 20–29 kg","187,5 mg","2 herë/ditë","5–7 ditë"]],[["1 muaj–11 vjeç · 30–40 kg","250 mg","2 herë/ditë","5–7 ditë"]]]},
+    "copd-adult-oral|COND-ed153e16743d|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng114/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","5 ditë"]]]},
+    "diabetic-foot-mild|COND-e3d467e6cec5|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng19/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","7 ditë"]]]}}},
+  'J01FA10':{"forms":[["PO","Powder for oral suspension","200mg/5ml"],["PO","Film coated tablet","250mg"],["PO","Granules for oral suspension","200mg/5ml"]],
+   "scopes":{
+    "|COND-25908ace4baa|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db52b91e-79f7-4cc1-9564-f2eee8e31c45","rows":[[["≥2 vjeç","12 mg/kg për dozë · maksimumi 500 mg/ditë","1 herë/ditë","5 ditë"]]]},
+    "|COND-25908ace4baa|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db52b91e-79f7-4cc1-9564-f2eee8e31c45","rows":[[["","500 mg ditën 1, pastaj 250 mg ditët 2–5","1 herë/ditë","5 ditë"]]]},
+    "|COND-bd436d732d5c|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db52b91e-79f7-4cc1-9564-f2eee8e31c45","rows":[[["≥2 vjeç","12 mg/kg për dozë · maksimumi 500 mg/ditë","1 herë/ditë","5 ditë"]]]},
+    "|COND-bd436d732d5c|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db52b91e-79f7-4cc1-9564-f2eee8e31c45","rows":[[["","500 mg ditën 1, pastaj 250 mg ditët 2–5","1 herë/ditë","5 ditë"]]]}}},
+  'J01MA02':{"forms":[["PO","Film coated tablet","500mg"],["PO","Film coated tablet","250mg"]],
+   "scopes":{
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","7 ditë"]]]},
+    "pyelonephritis-oral-nonpregnant|COND-11cde143207a|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng111/chapter/Recommendations","rows":[[["","500 mg","2 herë/ditë","7 ditë"]]]}}},
+  'J01XD01':{"forms":[["PO","Film coated tablet","500mg"]],
+   "scopes":{
+    "|COND-075123aad6a9|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4920fcf7-5ceb-46e9-82e0-dc508900bb91","rows":[[["Dizenteri amebike akute","750 mg","3 herë/ditë","5–10 ditë"]]]},
+    "|COND-3ffcfb4f7160|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4920fcf7-5ceb-46e9-82e0-dc508900bb91","rows":[[["Absces amebik hepatik","500 mg ose 750 mg","3 herë/ditë","5–10 ditë"]]]},
+    "|COND-55b8e61f5dba|Të rritur":{"url":"https://www.cdc.gov/std/treatment-guidelines/trichomoniasis.htm","rows":[[["Gra","500 mg","2 herë/ditë","7 ditë"],["Burra","2 g","dozë e vetme",""]]]}}},
+  'J01XE01':{"forms":[["PO","Modified release capsule, hard","100mg"],["PO","Capsule","50mg"]],
+   "scopes":{
+    "cystitis-women-nonpregnant|COND-f5f958e42eeb|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["Çlirim i zakonshëm · kur mungon forma e modifikuar","50 mg","4 herë/ditë","3 ditë"]]]},
+    "cystitis-child|COND-f5f958e42eeb|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["12–15 vjeç · Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["12–15 vjeç · Çlirim i zakonshëm","50 mg","4 herë/ditë","3 ditë"]]]},
+    "cystitis-women-nonpregnant|COND-f5f958e42eeb|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["Çlirim i zakonshëm · kur mungon forma e modifikuar","50 mg","4 herë/ditë","3 ditë"]]]},
+    "cystitis-women-nonpregnant|COND-47f8c083c9d8|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["Çlirim i zakonshëm · kur mungon forma e modifikuar","50 mg","4 herë/ditë","3 ditë"]]]},
+    "cystitis-child|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["12–15 vjeç · Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["12–15 vjeç · Çlirim i zakonshëm","50 mg","4 herë/ditë","3 ditë"]]]},
+    "cystitis-women-nonpregnant|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["Çlirim i modifikuar","100 mg","2 herë/ditë","3 ditë"]],[["Çlirim i zakonshëm · kur mungon forma e modifikuar","50 mg","4 herë/ditë","3 ditë"]]]}}},
+  'J01XX01':{"forms":[["PO","Granules for oral solution","3g"],["PO","Granules for oral solution","3.g"],["PO","Granules","3g"]],
+   "scopes":{
+    "cystitis-women-nonpregnant|COND-f5f958e42eeb|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["","3 g","dozë e vetme",""]]]},
+    "cystitis-women-nonpregnant|COND-f5f958e42eeb|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["","3 g","dozë e vetme",""]]]},
+    "cystitis-women-nonpregnant|COND-47f8c083c9d8|Të rritur":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["","3 g","dozë e vetme",""]]]},
+    "cystitis-women-nonpregnant|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["","3 g","dozë e vetme",""]]]}}}
+ };
  function plan(context,core){
+  const draft=buildDraft(context,core);
+  if(!draft?.options)return draft;
+  const {item,profile,filters,lines,url}=context,p=item.products[0];
+  const rule=rules[p.atc];
+  const scope=rule?.scopes[[profile?.id||'',filters.indication,filters.population].join('|')];
+  if(!scope||scope.url!==url||!scope.rows.some(rows=>JSON.stringify(rows)===JSON.stringify(lines))||
+   !rule.forms.some(([route,form,strength])=>route===p.route&&form===p.form&&strength===compact(p.strength)))
+   return {reason:'Skema ose forma nuk përputhet me referencën e kontrolluar për këtë substancë. Verifiko burimin.'};
+  return draft;
+ }
+ function buildDraft(context,core){
   if(!context)return null;
   const {item,filters,lines,route,profile,row,population,url}=context;
   const {patient,indication,pregnancy}=filters;
