@@ -1206,3 +1206,14 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
  #abxPickedResult .abx-sig-field.abx-sig-days{display:flex}
  #abxPickedResult .abx-sig-days button{padding-inline:15px}
 }
+
+#abxProductFacts{min-width:0;font-size:14px;color:#354465}
+#abxProductFacts summary{cursor:pointer;color:#4537bd;font-weight:600;padding-block:7px}
+#abxProductFacts dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px 12px;margin:6px 0 0;padding:14px;background:#f6f7fc;border-radius:12px;line-height:1.45;overflow-wrap:anywhere}
+#abxProductFacts dt{font-weight:600}
+#abxProductFacts dd{margin:0}
+#abxSubstancePicker .abx-status-label{display:block;color:#795112;font-weight:600}
+#abxSubstancePicker #abxOnlyLinked{align-self:flex-start;border:1px solid #cdcfee;margin:0 16px 10px;padding:8px 12px;border-radius:10px;color:#4039a1;font-size:14px;font-weight:600}
+#abxSubstancePicker #abxOnlyLinked[aria-pressed=true]{background:#4438ca;color:white}
+#abxPickedResult .abx-gap p{flex-basis:100%;max-width:88ch}
+#abxPickedResult .abx-picked-result:not(.is-unmatched) .abx-gap p{color:#354465}

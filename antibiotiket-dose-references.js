@@ -182,6 +182,7 @@
   }
   function productsFor(profile,row,item,filters){
    const products=core.compatibleProducts(row,item,filters).filter(p=>!p.issues&&
+    !(core.isEstolate(p)&&(row.context==='pregnancy'||filters.pregnancy==='pregnancy'))&&
     (!(filters.picked||filters.patient)||!core.productCaution(p,filters.indication)));
    if(keys.get(item?.id)!=='coamoxiclav')return products;
    return products.filter(p=>pair('500','125')(p)||(profile.population===child&&
@@ -193,6 +194,7 @@
     !profile.rows.includes(row)||!profile.conditionIds.includes(filters.indication)||
     !(profile.populations||[profile.population]).includes(filters.population||profile.population)||
     profile.route!==row.route||!/^https:\/\/www\.nice\.org\.uk\/guidance\//.test(source.url))return null;
+   if(filters.picked&&row.context&&!filters.pregnancy)return null;
    if(filters.pregnancy&&row.context&&row.context!==filters.pregnancy)return null;
    if((filters.patient||filters.picked)&&row.context==='pregnancy'&&!filters.pregnancy)return null;
    if(profile.nonPregnantOnly&&(filters.pregnancy==='pregnancy'||((filters.patient||filters.picked||filters.allergies?.length)&&!filters.pregnancy)))return null;

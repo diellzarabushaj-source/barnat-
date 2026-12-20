@@ -108,6 +108,11 @@
   ['M093',tridox],['M096',tridox],['M194',piyelo],['M195',piyelo]
  ]);
  const regimenHold=ref=>holds.get(ref.id);
+ // An erythromycin pregnancy alternative does not establish safety of the estolate salt.
+ function isEstolate(p){
+  return p.atc==='J01FA01'&&(/\bestolat(?:e)?\b/i.test(p.activeIngredient||'')||
+   ['PRD-03cd1357c8fd4d','PRD-c1435af00ed445'].includes(p.id));
+ }
  function productCaution(product,condition){
   if(product.id==='PRD-97b1b539b39f5e'&&['COND-25908ace4baa','COND-bd436d732d5c','COND-767d04d32fbb'].includes(condition))return tridox;
   if(product.id==='PRD-10c2ec08dafd4d'&&['COND-8a91311af40c','COND-f5f958e42eeb','COND-47f8c083c9d8'].includes(condition))return piyelo;
@@ -200,5 +205,5 @@
   if(!isCalculatorApproved(regimen))reasons.push('Llogaritja nuk është miratuar klinikisht.');
   return {enabled:false,result:null,reasons,product,regimen};
  }
- return Object.freeze({sourceScope,regimenHold,productCaution,allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,reviewReason,productInView,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
+ return Object.freeze({isEstolate,sourceScope,regimenHold,productCaution,allergyFamilies,hasBetaFilter,allergyGroups,excludedByAllergy,compatibleChoice,compatibleProducts,filterAntibiotics,readSelected,isCalculatorApproved,normalize,routeMatches,reviewReason,productInView,matchingRegimens,sourceFormMatches,referenceMatchesProduct,withChoiceReferences,choiceProfiles,calculatorState});
 });

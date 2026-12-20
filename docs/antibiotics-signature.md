@@ -1,6 +1,8 @@
 # Signatura e antibiotikëve · 20 dhjetor 2026
 
-54 nga 54 çifte me të paktën një formulim të mundshëm, 96 produkte të ndryshme.
+54 nga 54 çifte me të paktën një formulim të mundshëm, 94 produkte të ndryshme.
+
+Dy kapsulat me eritromicinë estolat përjashtohen nga alternativat për shtatzëni. [NICE NG190](https://www.nice.org.uk/guidance/ng190/chapter/Recommendations) përmend eritromicinën në shtatzëni me alergji ndaj penicilinës. [McCormack dhe bashkëpunëtorët](https://pubmed.ncbi.nlm.nih.gov/21610/) raportuan rritje të enzimave hepatike me estolatin gjatë një trajtimi gjashtëjavor. Ky kufizim parandalon transferimin automatik të skemës. Studimi nuk përcakton rrezikun e një kure të shkurtër.
 
 Rrjedha është indikacioni, pacienti, produkti dhe signatura. Orientimi nga pesha përdor tabelën lokale vetëm për ilustrim. Nuk plotëson moshën dhe nuk hyn në llogaritje. Ndryshimi i kontekstit të pacientit heq produktin e zgjedhur.
 
@@ -15,7 +17,7 @@ U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur
 | Celulit bakterial | Amoxicillin + Clavulanic acid | — | mL, tabletë | 6 |
 | Celulit bakterial | Clarithromycin | tabletë | mL, tabletë | 13 |
 | Celulit bakterial | Doxycycline | kapsulë, tabletë | — | 7 |
-| Celulit bakterial | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Celulit bakterial | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Cistit akut | Amoxicillin | — | mL | 7 |
 | Cistit akut | Cefalexin | — | kapsulë, mL | 4 |
 | Cistit akut | Fosfomycin | qese | qese | 3 |
@@ -25,23 +27,23 @@ U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur
 | Cistit akut i pakomplikuar | Fosfomycin | qese | qese | 3 |
 | Cistit akut i pakomplikuar | Nitrofurantoin | kapsulë | kapsulë | 2 |
 | Ekzemë / dermatit me infeksion bakterial sekondar | Clarithromycin | mL, tabletë | mL, tabletë | 2 |
-| Ekzemë / dermatit me infeksion bakterial sekondar | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Ekzemë / dermatit me infeksion bakterial sekondar | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Faringjit | Azithromycin | tabletë | mL | 5 |
 | Faringjit | Cefpodoxime | tabletë | tabletë | 1 |
 | Faringjit streptokoksik | Clarithromycin | mL, tabletë | mL, tabletë | 13 |
-| Faringjit streptokoksik | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Faringjit streptokoksik | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Faringjit streptokoksik | Phenoxymethylpenicillin | tabletë në IU¹ | — | 1 |
 | Impetigo | Clarithromycin | mL, tabletë | mL, tabletë | 2 |
-| Impetigo | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Impetigo | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Impetigo | Fusidic acid | lëkurë | lëkurë | 5 |
 | Impetigo | Mupirocin | lëkurë | lëkurë | 2 |
 | Infeksion i këmbës diabetike pa osteomielit shoqërues | Clarithromycin | tabletë | — | 12 |
 | Infeksion i këmbës diabetike pa osteomielit shoqërues | Doxycycline | kapsulë, tabletë | — | 7 |
-| Infeksion i këmbës diabetike pa osteomielit shoqërues | Erythromycin | kapsulë, mL, tabletë | — | 6 |
+| Infeksion i këmbës diabetike pa osteomielit shoqërues | Erythromycin | kapsulë, mL, tabletë | — | 4 |
 | Otit media akut | Amoxicillin | — | mL | 7 |
 | Otit media akut | Amoxicillin + Clavulanic acid | — | mL, tabletë | 6 |
 | Otit media akut | Clarithromycin | — | mL, tabletë | 13 |
-| Otit media akut | Erythromycin | — | kapsulë, mL, tabletë | 6 |
+| Otit media akut | Erythromycin | — | kapsulë, mL, tabletë | 4 |
 | Përkeqësim akut i sëmundjes pulmonare obstruktive kronike | Amoxicillin | kapsulë, mL, tabletë | — | 18 |
 | Përkeqësim akut i sëmundjes pulmonare obstruktive kronike | Clarithromycin | tabletë | — | 12 |
 | Përkeqësim akut i sëmundjes pulmonare obstruktive kronike | Doxycycline | kapsulë, tabletë | — | 7 |
@@ -51,23 +53,23 @@ U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur
 | Pneumoni e fituar në komunitet | Amoxicillin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 18 |
 | Pneumoni e fituar në komunitet | Clarithromycin | tabletë | mL, tabletë | 13 |
 | Pneumoni e fituar në komunitet | Doxycycline | kapsulë, tabletë | kapsulë, tabletë | 7 |
-| Pneumoni e fituar në komunitet | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Pneumoni e fituar në komunitet | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Sinusit akut bakterial | Amoxicillin + Clavulanic acid | tabletë | mL, tabletë | 6 |
 | Sinusit akut bakterial | Clarithromycin | tabletë | mL, tabletë | 13 |
 | Sinusit akut bakterial | Doxycycline | kapsulë, tabletë | kapsulë, tabletë | 7 |
-| Sinusit akut bakterial | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Sinusit akut bakterial | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Sinusit akut bakterial | Phenoxymethylpenicillin | tabletë në IU¹ | — | 1 |
 | Sinusit bakterial | Cefpodoxime | tabletë | tabletë | 3 |
 | Tonsilit | Azithromycin | tabletë | mL | 5 |
 | Tonsilit | Cefpodoxime | tabletë | tabletë | 1 |
 | Tonsilit streptokoksik | Clarithromycin | mL, tabletë | mL, tabletë | 13 |
-| Tonsilit streptokoksik | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 6 |
+| Tonsilit streptokoksik | Erythromycin | kapsulë, mL, tabletë | kapsulë, mL, tabletë | 4 |
 | Tonsilit streptokoksik | Phenoxymethylpenicillin | tabletë në IU¹ | — | 1 |
 | Trikomoniazë | Metronidazole | tabletë | — | 1 |
 
 ## Sasia për marrje dhe totali ditor
 
-Në skenarët e testuar, 78 produkte shfaqin një total ditor dhe 64 kanë të paktën një shembull me interval në orë. Totali përfshin vetëm sasinë e një marrjeje fikse të shumëzuar me numrin e marrjeve brenda ditës. Nuk jepet total i njëjtë për doza të vetme, trajtime lokale ose skema që ndryshojnë gjatë trajtimit.
+Në skenarët e testuar, 76 produkte shfaqin një total ditor dhe 64 kanë të paktën një shembull me interval në orë. Totali përfshin vetëm sasinë e një marrjeje fikse të shumëzuar me numrin e marrjeve brenda ditës. Nuk jepet total i njëjtë për doza të vetme, trajtime lokale ose skema që ndryshojnë gjatë trajtimit.
 
 Oraret plotësojnë vetëm frekuencën e një skeme ekzistuese. Burimi i intervalit shfaqet pranë signaturës. Për shembull, [amoksicilina te fëmijët](https://www.medicinesforchildren.org.uk/wp-content/uploads/sites/8/2020/10/Amoxicillin-for-bacterial-infections.pdf) mund të merret në mëngjes, pasdite dhe para gjumit. Tri marrje në ditë nuk përcaktojnë vetvetiu një interval prej tetë orësh.
 
