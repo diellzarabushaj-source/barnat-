@@ -49,18 +49,59 @@
   if(['D06AX01','D06AX09'].includes(p.atc)&&/^(cream|ointment)$/i.test(p.form))return 'topical';
   return '';
  }
- function amount(p,kind,dose){
+ function perDose(p,kind,dose){
   const strength=compact(p.strength);
   if(kind==='liquid'){
    const ml=liquids[p.atc]?.[strength]?.[dose];
-   return ml?ml+' mL':'';
+   return ml?Number(ml.replace(',','.')):0;
   }
-  if(kind==='sachet'&&dose==='3 g'&&(strength==='3g'||(p.id==='PRD-f35c822208f08d'&&strength==='3.g')))return '1 qese';
-  const n=units[strength]?.[dose];
-  if(!n)return '';
-  if(kind==='tablet')return n===1?'1 tabletë':n+' tableta';
-  if(kind==='capsule')return n===1?'1 kapsulë':n+' kapsula';
+  if(kind==='sachet'&&dose==='3 g'&&(strength==='3g'||(p.id==='PRD-f35c822208f08d'&&strength==='3.g')))return 1;
+  return ['tablet','capsule'].includes(kind)?units[strength]?.[dose]||0:0;
+ }
+ function formatAmount(kind,n){
+  if(!Number.isFinite(n)||n<=0)return '';
+  const value=String(n).replace('.',',');
+  if(kind==='liquid')return value+' mL';
+  if(kind==='sachet'&&n===1)return '1 qese';
+  if(kind==='tablet')return n===1?'1 tabletë':value+' tableta';
+  if(kind==='capsule')return n===1?'1 kapsulë':value+' kapsula';
   return '';
+ }
+ function amount(p,kind,dose){
+  return formatAmount(kind,perDose(p,kind,dose));
+ }
+ // An interval needs independent support for the selected oral presentation.
+ // A count of administrations per day, by itself, never implies clock times.
+ function interval(p,kind,option,context){
+  const {profile,filters}=context;
+  if(!profile||p.route!=='PO'||!option.size)return;
+  const {frequency,dose}=option;
+  const isAdult=filters.population===adult;
+  const emc=(id,type='smpc')=>'https://www.medicines.org.uk/emc/product/'+id+'/'+type;
+  const strength=compact(p.strength);
+  if(frequency===times['3 herë/ditë']){
+   if(isAdult&&p.atc==='J01CA04'&&dose==='500 mg'&&['cap-adult-low','copd-adult-oral'].includes(profile.id))
+    return {hours:8,url:emc(kind==='liquid'?(strength==='125mg/5ml'?10892:10891):526)};
+   if(p.atc==='J01CR02'){
+    if(isAdult&&kind==='tablet'&&dose==='500/125 mg'&&['sinus-adult','pyelonephritis-oral-nonpregnant'].includes(profile.id))
+     return {hours:8,url:'https://www.northernlincolnshireapc.nhs.uk/wp-content/uploads/2022/06/Antibiotic-Formulary-Prescribing-Advice-Adult-V9.1.pdf#page=16'};
+    if(!isAdult&&kind==='liquid'&&strength==='(250mg+62.5mg)/5ml'&&dose==='5 mL'&&
+      filters.patient.months>=72&&filters.patient.months<144)return {hours:8,url:emc(4237)};
+   }
+   if(p.atc==='J01DB01'){
+    const age=filters.patient?.months;
+    if(isAdult?dose==='500 mg':kind==='liquid'&&strength==='250mg/5ml'&&age>=12&&age<144&&
+      dose===(age<60?'125 mg':'250 mg'))return {hours:8,url:emc(551)};
+   }
+  }
+  if(isAdult&&frequency===times['2 herë/ditë']){
+   if(p.atc==='J01FA09'&&kind==='tablet'&&['250 mg','500 mg'].includes(dose))
+    return {hours:12,url:emc(strength==='250mg'?4358:4357,'pil')};
+   if(p.atc==='J01XE01'&&p.form==='Modified release capsule, hard'&&dose==='100 mg')
+    return {hours:12,url:'https://www.nhs.uk/medicines/nitrofurantoin/how-and-when-to-take-nitrofurantoin/'};
+   if(p.atc==='J01MA02'&&kind==='tablet'&&dose==='500 mg'&&profile.id==='pyelonephritis-oral-nonpregnant')
+    return {hours:12,url:'https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0'};
+  }
  }
  // Each alternative keeps its own amount, frequency and course. A choice
  // remains explicit even when only one alternative fits the presentation.
@@ -70,9 +111,9 @@
   const days=single?[0]:courses[course];
   if(!days)return [];
   const option=(dose,freqLabel=freq,choose=false)=>{
-   const quantity=amount(p,kind,dose),frequency=times[freqLabel];
+   const size=perDose(p,kind,dose),quantity=formatAmount(kind,size),frequency=times[freqLabel];
    if(!quantity||!frequency)return null;
-   return {quantity,frequency,days,choose,label:dose+' · '+frequency};
+   return {quantity,size,dose,frequency,days,choose,label:dose+' · '+frequency};
   };
   if(single){
    const quantity=amount(p,kind,dose);
@@ -142,7 +183,7 @@
    schedule:'1 500 000 IU për marrje · çdo 12 orë · 10 ditë',
    check:'Konfirmoj S. pyogenes dhe skemën me 3 milionë IU në ditë.'
   };
-  return {pediatric:false,kind:'tablet',iu,options:[{quantity:'1 tabletë',frequency:sinus?times['4 herë/ditë']:times['çdo 12 orë'],
+  return {pediatric:false,kind:'tablet',iu,options:[{quantity:'1 tabletë',size:1,frequency:sinus?times['4 herë/ditë']:times['çdo 12 orë'],
    days:sinus?[5]:[10]}]};
  }
  function amoeba(p,context){
@@ -156,8 +197,8 @@
   if(!intestinal&&!hepatic)return null;
   if(filters.pregnancy!=='nonpregnant')return filters.pregnancy?null:{statusNeeded:true};
   const fixed={frequency:times['3 herë/ditë'],days:courses['5–10 ditë']};
-  const options=[{...fixed,quantity:'1 tabletë e gjysmë',label:'750 mg · 1½ tableta',split:true}];
-  if(hepatic)options.unshift({...fixed,quantity:'1 tabletë',label:'500 mg · 1 tabletë'});
+  const options=[{...fixed,size:1.5,quantity:'1 tabletë e gjysmë',label:'750 mg · 1½ tableta',split:true}];
+  if(hepatic)options.unshift({...fixed,size:1,quantity:'1 tabletë',label:'500 mg · 1 tabletë'});
   return {pediatric:false,kind:'tablet',options,choose:hepatic};
  }
  function weightMatches(iu,weight){
@@ -209,13 +250,21 @@
    patient.months>=24&&azithroExamples.has(patient.kg)&&['COND-25908ace4baa','COND-bd436d732d5c'].includes(indication)&&
    url==='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=db52b91e-79f7-4cc1-9564-f2eee8e31c45'&&
    lines.length===1&&lines[0].join('|')==='≥2 vjeç|12 mg/kg për dozë · maksimumi 500 mg/ditë|1 herë/ditë|5 ditë'){
-   const quantity=azithroExamples.get(patient.kg)+' mL';
-   return {pediatric,kind,suspension:true,choose:true,options:[{quantity,frequency:times['1 herë/ditë'],days:[5],
+   const size=Number(azithroExamples.get(patient.kg).replace(',','.')),quantity=formatAmount(kind,size);
+   return {pediatric,kind,suspension:true,choose:true,options:[{quantity,size,frequency:times['1 herë/ditë'],days:[5],
     label:'DailyMed · tabela 6 · '+patient.kg+' kg · '+quantity}]};
   }
   const options=lines.flatMap(line=>variants(p,kind,line));
   if(!options.length)return {reason:lines.some(l=>l[1].includes('/kg'))?byWeight:
    kind==='liquid'?'Për këtë përqendrim mungon një vëllim i verifikuar për marrje.':unsupported};
+  // Do not transfer a generic three-times-daily regimen to registrations
+  // with unresolved product-specific frequency. Never infer a BID regimen.
+  if(p.atc==='J01CR02'&&kind==='tablet'&&options.some(o=>o.frequency===times['3 herë/ditë'])&&
+   ['PRD-b51610e6d2d9cd','PRD-5854bf0099f4b9','PRD-8695f7da8412f6'].includes(p.id)){
+   return {frequencyConflict:true,reason:'Verifiko sa herë në ditë merret ky produkt. Skema e përgjithshme nuk është konfirmuar për këtë paketim.',
+    source:p.id==='PRD-b51610e6d2d9cd'?'https://deva.com.tr/uploads/product_files/4n6JFoPs66rn3MgxVqwf.pdf':null};
+  }
+  for(const option of options)option.timing=interval(p,kind,option,context);
   return {pediatric,kind,options,choose:options.length>1||lines.length>1||options[0].choose===true,
    suspension:kind==='liquid'&&/suspension/i.test(p.form)};
  }
@@ -228,7 +277,18 @@
   if(plan.kind==='sachet')return 'Trete përmbajtjen e 1 qeseje në ujë dhe pije menjëherë, një herë të vetme.';
   if(option.single)return verb+' '+option.quantity+' nga goja, vetëm një herë.';
   if(option.first)return 'Ditën e parë, '+verb.toLowerCase()+' '+option.first+' njëherësh. Nga dita 2 deri në ditën '+days+', '+verb.toLowerCase()+' '+option.next+' 1 herë në ditë.';
-  return verb+' '+option.quantity+' nga goja, '+option.frequency+', për '+days+' ditë.';
+  const when=option.timing?'çdo '+option.timing.hours+' orë':option.frequency;
+  return verb+' '+option.quantity+' nga goja, '+when+', për '+days+' ditë.';
+ }
+ const administrations={'1 herë në ditë':1,'2 herë në ditë':2,'3 herë në ditë':3,'4 herë në ditë':4,'çdo 12 orë':2};
+ function summary(plan,option,days,checks){
+  const instruction=sentence(plan,option,days,checks);
+  if(!instruction)return null;
+  // Use only the selected fixed equivalent. A single or changing course has
+  // no uniform daily total. Never sum a package, a dose range or an mg/kg line.
+  const count=administrations[option.frequency];
+  const total=option.size&&count?formatAmount(plan.kind,option.size*count):'';
+  return {instruction,daily:total?'Gjithsej '+total+' në ditë.':'',timingUrl:option.timing?.url||''};
  }
 
  // The choices belong to this rendered card only. Replacing it on any patient,
@@ -256,6 +316,12 @@
   if(draft.reason){
    const note=add(slot,'p',draft.reason+' ','abx-sig-reason');
    if(draft.source)cite(note,draft.source,'SmPC krahasues');
+   const reference=slot.nextElementSibling;
+   if(draft.frequencyConflict&&reference?.matches('[data-combination-reference]')){
+    const details=add(slot,'details','','abx-dose-limits');
+    add(details,'summary','Skema e përgjithshme për substancën');
+    details.appendChild(reference);
+   }
    return;
   }
   const {options,choose,iu}=draft;
@@ -344,12 +410,22 @@
   const product=context.item.products[0];
   const strengthLabel=window.DRX_ABX_STRENGTH.describe(product.strength,context.item,product).text;
   const identity=add(card,'p',product.brand+' · '+strengthLabel.replace(/(\d)(?=(\d{3})+ IU$)/g,'$1 '),'abx-sig-product');
-  const output=add(card,'p','','abx-sig-text');
-  output.setAttribute('role','status');
+  const instructions=add(card,'div','','abx-sig-instructions');
+  instructions.setAttribute('role','status');
+  instructions.setAttribute('aria-atomic','true');
+  const output=add(instructions,'p','','abx-sig-text');
+  const daily=add(instructions,'p','','abx-sig-daily');
+  const timing=add(card,'div','','abx-sig-timing');
   const tip=add(card,'p','','abx-sig-tip');
   function update(){
-   output.textContent=sentence(draft,option,duration,checks);
-   identity.hidden=output.hidden=!output.textContent;
+   const result=summary(draft,option,duration,checks);
+   output.textContent=result?.instruction||'';
+   daily.textContent=result?.daily||'';
+   daily.hidden=!daily.textContent;
+   timing.replaceChildren();
+   timing.hidden=!result?.timingUrl;
+   if(result?.timingUrl)cite(timing,result.timingUrl,'Burimi i intervalit');
+   identity.hidden=output.hidden=!result;
    tip.hidden=output.hidden||(!iu&&draft.kind!=='liquid');
    tip.textContent=tip.hidden?'':iu?'Merre 1 orë para ushqimit me një gotë ujë.':
     (draft.suspension?'Tunde shishen para çdo doze. ':'')+'Mat sasinë me shiringë orale të shkallëzuar në mL.';
@@ -368,5 +444,5 @@
   }
   refreshCourse();
  }
- return Object.freeze({plan,sentence,mount});
+ return Object.freeze({plan,sentence,summary,mount});
 });

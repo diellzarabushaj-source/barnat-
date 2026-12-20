@@ -211,7 +211,7 @@
    note.hidden=!group&&!removed;
    note.textContent=group?[group.item.atc,
     !form.value?'Zgjidh formën':!strength.value?'Zgjidh fortësinë':!pack.value?'Zgjidh paketimin':
-     !filters.indication?'Zgjidh indikacionin':!filters.population?'Zgjidh grupmoshën':''].filter(Boolean).join(' · '):
+     !filters.indication?'Zgjidh indikacionin për signaturën':!filters.population?'Zgjidh grupmoshën për signaturën':''].filter(Boolean).join(' · '):
     removed?'Produkti u hoq sepse nuk përputhet me filtrat e rinj.':'';
    return group?[{...group.item,products}]:items;
   }

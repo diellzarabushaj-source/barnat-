@@ -26,12 +26,12 @@ const plan=(...args)=>sig.plan(select(...args),core);
 const line=(plan,days,index=0)=>sig.sentence(plan,plan?.options?.[index],days);
 test('fixed tablets, changing schedules, single doses and separated context choices',()=>{
  const clari=plan('CLAREM 500','500 mg','Infeksion i këmbës diabetike pa osteomielit shoqërues');
- assert.equal(line(clari,7),'Merr 1 tabletë nga goja, 2 herë në ditë, për 7 ditë.');
+ assert.equal(line(clari,7),'Merr 1 tabletë nga goja, çdo 12 orë, për 7 ditë.');
  assert.equal(line(clari,5),'');
  const metro=plan('Anaerobex','500 mg','Trikomoniazë');
  assert(metro.choose);
  assert.deepEqual(metro.options.map(o=>o.label),['Gra','Burra']);
- assert.equal(line(metro,7),line(clari,7));
+ assert.equal(line(metro,7),'Merr 1 tabletë nga goja, 2 herë në ditë, për 7 ditë.');
  assert.equal(line(metro,0,1),'Merr 4 tableta nga goja, vetëm një herë.');
  assert.equal(line(metro,7,1),'');
  assert.equal(line(metro,0),'');
@@ -53,10 +53,10 @@ test('oral volume follows fixed source dose, age, strength and duration with no 
  assert.match(line(plan('Moxtid®','125 mg/5 ml','Otit media akut',patient(3,14)),7),/10 mL/);
  const cef=plan('CEF®','250 mg/5 ml','Cistit akut',patient(3,13));
  assert(cef.choose);
- assert.equal(line(cef,3),'Jepi 2,5 mL nga goja, 3 herë në ditë, për 3 ditë.');
+ assert.equal(line(cef,3),'Jepi 2,5 mL nga goja, çdo 8 orë, për 3 ditë.');
  const combo=plan('Betamox','(250 mg+62.5 mg)/5 ml','Otit media akut',patient(7,22));
  assert(combo.choose);
- assert.match(line(combo,6),/5 mL.+3 herë/);
+ assert.match(line(combo,6),/5 mL.+çdo 8 orë/);
  assert(!plan('Betamox','(250 mg+62.5 mg)/5 ml','Otit media akut',patient(7,42))?.options);
  assert(!plan('Amoxi-Denk','1000 mg','Pneumoni e fituar në komunitet')?.options);
 });
@@ -141,4 +141,44 @@ test('equal halves are confined to the verified reference pair and exact Anaerob
  }
  assert(!sig.plan({...ctx,lines:[['','750 mg','3 herë/ditë','5–10 ditë']]},core)?.options);
  assert(!sig.plan({...ctx,url:'https://example.test'},core)?.options);
+});
+
+test('fixed totals are per day, independent of the chosen course length or tablets per dose',()=>{
+ const draft=plan('DUOCLAV','500 mg+125 mg','Pielonefrit akut');
+ const [o]=draft.options;
+ const r=sig.summary(draft,o,7);
+ assert.equal(r.instruction,'Merr 1 tabletë nga goja, çdo 8 orë, për 7 ditë.');
+ assert.equal(r.daily,'Gjithsej 3 tableta në ditë.');
+ assert.match(r.timingUrl,/northernlincolnshireapc/);
+ assert.equal(sig.summary(draft,o,10).daily,r.daily);
+ for(const d of [null,0,5,11])assert.equal(sig.summary(draft,o,d),null);
+ assert.equal(sig.summary(draft,{...o},7),null);
+ const two=plan('CLAREM 250','250 mg','Infeksion i këmbës diabetike pa osteomielit shoqërues');
+ const double=sig.summary(two,two.options[0],7);
+ assert.match(double.instruction,/2 tableta.+çdo 12 orë/);
+ assert.equal(double.daily,'Gjithsej 4 tableta në ditë.');
+ const mr=plan('Magromag','100 mg','Cistit akut');
+ assert.equal(sig.summary(mr,mr.options[0],3).daily,'Gjithsej 2 kapsula në ditë.');
+ assert.match(line(mr,3),/çdo 12 orë/);
+ const adultAmox=plan('Amoxi-Denk','500 mg','Pneumoni e fituar në komunitet');
+ assert.match(line(adultAmox,5),/çdo 8 orë/);
+ for(const brand of ['AMOKLAVIN BID','AMOKSIKLAV® 2X','MOXTIKLAV-BID']){
+  const unresolved=plan(brand,'500 mg+125 mg','Pielonefrit akut');
+  assert.match(unresolved.reason,/sa herë në ditë/);
+  assert.equal(sig.summary(unresolved,null,7),null);
+ }
+});
+test('volumes remain exact, daily frequency alone never sets clock hours, and single doses have no daily total',()=>{
+ const amox=plan('ALMACIN ®','250 mg/5 ml','Otit media akut',patient(10,9,'months'));
+ assert.deepEqual(sig.summary(amox,amox.options[0],7),{
+  instruction:'Jepi 2,5 mL nga goja, 3 herë në ditë, për 7 ditë.',daily:'Gjithsej 7,5 mL në ditë.',timingUrl:''
+ });
+ const clari=plan('KLAMER','250 mg/5 ml','Otit media akut',patient(3,8));
+ assert.equal(sig.summary(clari,clari.options[0],5).daily,'Gjithsej 2,5 mL në ditë.');
+ const metro=plan('Anaerobex','500 mg','Trikomoniazë');
+ assert.equal(sig.summary(metro,metro.options[1],0).daily,'');
+ assert.equal(sig.summary(metro,metro.options[0],7).timingUrl,'');
+ const split=plan('Anaerobex','500 mg','Amebiazë intestinale akute');
+ assert.equal(sig.summary(split,split.options[0],7),null);
+ assert.equal(sig.summary(split,split.options[0],7,{confirmSplit:true}).daily,'Gjithsej 4,5 tableta në ditë.');
 });

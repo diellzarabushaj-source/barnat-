@@ -322,8 +322,10 @@
      const restrictionsHtml='<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>';
      const slot=draftSlot(capture,item,filters,{lines:result.lines,population:profile.population,profile,row,route:row.route,url:result.source.url});
      const sourceBody=doseBody(result)+'<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
+     const sourceView=slot&&item.atc==='J01CE02'?'<div data-mg-reference>'+sourceBody+'</div>':
+      slot&&item.atc==='J01CR02'?'<div data-combination-reference>'+sourceBody+'</div>':sourceBody;
      const details='<div class="abx-dose-route">'+esc([/ · (oral|PO|TOP|lëkurë)/.test(profile.label)?'':route,context].filter(Boolean).join(' · '))+'</div>'+
-      (filters.picked?restrictionsHtml:'')+slot+(slot&&item.atc==='J01CE02'?'<div data-mg-reference>'+sourceBody+'</div>':sourceBody)+
+      (filters.picked?restrictionsHtml:'')+slot+sourceView+
       (filters.picked?'':restrictionsHtml);
      const label=esc(profile.label);
      const caution='<div class="abx-regimen-note">'+esc(profile.note)+'</div>';

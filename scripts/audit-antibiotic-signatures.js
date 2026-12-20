@@ -15,7 +15,7 @@ const samples=[[1,4],[2,5],[3,6],[6,7],[10,8],[12,10],[24,12],[36,15],[48,17],[6
  [72,20],[84,25],[96,29],[108,30],[120,33],[132,40],[144,40],[156,45],[180,54],[192,55],[204,60]];
 const contexts=[null,...samples.map(([age,kg])=>readChild(child,String(age),'months',String(kg)))];
 function audit(){
- const rows=[],profiles=new Set(),products=new Set();
+ const rows=[],profiles=new Set(),products=new Set(),dailyProducts=new Set(),timedProducts=new Set();
  for(const base of items)for(const indication of base.conditionIds){
   if(!refs.summary(base,{indication}))continue;
   const kinds=[new Set(),new Set()],eligible=new Set();
@@ -38,18 +38,38 @@ function audit(){
        const checks={};
        if(draft.iu||option.split){
         assert.equal(signature.sentence(draft,option,day),'');
+        assert.equal(signature.summary(draft,option,day),null);
         assert.equal(patient,null);
         assert.equal(pregnancy,'nonpregnant');
         if(draft.iu)Object.assign(checks,{weight:'70',confirmIU:true});
         if(option.split)checks.confirmSplit=true;
        }
        const sentence=signature.sentence(draft,option,day,checks);
+       const result=signature.summary(draft,option,day,checks);
+       assert.equal(result.instruction,sentence);
+       if(option.single||option.topical||option.first){
+        assert.equal(result.daily,'');
+        assert.equal(result.timingUrl,'');
+       }else{
+        const count={'1 herë në ditë':1,'2 herë në ditë':2,'3 herë në ditë':3,'4 herë në ditë':4,'çdo 12 orë':2}[option.frequency];
+        assert(count&&option.size>0);
+        assert.equal(result.daily.split(' ')[1],String(option.size*count).replace('.',','));
+        assert.equal(result.daily.includes('mL'),draft.kind==='liquid');
+        dailyProducts.add(product.id);
+        if(result.timingUrl){
+         assert.match(result.timingUrl,/^https:\/\//);
+         assert([2,3].includes(count));
+         assert(sentence.includes('çdo '+(count===3?8:12)+' orë'));
+        }else assert(sentence.includes(option.frequency));
+        if(sentence.includes(' orë'))timedProducts.add(product.id);
+       }
        assert(sentence&&!/undefined|NaN|null|\/kg|ose |–/.test(sentence),sentence);
        assert.equal(sentence.includes(' mL'),draft.kind==='liquid');
        assert.equal(sentence.includes('vetëm një herë')||sentence.includes('një herë të vetme'),day===0);
        if(day>0)assert(sentence.includes('për '+day+' ditë')||sentence.includes('ditën '+day+','));
       }
       assert.equal(signature.sentence(draft,option,99),'');
+      assert.equal(signature.summary(draft,option,99),null);
      }
      kinds[patient?1:0].add(draft.iu?'iu':draft.options.some(o=>o.split)?'checkedTablet':draft.kind);
      products.add(product.id);
@@ -65,12 +85,18 @@ function audit(){
  const describe=set=>[...set].sort().map(k=>labels[k]).join(', ')||'—';
  const pairs=rows.filter(r=>r.count).length;
  const summary=pairs+' nga '+rows.length+' çifte me të paktën një formulim të mundshëm, '+products.size+' produkte të ndryshme.';
- const report=['# Signatura e antibiotikëve · 19 dhjetor 2026','',
+ const report=['# Signatura e antibiotikëve · 20 dhjetor 2026','',
   summary,'',
   'U kontrollua secili kombinim i listës së shpejtë për çdo produkt të lidhur. Testi përfshin të rritur, 21 shembuj pediatrikë dhe të dy statuset e shtatzënisë. Kolonat tregojnë rastet ku të paktën një skemë jep tekst. Nuk garantojnë se çdo produkt ose çdo pacient në atë grup ka udhëzim. Shenja “—” tregon se mungon formulimi i gatshëm në këta shembuj. Kjo nuk përcakton kundërindikacion ose miratim klinik.','',
   '| Indikacioni | Substanca | Të rritur | Fëmijë / adoleshentë | Produkte |','|---|---|---|---|---:|',
   ...rows.sort((a,b)=>a.indication.localeCompare(b.indication,'sq')||a.substance.localeCompare(b.substance,'sq'))
    .map(r=>'| '+[r.indication,r.substance,...r.kinds.map(describe),r.count].join(' | ')+' |'),'',
+  '## Sasia për marrje dhe totali ditor','',
+  'Në skenarët e testuar, '+dailyProducts.size+' produkte shfaqin një total ditor dhe '+timedProducts.size+' kanë të paktën një shembull me interval në orë. Totali përfshin vetëm sasinë e një marrjeje fikse të shumëzuar me numrin e marrjeve brenda ditës. Nuk jepet total i njëjtë për doza të vetme, trajtime lokale ose skema që ndryshojnë gjatë trajtimit.','',
+  'Oraret plotësojnë vetëm frekuencën e një skeme ekzistuese. Burimi i intervalit shfaqet pranë signaturës. Për shembull, [amoksicilina te fëmijët](https://www.medicinesforchildren.org.uk/wp-content/uploads/sites/8/2020/10/Amoxicillin-for-bacterial-infections.pdf) mund të merret në mëngjes, pasdite dhe para gjumit. Tri marrje në ditë nuk përcaktojnë vetvetiu një interval prej tetë orësh.','',
+  '- Për intervalin tetorësh shih [amoksicilinën për të rritur](https://www.medicines.org.uk/emc/product/526/smpc), [amoksicilinën me acid klavulanik, doza standarde orale për të rritur](https://www.northernlincolnshireapc.nhs.uk/wp-content/uploads/2022/06/Antibiotic-Formulary-Prescribing-Advice-Adult-V9.1.pdf#page=16), [suspensionin 250/62,5 mg në 5 mL](https://www.medicines.org.uk/emc/product/4237/smpc) dhe [cefaleksinën](https://www.medicines.org.uk/emc/product/551/smpc). Zbatohen vetëm për skemat e përcaktuara në kod, kur përputhen doza, forma dhe frekuenca.',
+  '- Për intervalin 12-orësh te të rriturit shih [klaritromicinën 250 mg](https://www.medicines.org.uk/emc/product/4358/pil) dhe [500 mg](https://www.medicines.org.uk/emc/product/4357/pil), [nitrofurantoinën me çlirim të modifikuar](https://www.nhs.uk/medicines/nitrofurantoin/how-and-when-to-take-nitrofurantoin/) dhe [ciprofloksacinën](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=888dc7f9-ad9c-4c00-8d50-8ddfd9bd27c0). Intervalet e dhëna drejtpërdrejt në skemë ruhen.',
+  '- [DEVA, AMOKLAVIN BID 625 mg, $4.2](https://deva.com.tr/uploads/product_files/4n6JFoPs66rn3MgxVqwf.pdf) jep një frekuencë që ndryshon nga skema e përgjithshme me tri marrje. Për këtë produkt dhe dy regjistrimet me frekuencë ende të pasqaruar AMOKSIKLAV® 2X dhe MOXTIKLAV-BID me 500/125 mg, signatura me tri marrje nuk shfaqet. Asnjë skemë tjetër nuk nxirret nga emri tregtar.','',
   '## Kufijtë dhe burimet','',
   'Teksti për verifikim plotëson [referencën për secilin indikacion](antibiotics-verification-20261219.md). Mjeku përcakton nëse zbatohet profili klinik dhe zgjedh kohëzgjatjen ose variantin kur ka disa mundësi. Nuk zgjidhet automatikisht një skaj i intervalit. Për skemat me interval doze, ndërfaqja ofron vetëm vlerat e skajeve që përputhen me formën. Për skemat me alternativë sipas peshës, mjeku duhet të zgjedhë shprehimisht variantin fiks për të parë fjalinë.','',
   'Për rastet e kushtëzuara testi simulon verifikimet e mjekut dhe kontrollon që teksti të mos shfaqet pa to. Të dhënat e paketimit dhe numrat e autorizimit janë krahasuar me [listën e AKPPM](https://akppm.rks-gov.net/CMS/Medias/Lista%20zyrtare%20e%20cmimeve%20te%20produkteve%20medicinale.pdf), faqet 52 dhe 102. Kjo listë nuk zëvendëson dokumentin vendor të produktit.','',

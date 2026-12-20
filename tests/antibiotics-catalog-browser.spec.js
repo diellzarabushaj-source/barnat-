@@ -588,6 +588,7 @@ async function chooseProduct(page,label,override){
   'Amoxi-Denk':['Amoxicillin','Tabletë','500 mg'],
   'CLAREM 500':['Clarithromycin','Tabletë','500 mg'],
   'Ceftriaxon Lagap':['Ceftriaxone','Pluhur për infuzion','2000 mg'],
+  'DUOCLAV':[combo,'Tabletë','500 mg+125 mg'],
   'AMOKLAVIN BID':[combo,'Tabletë','1000 mg'],
   'Betamox':[combo,'Suspension oral','(250 mg+62.5 mg)/5 ml'],
   'Betamox Plus 400':[combo,'Suspension oral','(400 mg+57 mg)/5 ml']
@@ -1058,6 +1059,8 @@ for(const width of [320,1440])test('selected pediatric signature requires a dura
  await expect(row.locator('.abx-sig-field button')).toHaveText(['5 ditë','6 ditë','7 ditë']);
  await row.getByRole('button',{name:'7 ditë'}).click();
  await expect(sig).toHaveText('Jepi 5 mL nga goja, 3 herë në ditë, për 7 ditë.');
+ await expect(row.locator('.abx-sig-daily')).toHaveText('Gjithsej 15 mL në ditë.');
+ await expect(row.locator('.abx-sig-timing')).toBeHidden();
  await expect(row.locator('.abx-sig-tip')).toContainText('shiringë orale');
  await expect(row.locator('.abx-sig-product')).toContainText('ALMACIN ® · 250 mg/5 ml');
  await expect(row.locator('.abx-dose-line')).toContainText('250 mg');
@@ -1069,10 +1072,12 @@ for(const width of [320,1440])test('selected pediatric signature requires a dura
  await ui('ChildAge').fill('6');
  await expect(sig).toHaveCount(0);
  await expect(row.locator('.abx-sig-reason')).toContainText('peshën');
+ await expect(row.locator('.abx-sig-daily')).toHaveCount(0);
  await ui('ChildWeight').fill('21');
  await expect(sig).toBeHidden();
  await row.getByRole('button',{name:'5 ditë'}).click();
  await expect(sig).toHaveText('Jepi 10 mL nga goja, 3 herë në ditë, për 5 ditë.');
+ await expect(row.locator('.abx-sig-daily')).toHaveText('Gjithsej 30 mL në ditë.');
  await ui('ChildWeight').fill('');
  await expect(row).toBeEmpty();
  await ui('ChildWeight').fill('22');
@@ -1097,7 +1102,8 @@ test('selected adult signature keeps the clinical disclosure, strength and pregn
  await expect(sig).toBeHidden();
  await row.locator('.abx-dose-confirm summary').first().click();
  await expect(sig).toBeVisible();
- await expect(sig).toHaveText('Merr 1 tabletë nga goja, 2 herë në ditë, për 7 ditë.');
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, çdo 12 orë, për 7 ditë.');
+ await expect(row.locator('.abx-sig-daily')).toHaveText('Gjithsej 2 tableta në ditë.');
  await expect(row).toContainText('500 mg');
  await ui('Pregnancy').selectOption('pregnancy');
  await expect(sig).toHaveCount(0);
@@ -1115,7 +1121,9 @@ test('selected pediatric combination keeps the fixed schedule separate from the 
  await row.locator('.abx-sig-field button').first().click();
  await expect(sig).toBeHidden();
  await row.getByRole('button',{name:'6 ditë'}).click();
- await expect(sig).toHaveText('Jepi 5 mL nga goja, 3 herë në ditë, për 6 ditë.');
+ await expect(sig).toHaveText('Jepi 5 mL nga goja, çdo 8 orë, për 6 ditë.');
+ await expect(row.locator('.abx-sig-daily')).toHaveText('Gjithsej 15 mL në ditë.');
+ await expect(row.locator('.abx-sig-timing a')).toHaveAttribute('href',/4237\/smpc/);
  await chooseProduct(page,'Betamox Plus 400');
  await expect(sig).toHaveCount(0);
 });
@@ -1179,6 +1187,7 @@ test('only the documented split requires leaflet confirmation and switching cour
  await expect(sig).toBeEmpty();
  await confirm.check();
  await expect(sig).toHaveText('Merr 1 tabletë e gjysmë nga goja, 3 herë në ditë, për 7 ditë.');
+ await expect(result.locator('.abx-sig-daily')).toHaveText('Gjithsej 4,5 tableta në ditë.');
  await confirm.uncheck();
  await expect(sig).toBeEmpty();
  await ui('CatalogIndication').selectOption({label:'Absces amebik i mëlçisë'});
@@ -1193,4 +1202,36 @@ test('only the documented split requires leaflet confirmation and switching cour
  await result.getByRole('button',{name:'8 ditë'}).click();
  await expect(sig).toHaveText('Merr 1 tabletë nga goja, 3 herë në ditë, për 8 ditë.');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
+for(const width of [320,1440])test('daily tablet total and documented hours follow the exact product at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:880});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id);
+ await page.locator('[data-population="Të rritur"]').click();
+ await ui('CatalogIndication').selectOption({label:'Pielonefrit akut'});
+ if(await ui('MoreContext').isVisible())await ui('MoreContext').click();
+ await ui('Pregnancy').selectOption('nonpregnant');
+ await chooseProduct(page,'DUOCLAV');
+ const row=ui('PickedResult'),daily=row.locator('.abx-sig-daily'),sig=row.locator('.abx-sig-text');
+ await expect(row.getByRole('heading',{name:'Signatura dhe doza'})).toBeVisible();
+ await expect(daily).toBeEmpty();
+ await expect(sig).toBeHidden();
+ await row.getByRole('button',{name:'7 ditë'}).click();
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, çdo 8 orë, për 7 ditë.');
+ await expect(daily).toHaveText('Gjithsej 3 tableta në ditë.');
+ await expect(daily).toBeVisible();
+ await expect(row.locator('.abx-sig-timing a')).toHaveAttribute('href',/northernlincolnshireapc/);
+ await row.getByRole('button',{name:'10 ditë'}).click();
+ await expect(sig).toHaveText('Merr 1 tabletë nga goja, çdo 8 orë, për 10 ditë.');
+ await expect(daily).toHaveText('Gjithsej 3 tableta në ditë.');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await chooseProduct(page,'AMOKLAVIN BID','500 mg+125 mg');
+ await expect(row.locator('.abx-sig-reason')).toContainText('sa herë në ditë');
+ await expect(row.locator('[data-combination-reference]')).toBeHidden();
+ await row.getByText('Skema e përgjithshme për substancën').click();
+ await expect(row.locator('[data-combination-reference]')).toBeVisible();
+ await expect(sig).toHaveCount(0);
+ await expect(daily).toHaveCount(0);
+ await expect(row.locator('.abx-sig-timing a')).toHaveCount(0);
 });
