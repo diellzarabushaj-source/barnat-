@@ -133,6 +133,12 @@
    for(const el of [age,weight])el.required=pediatric;
    get('AgeUnitField').hidden=isBaby;get('DayUnit').hidden=!isBaby;
    const patient=readChild(pop,age.value,unit.value,weight.value);
+   // A visual hint only. Never write an inferred value to the age control.
+   const guide=get('AgeGuide'),map=window.DRxPediatricWeightAge;
+   const hint=pop===child&&!age.value&&map&&/^\d{1,3}([.,]\d{1,3})?$/.test(weight.value.trim())
+    ?map.infer(weight.value,map.DEFAULT_MAP):null;
+   guide.hidden=!(hint?.bandKeys?.length&&hint.maxMonths!=null);
+   guide.textContent=guide.hidden?'':'Orientim nga tabela e peshës: '+hint.label+'. Për dozimin shëno moshën reale.';
    syncContext(pop,patient);
    get('ChildHint').textContent=patient?.message||'';
    get('ChildHint').hidden=!patient?.message;
@@ -159,9 +165,18 @@
    pending=variant;
    try{render();}finally{pending=null;}
   }
+  let clinicalKey;
   function sync(items){
    filters.patient=syncChild();
-   const groups=presentations(items,filters,core),counts=new Map();
+   const key=JSON.stringify([filters.indication,filters.population,filters.patient?.months,filters.patient?.kg]);
+   if(key!==clinicalKey){
+    picker.close();
+    clearProduct();
+    removed=false;
+    clinicalKey=key;
+   }
+   const ready=filters.indication&&filters.population&&(!filters.patient||filters.patient.ready);
+   const groups=(ready||!filters.indication)?presentations(items,filters,core):[],counts=new Map();
    const linked=new Set();
    if(filters.population&&filters.indication&&(!filters.patient||filters.patient.ready)){
     const context={...filters,picked:true,incomplete:false};
@@ -208,6 +223,11 @@
    filters.picked=Boolean(group);
    filters.incomplete=Boolean(group&&!pack.value);
    const note=get('ProductNote');
+   if(!ready&&!group&&!removed){
+    note.hidden=false;
+    note.textContent=!filters.indication?'Zgjidh indikacionin.':!filters.population?'Zgjidh grupmoshën.':'Plotëso të dhënat e pacientit.';
+    return items;
+   }
    note.hidden=!group&&!removed;
    note.textContent=group?[group.item.atc,
     !form.value?'Zgjidh formën':!strength.value?'Zgjidh fortësinë':!pack.value?'Zgjidh paketimin':

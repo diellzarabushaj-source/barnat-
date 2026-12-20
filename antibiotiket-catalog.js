@@ -29,9 +29,13 @@
  </header>
  <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="false" aria-controls="abxFilterPanel">Filtrat <span class="abx-caret" aria-hidden="true"></span></button></div>
  <section class="abx-patient" aria-label="Filtrat e pacientit">
+  <section class="abx-indication" style="grid-column:1/-1;min-width:0;padding:14px var(--pad) 20px" aria-labelledby="abxIndicationTitle">
+   <div class="abx-section-bar"><h2 id="abxIndicationTitle"><span class="abx-step" aria-hidden="true">1</span>Indikacioni</h2></div>
+   <div class="abx-pick-grid"><label class="abx-full"><select id="abxCatalogIndication" aria-labelledby="abxIndicationTitle" autocomplete="off"></select></label></div>
+  </section>
   <section class="abx-person" aria-labelledby="abxPersonTitle">
    <div class="abx-section-bar">
-    <h2 id="abxPersonTitle"><span class="abx-step" aria-hidden="true">1</span>Pacienti</h2>
+    <h2 id="abxPersonTitle"><span class="abx-step" aria-hidden="true">2</span>Pacienti</h2>
     <button id="abxNewPatient" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></svg>Pacient i ri</button>
    </div>
   <div class="abx-patient-header">
@@ -47,6 +51,7 @@
    <label>Pesha <span class="abx-unit"><input id="abxChildWeight" type="text" inputmode="decimal" placeholder="p.sh. 12,5" autocomplete="off" aria-describedby="abxChildHint"><b>kg</b></span></label>
    <label>Mosha <span class="abx-unit"><input id="abxChildAge" type="text" inputmode="numeric" placeholder="p.sh. 3" autocomplete="off" aria-describedby="abxChildHint"><b id="abxDayUnit" hidden>ditë</b></span></label>
    <label id="abxAgeUnitField">Njësia<select id="abxAgeUnit" autocomplete="off"><option value="years">Vjeç</option><option value="months">Muaj</option></select></label>
+   <small id="abxAgeGuide" style="grid-column:1/-1" hidden></small>
    <span id="abxChildHint" role="status"></span>
   </div>
   <div class="abx-patient-row">
@@ -84,11 +89,10 @@
   </section>
   <section id="abxProductPicker" aria-labelledby="abxPickTitle">
    <div class="abx-section-bar">
-    <h2 id="abxPickTitle"><span class="abx-step" aria-hidden="true">2</span>Indikacioni dhe bari</h2>
+    <h2 id="abxPickTitle"><span class="abx-step" aria-hidden="true">3</span>Substanca dhe produkti</h2>
     <button type="button" id="abxClearProduct" hidden>Hiq produktin</button>
    </div>
    <div class="abx-pick-grid">
-    <label class="abx-full">Indikacioni<select id="abxCatalogIndication" autocomplete="off"></select></label>
     <div class="abx-full abx-substance-field">
      <label id="abxSubstanceLabel" for="abxSubstanceTrigger"><span>Substanca aktive <span class="abx-source">AKPPM</span></span></label>
      <button type="button" id="abxSubstanceTrigger" aria-labelledby="abxSubstanceLabel abxSubstanceText" aria-haspopup="dialog" aria-controls="abxSubstancePicker" aria-expanded="false">
@@ -119,7 +123,7 @@
  const $=id=>view.querySelector('#'+id),body=$('abxCatalogRows');
  const patient=window.DRX_ABX_PATIENT.mount({view,core,render,filters,choices,hasReference:clinicalTools.hasReference});
  const indications=data.conditions.filter(c=>all.some(a=>a.conditionIds.includes(c.id)));
- let indicationKey='';
+
  function options(id,values,placeholder,current=''){
   const node=$(id);node.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=placeholder;node.append(first);
   const choiceIds=new Set(choices.profiles.flatMap(p=>p.conditionIds)),groups=new Map();if(id==='abxCatalogIndication')for(const [key,label]of [['ranked','Me renditje sipas burimit'],['other','Indikacione të tjera']]){const group=document.createElement('optgroup');group.label=label;groups.set(key,group);node.append(group);}
@@ -229,12 +233,6 @@
   const matches=window.DRX_ANTIBIOTIC_SMART_SEARCH?window.DRX_ANTIBIOTIC_SMART_SEARCH.filterAntibiotics(all,{...filters,scope:view.dataset.searchScope||'all'},selected,core):core.filterAntibiotics(all,filters,selected);
   const visible=patient.sync(matches);
   const picked=filters.picked?visible[0]:null;
-  const nextKey=picked?[filters.population,...picked.products.map(p=>p.id)].join('|'):'';
-  if(indicationKey!==nextKey){
-   indicationKey=nextKey;
-   const applicable=picked?indications.filter(c=>picked.conditionIds.includes(c.id)&&picked.products.some(p=>core.productInView(picked,p,{...filters,indication:c.id}))):indications;
-   options('abxCatalogIndication',applicable,applicable.length?'Të gjitha indikacionet':'Pa indikacion të lidhur',filters.indication);
-  }
   $('abxCatalogCount').textContent=visible.length+' nga '+all.length+' rezultate';$('abxCatalogSelectedCount').textContent=selected.filter(id=>!core.excludedByAllergy(byId.get(id),filters.allergies)).length;
   const specific=picked&&filters.indication;
   view.classList.toggle('has-patient-context',Boolean(filters.population||filters.indication||filters.picked||filters.pregnancy||filters.allergies.length));
@@ -258,7 +256,7 @@
     const reference=clinicalTools.catalogDose(picked,filters,context=>drafts.push(context));
     const missing=reference?'':clinicalTools.missingReason(picked,filters);
     const patientLabel=filters.patient?.label||filters.population;
-    const head='<div class="abx-outcome-head"><h2><span class="abx-step" aria-hidden="true">3</span>'+
+    const head='<div class="abx-outcome-head"><h2><span class="abx-step" aria-hidden="true">4</span>'+
      '<span data-outcome-title>'+(reference?'Doza sipas udhëzimit':'Pa dozë të përputhshme')+'</span></h2><span class="abx-recap">'+esc(patientLabel)+'</span></div>';
     const context=esc(conditions.get(filters.indication))+' · '+esc(picked.products[0].brand)+' · '+esc(componentLabel(picked.products[0])||presentation(picked,picked.products[0]).text);
     const content=reference?reference+'<small>Referencë pa miratim lokal. Nuk llogaritet doza individuale.</small>':
@@ -398,7 +396,8 @@
  panel.addEventListener('click',event=>{if(event.target.closest('[data-close-filters]')){showFilters(false);filterToggle.focus();}});
  $('abxCatalogReset').addEventListener('click',()=>showFilters(false));
  options('abxCatalogGroup',['Beta-Laktamët','Jo-Beta-Laktamët'],'Të gjitha grupet');
- options('abxCatalogIndication',indications,'Të gjitha indikacionet');
+ options('abxCatalogIndication',indications,'Zgjidh indikacionin');
  options('abxCatalogRoute',sorted(all.flatMap(a=>a.routes)),'Të gjitha rrugët');options('abxCatalogForm',sorted(all.flatMap(a=>a.forms)),'Të gjitha format');options('abxCatalogPopulation',sorted(all.flatMap(a=>a.populations)),'Të gjitha grupmoshat');
  refreshSubgroups();render();column.append(view);
+ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 })();
