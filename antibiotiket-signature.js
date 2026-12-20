@@ -86,7 +86,7 @@
     if(isAdult&&kind==='tablet'&&dose==='500/125 mg'&&['sinus-adult','pyelonephritis-oral-nonpregnant'].includes(profile.id))
      return {hours:8,url:'https://www.northernlincolnshireapc.nhs.uk/wp-content/uploads/2022/06/Antibiotic-Formulary-Prescribing-Advice-Adult-V9.1.pdf#page=16'};
     if(!isAdult&&kind==='liquid'&&strength==='(250mg+62.5mg)/5ml'&&dose==='5 mL'&&
-      filters.patient.months>=72&&filters.patient.months<144)return {hours:8,url:emc(4237)};
+      filters.patient.months>=72&&filters.patient.months<144)return {hours:8,url:emc(279)};
    }
    if(p.atc==='J01DB01'){
     const age=filters.patient?.months;
@@ -374,7 +374,7 @@
   if(pediatric&&kind==='liquid'){
    if(p.atc==='J01CR02'&&strength==='(250mg+62.5mg)/5ml'&&(patient.kg<12.5||patient.kg>37.5))
     return {reason:'Skema fikse e këtij suspensioni nuk përputhet me peshën. Verifiko dozën sipas kg.',
-     source:'https://www.medicines.org.uk/emc/product/4237/smpc'};
+     source:'https://www.medicines.org.uk/emc/product/279/smpc'};
    if(p.atc==='J01FA09'&&(patient.months<6||patient.months>=144))return {reason:'Kontrollo kufijtë e moshës për këtë suspension të klaritromicinës.'};
    if(p.atc==='J01CR02'&&patient.kg>=40)return {reason:'Në peshë ≥40 kg, kontrollo formën dhe skemën në dokumentin e produktit.'};
   }
