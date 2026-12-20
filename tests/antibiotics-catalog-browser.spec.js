@@ -1139,7 +1139,7 @@ test('selected pediatric combination keeps the fixed schedule separate from the 
  await row.getByRole('button',{name:'6 ditë'}).click();
  await expect(sig).toHaveText('Jepi 5 mL nga goja, çdo 8 orë, për 6 ditë.');
  await expect(row.locator('.abx-sig-daily')).toHaveText('Gjithsej 15 mL në ditë.');
- await expect(row.locator('.abx-sig-timing a')).toHaveAttribute('href',/4237\/smpc/);
+ await expect(row.locator('.abx-sig-timing a')).toHaveAttribute('href',/279\/smpc/);
  await chooseProduct(page,'Betamox Plus 400');
  await expect(sig).toHaveCount(0);
 });
