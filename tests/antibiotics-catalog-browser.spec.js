@@ -581,6 +581,8 @@ for(const width of [320,1440])test('Pregnancy context follows the patient group 
 async function chooseProduct(page,label,override){
  const combo='Amoxicillin + Clavulanic acid';
  const [substance,form,strength]={
+  'Erytre®':['Erythromycin','Kapsulë','500 mg'],
+  'ERYTHROMYCIN 500':['Erythromycin','Tabletë','500 mg'],
   'OSPEN 1.5 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1500000 IU'],
   'OSPEN 1.0 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1000000 IU'],
   'Anaerobex':['Metronidazole','Tabletë','500 mg'],
@@ -883,6 +885,8 @@ test('Adult product selection preserves indication choices and removes an exclud
  await expect(ui('ProductBrand')).toHaveValue('');
  await chooseProduct(page,'CLAREM 500');
  await expect(ui('ProductStrength')).toHaveValue('500 mg');
+ await expect(ui('PickedResult').locator('[data-confirm-status]')).toBeVisible();
+ await ui('Pregnancy').selectOption('nonpregnant');
  await expect(ui('PickedResult').locator('.abx-dose-line')).toContainText('500 mg');
  await expect(ui('PickedResult').locator('.is-pediatric')).toHaveCount(0);
  await ui('AllergyToggle').click();
@@ -957,6 +961,8 @@ for(const width of [320,1440])test('Cellulitis selection explains the missing co
  await expect(ui('CatalogRoute')).toHaveValue('');
  await expect(ui('ChildWeight')).toHaveValue('12');
  await expect(ui('ProductStrength')).toHaveValue('1000 mg');
+ await ui('MoreContext').click();
+ await ui('Pregnancy').selectOption('nonpregnant');
  await ui('ReferenceOptions').locator('summary').click();
  await expect(ui('ReferenceOptions')).toContainText('flukloksacilina');
  await expect(ui('ProductBrand').locator('option:checked')).toHaveText('AMOKLAVIN BID');
@@ -984,6 +990,8 @@ test('No excluded ingredients or stale references are offered after a change of 
  await ui('CatalogIndication').selectOption({label:'Celulit bakterial'});
  await chooseProduct(page,'AMOKLAVIN BID');
  await expect(ui('ProductStrength')).toHaveValue('1000 mg');
+ await ui('MoreContext').click();
+ await ui('Pregnancy').selectOption('nonpregnant');
  await ui('ReferenceOptions').locator('summary').click();
  await expect(ui('ReferenceOptions')).toContainText('KLAMER');
  await ui('AllergyToggle').click();
@@ -1110,7 +1118,7 @@ test('selected adult signature keeps the clinical disclosure, strength and pregn
  await ui('CatalogIndication').selectOption({label:'Infeksion i këmbës diabetike pa osteomielit shoqërues'});
  await chooseProduct(page,'CLAREM 500');
  const row=ui('PickedResult'),sig=row.locator('.abx-sig-text');
- await row.locator('.abx-dose-confirm summary').first().click();
+ await expect(row.locator('.abx-dose-line')).toHaveCount(0);
  await expect(row.locator('.abx-sig-context')).toBeVisible();
  await row.locator('.abx-sig-context').click();
  await expect(ui('Pregnancy')).toBeFocused();
@@ -1254,4 +1262,44 @@ for(const width of [320,1440])test('daily tablet total and documented hours foll
  await expect(sig).toHaveCount(0);
  await expect(daily).toHaveCount(0);
  await expect(row.locator('.abx-sig-timing a')).toHaveCount(0);
+});
+
+for(const width of [320,1440])test('Eczema distinguishes erythromycin salts and pending patient context at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:850});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id),result=ui('PickedResult');
+ await ui('CatalogIndication').selectOption('COND-9307454d8680');
+ await page.locator('[data-population="Të rritur"]').click();
+ await chooseProduct(page,'Erytre®');
+ await ui('ProductFacts').locator('summary').click();
+ await expect(ui('ProductFacts')).toContainText('RMA-3387/11/05/2023');
+ await expect(ui('ProductFacts')).toContainText('estolate');
+ for(const status of ['','pregnancy','nonpregnant']){
+  await ui('Pregnancy').selectOption(status);
+  await expect(result).toContainText('estolat');
+  await expect(result.locator('.abx-dose-line,.abx-signature,[data-confirm-status]')).toHaveCount(0);
+  await expect(result.locator('a[href*="21610"]')).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+ await ui('Pregnancy').selectOption('');
+ await chooseProduct(page,'ERYTHROMYCIN 500');
+ await expect(result).toContainText('Konfirmo statusin');
+ await expect(result.locator('.abx-dose-line,.abx-signature')).toHaveCount(0);
+ await result.locator('[data-confirm-status]').click();
+ await expect(ui('Pregnancy')).toBeFocused();
+ await ui('Pregnancy').selectOption('pregnancy');
+ await expect(result.locator('.abx-dose-confirm')).toHaveCount(1);
+ await ui('SubstanceTrigger').click();
+ await ui('OnlyLinked').click();
+ await ui('SubstancePicker').locator('input').fill('Erytre');
+ await expect(ui('SubstanceList')).not.toContainText('Kapsulë');
+ await ui('SubstancePicker').locator('input').fill('ERYTHROMYCIN 500');
+ await ui('SubstanceList').locator('.abx-sub-option').filter({hasText:'RMA-02297'}).click();
+ await expect(ui('ProductPack')).toHaveValue('PRD-19514fe73c3359');
+ await ui('Pregnancy').selectOption('nonpregnant');
+ await expect(result).toContainText('Skema nuk vlen');
+ await expect(result.locator('.abx-dose-line,.abx-signature')).toHaveCount(0);
+ await ui('NewPatient').click();
+ await expect(ui('ProductFacts')).toBeHidden();
+ await expect(ui('ProductFacts').locator('dl')).toBeEmpty();
 });

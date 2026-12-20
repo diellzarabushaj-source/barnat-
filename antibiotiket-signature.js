@@ -354,6 +354,7 @@
    drugCodes[item.id]!==p.atc||[p.clinicalStatus,item.clinicalStatus].some(s=>/^bllokuar/i.test(s))||
    route!==p.route||core.reviewReason(p)||core.productCaution(p,indication)||!core.productInView(item,p,filters))return null;
   if(profile&&(!profile.conditionIds.includes(indication)||row.substanceId!==item.id||!core.referenceMatchesProduct(row,p)))return null;
+  if(core.isEstolate(p)&&(row?.context==='pregnancy'||pregnancy!=='nonpregnant'))return null;
   if(row?.context&&row.context!==pregnancy)return pregnancy?null:{statusNeeded:true};
   if((profile?.nonPregnantOnly&&pregnancy!=='nonpregnant')||(!profile&&pregnancy==='pregnancy'))return null;
   if(p.atc==='J01CE02')return ospen(p,context);

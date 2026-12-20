@@ -182,8 +182,41 @@
    return '<p>'+esc([...notes].join(' ')||'Verifiko kufizimet e indikacionit në dokumentin e produktit.')+'</p>';
   }
   const hasReference=(item,filters)=>Boolean(doses?.summary(item,filters,undefined,true));
+  // Evaluate the selected registration, never another strength of the same brand.
+  function selectionState(item,filters){
+   const p=item.products[0];
+   const profiles=core.choiceProfiles(choices,filters.indication,filters.population)
+    .filter(profile=>!filters.patient||filters.patient.allows(profile));
+   const rows=profiles.flatMap(profile=>profile.rows.filter(r=>r.substanceId===item.id&&
+    core.compatibleProducts(r,item,filters).length).map(row=>({profile,row})));
+   const eczema=profiles.some(profile=>profile.id.startsWith('eczema-'));
+   const note=eczema?'Pa shenja sistemike, antibiotikët nuk jepen rutinë për ekzemën e infektuar. Vlerëso përhapjen dhe rëndesën.':'';
+   if(core.isEstolate(p)&&(rows.some(({row})=>row.context==='pregnancy')||filters.pregnancy==='pregnancy')){
+    const reason=filters.pregnancy==='nonpregnant'?
+     'Alternativa me eritromicinë në këtë udhëzim vlen për shtatzëni. Nuk përputhet me statusin e zgjedhur.':
+     'Kjo kapsulë përmban eritromicinë estolat. Për shkak të rrezikut për mëlçinë në shtatzëni, skema e eritromicinës nuk zbatohet automatikisht për këtë kripë.';
+    return {label:'Kontrollo kripën',title:'Kufizim për eritromicinën estolat',reason,note,
+     evidence:link('https://pubmed.ncbi.nlm.nih.gov/21610/','Studimi për estolatin')};
+   }
+   const applies=({profile,row},pregnancy)=>doses.lookup(profile,row,item,{...filters,pregnancy});
+   if(!filters.pregnancy&&rows.length&&!rows.some(({row,profile})=>!row.context&&!profile.nonPregnantOnly&&applies({row,profile},''))){
+    const candidate=rows.find(pair=>applies(pair,'pregnancy')||applies(pair,'nonpregnant'));
+    if(candidate){
+     const {row,profile}=candidate;
+     if(row.context||profile.nonPregnantOnly)return {label:'Kërkon statusin',title:'Konfirmo statusin e shtatzënisë',
+      reason:profile.nonPregnantOnly?'Udhëzimi kërkon përjashtimin e shtatzënisë.':
+       row.note||'Kontrollo kushtet e udhëzimit.',
+      note,needsStatus:true};
+    }
+   }
+   if(hasReference(item,filters))return {linked:true,label:'Me referencë'};
+   const conflict=doses.productConflict(item,filters);
+   const mismatch=filters.pregnancy&&rows.some(pair=>applies(pair,filters.pregnancy==='pregnancy'?'nonpregnant':'pregnancy'));
+   return {label:mismatch?'Jashtë profilit':'Vetëm të dhëna',title:conflict?'Pa dozë të përputhshme':
+    mismatch?'Skema nuk vlen për këtë profil':'Të dhënat e produktit',reason:missingReason(item,filters),note};
+  }
   const presentationAges=(item,filters)=>doses?.presentationAges(item,filters)||'';
-  return {regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
+  return {regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,selectionState,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
  }
  root.DRX_ANTIBIOTIC_CLINICAL_TOOLS={create};
 })(typeof window==='object'?window:globalThis);

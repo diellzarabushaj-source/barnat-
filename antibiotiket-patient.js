@@ -67,7 +67,7 @@
   }
   return [...groups.values()].sort((a,b)=>a.brand.localeCompare(b.brand,'sq'));
  }
- function mount({view,core,render,filters,choices,hasReference}){
+ function mount({view,core,render,filters,choices,selectionState}){
   const get=id=>view.querySelector('#abx'+id),age=get('ChildAge'),unit=get('AgeUnit'),weight=get('ChildWeight');
   const brand=get('ProductBrand'),form=get('ProductForm'),strength=get('ProductStrength'),pack=get('ProductPack');
   const picker=window.DRX_ABX_SUBSTANCES.mount({view,brand,form,strength,core,onChoose:selectVariant});
@@ -177,11 +177,13 @@
    }
    const ready=filters.indication&&filters.population&&(!filters.patient||filters.patient.ready);
    const groups=(ready||!filters.indication)?presentations(items,filters,core):[],counts=new Map();
-   const linked=new Set();
+   const linked=new Set(),states=new Map();
    if(filters.population&&filters.indication&&(!filters.patient||filters.patient.ready)){
     const context={...filters,picked:true,incomplete:false};
     for(const g of groups)for(const product of g.products){
-     if(hasReference({...g.item,products:[product]},context))linked.add(product.id);
+     const state=selectionState({...g.item,products:[product]},context);
+     states.set(product.id,state);
+     if(state.linked)linked.add(product.id);
     }
    }
    available=groups.map(g=>({...g,products:g.products.filter(p=>linked.has(p.id))})).filter(g=>g.products.length);
@@ -202,7 +204,7 @@
     g.products.some(p=>linked.has(p.id))])),
     groups.length?'Zgjidh produktin':'Pa produkt të përputhshëm');
    const group=groups.find(g=>g.id===brand.value);
-   picker.sync(groups,linked,group);
+   picker.sync(groups,linked,group,states);
    let products=group?.products||[];
    const values=key=>sections([...new Set(products.map(p=>p[key]))].map(v=>
     [v,key==='strength'?window.DRX_ABX_STRENGTH.describe(v,group.item,products[0]).text:v,products.some(p=>p[key]===v&&linked.has(p.id))]));
@@ -222,13 +224,30 @@
    get('NewPatient').hidden=!(filters.population||filters.indication||group||filters.allergies.length||filters.pregnancy);
    filters.picked=Boolean(group);
    filters.incomplete=Boolean(group&&!pack.value);
+   const facts=get('ProductFacts'),p=pack.value&&products[0];
+   if(facts.dataset.pack!==(p?.id||'')){
+    facts.dataset.pack=p?.id||'';
+    facts.hidden=!p;
+    facts.open=false;
+    const dl=facts.querySelector('dl');
+    dl.replaceChildren();
+    if(p)for(const [label,value] of [
+     ['Përbërja',p.activeIngredient],['Forma dhe fortësia',[p.formLabel,p.strength].join(' · ')],
+     ['Rruga për verifikim',p.route],['Paketimi',p.packaging],['Prodhuesi',p.manufacturer],
+     ['Mbajtësi i autorizimit',p.authorizationHolder],['Autorizimi',p.registration],['ATC',p.atc],['Burimi','AKPPM · '+p.sourceTab+' · rreshti '+p.sourceRow]
+    ]){
+     const dt=document.createElement('dt'),dd=document.createElement('dd');
+     dt.textContent=label;dd.textContent=value||'Nuk figuron në regjistër';
+     dl.append(dt,dd);
+    }
+   }
    const note=get('ProductNote');
    if(!ready&&!group&&!removed){
     note.hidden=false;
     note.textContent=!filters.indication?'Zgjidh indikacionin.':!filters.population?'Zgjidh grupmoshën.':'Plotëso të dhënat e pacientit.';
     return items;
    }
-   note.hidden=!group&&!removed;
+   note.hidden=(!group&&!removed)||Boolean(p&&ready);
    note.textContent=group?[group.item.atc,
     !form.value?'Zgjidh formën':!strength.value?'Zgjidh fortësinë':!pack.value?'Zgjidh paketimin':
      !filters.indication?'Zgjidh indikacionin për signaturën':!filters.population?'Zgjidh grupmoshën për signaturën':''].filter(Boolean).join(' · '):

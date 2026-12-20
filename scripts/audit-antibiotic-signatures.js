@@ -88,6 +88,16 @@ function audit(){
   }
   rows.push({indication:data.conditions.find(c=>c.id===indication).name,substance:base.name,kinds,count:eligible.size});
  }
+ // Test both registered strengths and a hypothetical change of trade name.
+ const registrations=items.flatMap(item=>item.products);
+ assert.equal(registrations.length,660);
+ for(const product of registrations){
+  for(const field of ['brand','registration','activeIngredient','strength','formLabel','packaging','route'])
+   assert(product[field]?.trim(),product.id+' '+field);
+  if(core.isEstolate(product))assert(!products.has(product.id));
+ }
+ assert.equal(registrations.filter(core.isEstolate).length,2);
+ assert(core.isEstolate({atc:'J01FA01',activeIngredient:'Erythromycin estolate',brand:'Test'}));
  assert.equal(rows.length,54);
  assert.equal(profiles.size,21);
  const labels={iu:'tabletë në IU¹',checkedTablet:'tabletë²',tablet:'tabletë',capsule:'kapsulë',liquid:'mL',sachet:'qese',topical:'lëkurë'};
@@ -96,6 +106,8 @@ function audit(){
  const summary=pairs+' nga '+rows.length+' çifte me të paktën një formulim të mundshëm, '+products.size+' produkte të ndryshme.';
  const report=['# Signatura e antibiotikëve · 20 dhjetor 2026','',
   summary,'',
+  'Dy kapsulat me eritromicinë estolat përjashtohen nga alternativat për shtatzëni. [NICE NG190](https://www.nice.org.uk/guidance/ng190/chapter/Recommendations) përmend eritromicinën në shtatzëni me alergji ndaj penicilinës. [McCormack dhe bashkëpunëtorët](https://pubmed.ncbi.nlm.nih.gov/21610/) raportuan rritje të enzimave hepatike me estolatin gjatë një trajtimi gjashtëjavor. Ky kufizim parandalon transferimin automatik të skemës. Studimi nuk përcakton rrezikun e një kure të shkurtër.',
+  '',
   'Rrjedha është indikacioni, pacienti, produkti dhe signatura. Orientimi nga pesha përdor tabelën lokale vetëm për ilustrim. Nuk plotëson moshën dhe nuk hyn në llogaritje. Ndryshimi i kontekstit të pacientit heq produktin e zgjedhur.',
   '',
   'Rregullat e signaturës mbulojnë 15 kode ATC dhe ruajnë kombinimet e tabelave të versionit c31d9ca. Për çdo shtesë kontrollo burimin, indikacionin, popullatën, formën, rrugën dhe fortësinë. Krahaso edhe kushtet e produktit vendor. Testet e përputhjes nuk zëvendësojnë verifikimin klinik.',

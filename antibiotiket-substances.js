@@ -80,11 +80,12 @@
    '<button type="button" aria-label="Mbyll" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>'+
    '<div class="abx-sub-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'+
    '<input type="search" autocomplete="off" aria-label="Kërko substancë, formë, fortësi, produkt ose ATC" placeholder="Substanca, forma, fortësia…" aria-controls="abxSubstanceList"></div>'+
+   '<button type="button" id="abxOnlyLinked" aria-pressed="false" aria-controls="abxSubstanceList" hidden>Vetëm me referencë</button>'+
    '<div id="abxSubstanceList"></div>';
   view.append(dialog);
   const list=dialog.querySelector('#abxSubstanceList'),count=dialog.querySelector('#abxSubstanceCount');
   const search=dialog.querySelector('input'),dismiss=dialog.querySelector('[data-close]');
-  let groups=[],linked=new Set(),serial=0;
+  let groups=[],linked=new Set(),states=new Map(),serial=0;
   const node=(tag,cls,content)=>{
    const el=document.createElement(tag);
    if(cls)el.className=cls;
@@ -95,17 +96,20 @@
    return group.id===brand.value&&group.products.some(p=>
     (!form.value||p.formLabel===form.value)&&(!strength.value||p.strength===strength.value));
   }
-  function productButton(choice){
+  function productButton(choice,exact=false){
    const g=choice.group,p=g.products[0];
    const button=node('button','abx-sub-option');
    button.type='button';
-   const current=Boolean(form.value&&strength.value&&isSelected(choice));
+   const current=exact?view.querySelector('#abxProductPack').value===p.id:Boolean(form.value&&strength.value&&isSelected(choice));
    if(current)button.setAttribute('aria-current','true');
    const body=node('span','abx-sub-body');
    body.append(node('strong','',g.brand));
    const meta=node('span','abx-sub-meta',[p.formLabel,units.describe(p.strength,g.item,p).text,g.item.atc].join(' · '));
    if(g.products.length>1)meta.append(' · '+g.products.length+' paketime');
-   if(choice.linked)meta.append(node('span','abx-sub-reference','Me referencë'));
+   const labels=new Set(g.products.map(product=>states.get(product.id)?.label).filter(Boolean));
+   if(labels.size)meta.append(node('span',choice.linked?'abx-sub-reference':'abx-status-label',
+    labels.size===1?[...labels][0]:'Kontrollo paketimin'));
+   if(exact)meta.append(node('span','abx-sub-meta',[p.packaging,p.registration].filter(Boolean).join(' · ')));
    body.append(meta);
    const arrow=node('span','abx-sub-arrow',current?'✓':'›');
    arrow.setAttribute('aria-hidden','true');
@@ -113,7 +117,7 @@
    button.addEventListener('click',()=>{
     if(!list.contains(button)||!groups.some(group=>group.id===g.id&&group.products.includes(p)))return;
     close();
-    if(!current)onChoose(g.id,{formLabel:p.formLabel,strength:p.strength});
+    if(!current)onChoose(g.id,exact?p:{formLabel:p.formLabel,strength:p.strength});
    });
    return button;
   }
@@ -137,24 +141,45 @@
    const size=row.choices.length;
    const title=node('strong','',row.name);
    if(row.alias)title.append(' ',node('span','abx-sub-equivalent','('+row.alias+')'));
-   head.append(mark,title,node('span','abx-sub-total',size+(size===1?' produkt':' produkte')));
+   const statuses=new Set(row.choices.flatMap(c=>c.group.products.map(p=>states.get(p.id)?.label)).filter(Boolean));
+   const badge=statuses.size===1&&!row.linked?[...statuses][0]:size+(size===1?' produkt':' produkte');
+   head.append(mark,title,node('span','abx-sub-total',badge));
    if(row.choices.some(isSelected))head.classList.add('is-selected');
    head.addEventListener('click',()=>{
     if(!children.hidden){collapse(head);return;}
     const choices=level.next?variants(row.choices,level.next,linked).map(r=>branch(r,depth+1)):
-     row.choices.map(productButton);
+     row.choices.map(choice=>productButton(choice));
     children.replaceChildren(node('div','abx-sub-label',level.label),...choices);
     expand(head);
    });
    section.append(head,children);
    return section;
   }
+  const onlyLinked=dialog.querySelector('#abxOnlyLinked');
+  onlyLinked.addEventListener('click',()=>{
+   onlyLinked.setAttribute('aria-pressed',String(onlyLinked.getAttribute('aria-pressed')!=='true'));
+   populate();
+  });
   function populate(){
-   const rows=organize(groups,linked,search.value,core.normalize);
+   const source=onlyLinked.getAttribute('aria-pressed')==='true'?
+    groups.map(g=>({...g,products:g.products.filter(p=>linked.has(p.id))})).filter(g=>g.products.length):groups;
+   const rows=organize(source,linked,search.value,core.normalize);
    count.textContent=String(rows.length);
    count.setAttribute('aria-label',rows.length+(rows.length===1?' substancë':' substanca'));
    const fragment=document.createDocumentFragment();
-   for(const row of rows)fragment.append(branch(row,0));
+   for(const row of rows){
+    if(onlyLinked.getAttribute('aria-pressed')!=='true'){
+     fragment.append(branch(row,0));
+     continue;
+    }
+    // A shortcut still identifies the exact registration, even for duplicate brand strengths.
+    const section=node('section','abx-sub-group');
+    section.append(node('h3','abx-sub-label',row.name));
+    for(const choice of row.choices)for(const p of choice.group.products){
+     section.append(productButton({...choice,group:{...choice.group,products:[p]}},true));
+    }
+    fragment.append(section);
+   }
    if(!rows.length){
     const empty=node('div','abx-sub-empty','Nuk u gjet asnjë substancë.');
     const reset=node('button','','Pastro kërkimin');
@@ -197,6 +222,7 @@
   }
   function open(){
    if(trigger.disabled||dialog.open)return;
+   onlyLinked.setAttribute('aria-pressed','false');
    search.value='';populate();
    // Let touch users browse immediately without raising the software keyboard.
    const touch=window.matchMedia('(pointer:coarse)').matches;
@@ -205,7 +231,10 @@
    dialog.showModal();
    trigger.setAttribute('aria-expanded','true');
   }
-  function sync(nextGroups,nextLinked,selected){
+  function sync(nextGroups,nextLinked,selected,nextStates=new Map()){
+   states=nextStates;
+   onlyLinked.hidden=!nextLinked.size;
+   if(onlyLinked.hidden)onlyLinked.setAttribute('aria-pressed','false');
    groups=nextGroups;linked=nextLinked;
    trigger.disabled=brand.disabled;
    text.textContent=selected?selected.item.name+' · '+selected.brand:
