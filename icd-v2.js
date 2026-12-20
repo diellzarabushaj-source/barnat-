@@ -302,7 +302,7 @@
   // Limit this filter to the already loaded directory. Matching a range
   // locates the chapter only and never selects or validates a diagnosis.
   function filterChapters() {
-    const query = searchNormalize(el.chapterQuery.value);
+    const query = searchNormalize(catalogQuery(el.chapterQuery.value));
     const words = query.split(' ');
     const roman = /^[ivx]+$/.test(query);
     const code = query.match(/^([a-z]\d{2})(?: ?\d{1,2})?$/)?.[1].toUpperCase();
@@ -991,7 +991,10 @@
   // Normalize only entire code-shaped inputs. Free text and AI requests retain the original.
   function catalogQuery(value) {
     const raw = clean(value);
-    const parts = raw.match(/^([a-z])\s*(\d{2})(?:\s*[.,]?\s*(\d{1,2}))?$/i);
+    const compact = raw.replace(/^icd(?:[\s‑–-]*10)?[\s:‑–-]+/i, '').replace(/\s+/g, '');
+    const range = compact.match(/^([a-z]\d{2})[-‑–—]([a-z]\d{2})$/i);
+    if (range) return (range[1] + '-' + range[2]).toUpperCase();
+    const parts = compact.match(/^([a-z])(\d{2})(?:[.,]?(\d{1,2}))?$/i);
     return parts ? parts[1].toUpperCase() + parts[2] + (parts[3] ? '.' + parts[3] : '') : raw;
   }
 
@@ -1020,7 +1023,7 @@
     const key = [searchNormalize(query),state.filterChapter,state.filterBlock,state.filterLevel].join('|');
     if (!key) return;
     if (suggestionCache.has(key)) suggestionCache.delete(key);
-    suggestionCache.set(key, { data, query:searchNormalize(query),scope:[state.filterChapter,state.filterBlock,state.filterLevel].join('|'), at:Date.now() });
+    suggestionCache.set(key, { data, at:Date.now() });
     while (suggestionCache.size > SUGGESTION_CACHE_LIMIT) suggestionCache.delete(suggestionCache.keys().next().value);
   }
 
@@ -1037,14 +1040,19 @@
     return entry?.data || null;
   }
 
+  // Prepare titles once. The shared lexical matcher only runs on a shortlist.
+  function prepareSearchEntry(node, aliases = []) {
+    const fields = [...new Set([node.displayTitle, node.albanianDraft, node.englishTitle,
+      node.latinTitle, ...aliases].filter(Boolean).map(searchNormalize).filter(Boolean))];
+    return {node, fields, words:' ' + fields.join(' ').replace(/ph/g,'f').replace(/y/g,'i')};
+  }
+
   function prepareSeedRows(rows) {
-    return rows.map(node => ({
-      ...node,
-      _fields:[node.displayTitle, node.albanianDraft, node.englishTitle, node.latinTitle].map(searchNormalize).filter(Boolean),
-    }));
+    return rows.map(node => prepareSearchEntry(node, node.aliases));
   }
 
   function loadStoredSearchSeed() {
+    if (state.searchSeed.length) return true;
     try {
       const stored = JSON.parse(localStorage.getItem(SEARCH_SEED_STORAGE_KEY) || 'null');
       if (stored?.version !== SEARCH_SEED_STORAGE_VERSION || !Array.isArray(stored.rows) || !stored.rows.length) return false;
@@ -1068,66 +1076,65 @@
     }
   }
 
-  function boundedTokenDistance(left, right, maxDistance = 2) {
-    if (left === right) return 0;
-    if (Math.abs(left.length - right.length) > maxDistance) return maxDistance + 1;
-    const rows = Array.from({ length:left.length + 1 }, () => new Array(right.length + 1).fill(0));
-    for (let i = 0; i <= left.length; i += 1) rows[i][0] = i;
-    for (let j = 0; j <= right.length; j += 1) rows[0][j] = j;
-    for (let i = 1; i <= left.length; i += 1) {
-      let rowMin = maxDistance + 1;
-      for (let j = 1; j <= right.length; j += 1) {
-        const cost = left[i - 1] === right[j - 1] ? 0 : 1;
-        let value = Math.min(
-          rows[i - 1][j] + 1,
-          rows[i][j - 1] + 1,
-          rows[i - 1][j - 1] + cost,
-        );
-        if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) {
-          value = Math.min(value, rows[i - 2][j - 2] + 1);
-        }
-        rows[i][j] = value;
-        rowMin = Math.min(rowMin, value);
-      }
-      if (rowMin > maxDistance) return maxDistance + 1;
-    }
-    return rows[left.length][right.length];
+  function matchesSearchScope(node) {
+    return (!state.filterChapter || node.chapter === state.filterChapter)
+      && (!state.filterBlock || node.block === state.filterBlock)
+      && (!state.filterLevel || node.level === state.filterLevel);
   }
 
-  function tokenSimilarity(left,right){return Lexical?.similarity(left,right) ?? 0;}
+  const CODE_INPUT = /^[a-z]\d(?:\d(?:[.,]\d{0,2}|-[a-z]\d{2})?)?$/i;
+  const FULL_CODE = /^[a-z]\d{2}(?:\.\d{1,2}|-[a-z]\d{2})?$/i;
+  function codePreview(query) {
+    const code = query.toUpperCase().replace(',', '.');
+    const matches = new Map();
+    const add = node => {
+      if (!node?.code || !matchesSearchScope(node) || matches.has(node.code)) return;
+      const exact = node.code === code;
+      if (!exact && (!node.code.startsWith(code) || node.level === 'block')) return;
+      matches.set(node.code, {...node, searchMatch:{
+        type:exact ? 'code-exact' : 'code-prefix', field:'code', score:exact ? 6000 : 5000,
+      }});
+    };
+    state.rows.forEach(add);
+    cachedChildren(code.slice(0, 3))?.forEach(add);
+    if (code.includes('-')) state.blocks.forEach(add);
+    for (const {node} of state.searchSeed) add(node);
+    for (const {node} of state.hotQuick) add(node);
+    return [...matches.values()].sort((a,b) => b.searchMatch.score - a.searchMatch.score ||
+      a.code.localeCompare(b.code)).slice(0, 12);
+  }
+
+  function textPreview(entries, query, limit, type) {
+    const q = searchNormalize(query);
+    if (q.length < 2 || !entries.length) return [];
+    const terms = q.split(' ');
+    const longest = terms.reduce((a,b) => a.length >= b.length ? a : b);
+    const anchor = ' ' + longest.replace(/ph/g,'f').replace(/y/g,'i').slice(0,3);
+    const profile = longest.length >= 4 && q.length <= 96 && terms.length <= 8 && Lexical?.prepareQuery(q);
+    const ranked = [], candidates = [];
+    const add = (node, score) => ranked.push({...node, searchMatch:{
+      type, field:'local', score, approximate:score < 5000, partial:score < 6000, label:'Nga katalogu',
+    }});
+    for (const entry of entries) {
+      const {node, fields, words} = entry;
+      if (!matchesSearchScope(node)) continue;
+      if (fields.includes(q)) add(node, 6000);
+      else if (fields.some(field => field.startsWith(q))) add(node, 5000 + (Lexical?.genericBonus(node) || 0));
+      else if (profile && words.includes(anchor)) candidates.push(entry);
+    }
+    if (profile && ranked.length < limit) {
+      // Keep the candidate budget independent of the size of the catalog.
+      candidates.sort((a,b) => a.words.indexOf(anchor) - b.words.indexOf(anchor));
+      for (const {node, fields} of candidates.slice(0, 36)) {
+        const score = Lexical.scoreNode(profile, node, fields);
+        if (score) add(node, score);
+      }
+    }
+    return ranked.sort((a,b) => b.searchMatch.score - a.searchMatch.score).slice(0, limit);
+  }
 
   function localCategoryPreview(query, limit = 8) {
-    const q = searchNormalize(query);
-    if (!q || !state.searchSeed.length) return [];
-    const lexicalQuery=Lexical?.prepareQuery(q);
-    const codeQuery = clean(query).toUpperCase().replace(/\s+/g, '');
-    const rows = [];
-
-    for (const node of state.searchSeed) {
-      const code = clean(node.code).toUpperCase();
-      let score = 0;
-
-      if (code === codeQuery) score = 5000;
-      else if (codeQuery.length >= 2 && code.startsWith(codeQuery)) score = 4700 - Math.min(100, code.length - codeQuery.length);
-      else if (lexicalQuery) score=Lexical.scoreNode(lexicalQuery,node,node._fields);
-
-      if (!score) continue;
-      rows.push({
-        ...node,
-        searchMatch:{
-          type:'local-category',
-          field:'local',
-          score,
-          matchedTerm:node.displayTitle || node.albanianDraft || node.englishTitle || node.code,
-          label:'Instant · Kategori',
-          group:'suggested',
-          groupLabel:'Sugjerime',
-        },
-      });
-    }
-
-    return rows.sort((a, b) => Number(b.searchMatch.score) - Number(a.searchMatch.score)
-      || clean(a.code).localeCompare(clean(b.code), 'en', { numeric:true })).slice(0, limit);
+    return textPreview(state.searchSeed, query, limit, 'local-category');
   }
 
   async function warmSearchSeed() {
@@ -1150,21 +1157,8 @@
   }
 
   function prepareHotQuick(rows) {
-    return (Array.isArray(rows) ? rows : []).map(item => {
-      const aliases = [item.label_sq, ...(item.aliases || [])].map(searchNormalize).filter(Boolean);
-      const node = item.node || {};
-      const fields = [
-        clean(item.code), item.label_sq, ...(item.aliases || []),
-        node.displayTitle, node.albanianDraft, node.englishTitle, node.latinTitle,
-      ].map(searchNormalize).filter(Boolean);
-      return {
-        ...item,
-        node,
-        _aliases:[...new Set(aliases)],
-        _search:[...new Set(fields)].join(' '),
-        _tokens:[...new Set(fields.join(' ').split(' ').filter(Boolean))],
-      };
-    });
+    return (Array.isArray(rows) ? rows : []).map(item =>
+      prepareSearchEntry(item.node || {}, [item.label_sq, ...(item.aliases || [])]));
   }
 
   function prepareHotSymptoms(rows) {
@@ -1173,7 +1167,6 @@
       return {
         ...item,
         _aliases:[...new Set(aliases)],
-        _tokens:[...new Set(aliases.join(' ').split(' ').filter(Boolean))],
       };
     });
   }
@@ -1192,7 +1185,7 @@
         node:{
           code,
           level:categoryLike ? 'category' : 'subcategory',
-          chapter:code.charAt(0),
+          chapter:'',
           block:'',
           parentCode:categoryLike ? '' : code.slice(0, 3),
           englishTitle:'',
@@ -1255,55 +1248,19 @@
     }
   }
 
-  function phraseHotScore(query, aliases) {
-    if (!query || !aliases?.length) return 0;
-    let best = 0;
-    for (const alias of aliases) {
-      if (alias === query) best = Math.max(best, 1);
-      else if (query.length >= 2 && alias.startsWith(query)) best = Math.max(best, .97);
-      else if (alias.length >= 3 && query.startsWith(alias)) best = Math.max(best, .93);
-      else if (query.length >= 3 && alias.includes(query)) best = Math.max(best, .91);
-      else if (alias.length >= 3 && query.includes(alias)) best = Math.max(best, .88);
-      else if (Math.abs(alias.length - query.length) <= 3 && Math.max(alias.length, query.length) <= 28) {
-        const maxDistance = Math.max(alias.length, query.length) >= 12 ? 3 : 2;
-        const distance = boundedTokenDistance(query, alias, maxDistance);
-        if (distance <= maxDistance) best = Math.max(best, distance === 1 ? .88 : distance === 2 ? .78 : .70);
-      }
-    }
-    return best;
-  }
-
   function hotSymptomPreview(query) {
     const q = searchNormalize(query);
-    if (!q || q.length < 3 || !state.hotSymptoms.length) return null;
-    if (/^[a-tv-z][0-9oil]{2}/i.test(clean(query).replace(/\s+/g, ''))) return null;
-
-    const qTokens = q.split(' ').filter(Boolean);
-    let best = null;
-    for (const concept of state.hotSymptoms) {
-      let score = phraseHotScore(q, concept._aliases);
-      if (score < .70 && qTokens.length) {
-        let sum = 0;
-        let matched = 0;
-        for (const token of qTokens) {
-          let tokenBest = 0;
-          for (const candidate of concept._tokens) tokenBest = Math.max(tokenBest, tokenSimilarity(token, candidate));
-          if (tokenBest >= .64) matched += 1;
-          sum += tokenBest;
-        }
-        const coverage = matched / qTokens.length;
-        if (coverage >= .75) score = Math.max(score, .58 + ((sum / qTokens.length) * .28));
-      }
-      if (score >= .72 && (!best || score > best.score)) best = { concept, score };
-    }
-    if (!best) return null;
-
+    if (q.length < 3) return null;
+    // Wait for authoritative disambiguation instead of guessing a symptom.
+    const matches = state.hotSymptoms.filter(item => item._aliases.includes(q));
+    if (matches.length !== 1) return null;
+    const concept = matches[0];
     const symptom = {
-      id:best.concept.id,
-      label_sq:best.concept.label_sq,
-      symptom_code:best.concept.symptom_code,
-      confidence:Number(best.score.toFixed(3)),
-      match_type:best.score >= .995 ? 'exact' : best.score >= .90 ? 'prefix' : 'fuzzy-tokens',
+      id:concept.id,
+      label_sq:concept.label_sq,
+      symptom_code:concept.symptom_code,
+      confidence:1,
+      match_type:'exact',
       matched_alias:'',
       ambiguous:false,
       alternatives:[],
@@ -1312,7 +1269,7 @@
       note_sq:'Këto janë kandidatë për kërkim/diferencial nga një simptomë e vetme; nuk janë diagnozë përfundimtare.',
       localHot:true,
     };
-    const rows = (best.concept.candidates || []).map(node => ({
+    const rows = (concept.candidates || []).map(node => ({
       ...node,
       searchMatch:{
         ...(node.searchMatch || {}),
@@ -1324,46 +1281,12 @@
         groupLabel:'Sugjerime',
       },
     }));
-    if(best.concept.symptomNode)rows.unshift({...best.concept.symptomNode,searchMatch:{type:'symptom-code',field:'symptom',label:'Kodi i simptomës',score:1400}});
+    if(concept.symptomNode)rows.unshift({...concept.symptomNode,searchMatch:{type:'symptom-code',field:'symptom',label:'Kodi i simptomës',score:1400}});
     return { symptomIntent:symptom, rows };
   }
 
   function hotQuickPreview(query, limit = 8) {
-    const q = searchNormalize(query);
-    if (!q || !state.hotQuick.length) return [];
-    const lexicalQuery=Lexical?.prepareQuery(q);
-    const qTokens = q.split(' ').filter(Boolean);
-    const codeQuery = clean(query).toUpperCase().replace(/\s+/g, '');
-    const ranked = [];
-
-    for (const item of state.hotQuick) {
-      const node = item.node || {};
-      const code = clean(item.code).toUpperCase();
-      let score = 0;
-      if (code === codeQuery) score = 6000;
-      else if (codeQuery.length >= 2 && code.startsWith(codeQuery)) score = 5700 - Math.min(80, code.length - codeQuery.length);
-      else {
-        const phrase = phraseHotScore(q, item._aliases);
-        if (phrase) score = 5000 + Math.round(phrase * 500);
-        else if (lexicalQuery) score=Lexical.scoreNode(lexicalQuery,node,item._aliases);
-      }
-      if (!score) continue;
-      ranked.push({
-        ...node,
-        searchMatch:{
-          type:'hot-local',
-          field:'hot',
-          score,
-          matchedTerm:item.label_sq || node.displayTitle || code,
-          label:item.urgent ? 'Instant · Urgjencë' : 'Instant · QKMF',
-          group:'suggested',
-          groupLabel:'Sugjerime',
-        },
-      });
-    }
-
-    return ranked.sort((a, b) => Number(b.searchMatch.score) - Number(a.searchMatch.score)
-      || clean(a.code).localeCompare(clean(b.code), 'en', { numeric:true })).slice(0, limit);
+    return textPreview(state.hotQuick, query, limit, 'hot-local');
   }
 
   function mergeInstantRows(...lists) {
@@ -1383,43 +1306,24 @@
 
   function immediatePreview(query) {
     const normalized = searchNormalize(query);
-    if (!normalized) return { rows:[], meta:null };
-    if(state.filterChapter || state.filterBlock || state.filterLevel)return {rows:[],meta:null};
-    const direct = cachedSuggestions(query);
-    if (direct?.rows?.length) return { rows:direct.rows, meta:direct };
+    if (!normalized) return {rows:[], meta:null};
+    if (CODE_INPUT.test(query)) return {rows:codePreview(query), meta:{instantHot:true}};
+    const scoped = state.filterChapter || state.filterBlock || state.filterLevel;
+    const remembered = terminologyAliases.filter(row => row.kind === 'alias' && row.normalized === normalized &&
+      row.node && matchesSearchScope(row.node)).map(row => ({
+        ...row.node, memoryVerification:row.verification,
+        searchMatch:{type:row.verification === 'verified' ? 'verified-query-alias' : 'personal-query-alias',
+          label:row.verification === 'verified' ? 'Shprehje e verifikuar' : 'Preferencë personale', field:'alias', score:1350},
+      }));
+    if (remembered.length) return {rows:mergeInstantRows(remembered),meta:{semanticMemory:{ambiguous:new Set(remembered.map(node=>node.code)).size>1}}};
 
-    const remembered=terminologyAliases.filter(row=>row.kind==='alias'&&row.normalized===normalized&&row.node)
-      .map(row=>({...row.node,memoryVerification:row.verification,searchMatch:{type:row.verification==='verified'?'verified-query-alias':'personal-query-alias',label:row.verification==='verified'?'Shprehje e verifikuar':'Preferencë personale',field:'alias',score:1350}}));
-    if(remembered.length)return {rows:mergeInstantRows(remembered),meta:{semanticMemory:{ambiguous:new Set(remembered.map(node=>node.code)).size>1}}};
-
-    const symptom = hotSymptomPreview(query);
-    const hot = hotQuickPreview(query, 8);
-    const local = localCategoryPreview(query, 8);
-    const lexicalRows=mergeInstantRows(hot,local).sort((a,b)=>Number(b.searchMatch?.score||0)-Number(a.searchMatch?.score||0));
-    const instantRows = mergeInstantRows(symptom?.rows || [], lexicalRows);
-    if (instantRows.length) {
-      return {
-        rows:instantRows,
-        meta:symptom ? { symptomIntent:symptom.symptomIntent, instantHot:true } : { instantHot:true },
-      };
-    }
-
-    let best = null;
-    for (const [key, entry] of [...suggestionCache.entries()].reverse()) {
-      const value = entry?.data;
-      if (entry.scope!==[state.filterChapter,state.filterBlock,state.filterLevel].join('|') || !normalized.startsWith(entry.query || '') || !value?.rows?.length) continue;
-      best = value.rows;
-      break;
-    }
-    const source = best;
-    if (!Array.isArray(source) || !source.length) return { rows:[], meta:null };
-    const tokens = normalized.split(' ').filter(Boolean);
+    const symptom = !scoped && hotSymptomPreview(query);
+    const ranked = [...hotQuickPreview(query), ...localCategoryPreview(query)]
+      .sort((a,b) => b.searchMatch.score - a.searchMatch.score);
+    const shortAlias = normalized.length <= 4 && ranked[0]?.searchMatch.score === 6000;
     return {
-      rows:source.filter(node => {
-        const haystack = suggestionHaystack(node);
-        return tokens.every(token => haystack.includes(token));
-      }).slice(0, 18),
-      meta:null,
+      rows:mergeInstantRows(symptom?.rows || [], shortAlias ? ranked.filter(row => !row.searchMatch.approximate) : ranked),
+      meta:symptom ? {symptomIntent:symptom.symptomIntent, instantHot:true} : {instantHot:true},
     };
   }
 
@@ -1565,7 +1469,11 @@
     const analysis=state.suggestionMeta?.descriptionAnalysis;
     const total = state.suggestions.length;
     const results = total === 1 ? '1 sugjerim' : `${formatNumber(total)} sugjerime`;
-    const head = `<div class="icd-suggestion-head"><span>${state.suggestionLoading ? 'Duke rafinuar…' : results}${interpretation}</span><strong>↑ ↓ Enter</strong></div>`;
+    const lookup = catalogQuery(query);
+    const top = state.suggestions[0];
+    const exactCode = FULL_CODE.test(lookup) && top?.code === lookup && !analysis && !top.aiDescription;
+    const status = state.suggestionLoading ? (total ? 'Duke rafinuar…' : 'Po kërkoj…') : results;
+    const head = `<div class="icd-suggestion-head"><span>${exactCode ? '<b class="icd-exact">Kodi i saktë</b>' : ''}${status}${interpretation}</span><strong>↑ ↓ Enter</strong></div>`;
     // A low-confidence fuzzy intent may be unrelated to a strong catalog hit.
     const symptom = ambiguousSymptom ? null : state.suggestionMeta?.symptomIntent;
     const symptomTypo = symptom && ['fuzzy-phrase','fuzzy-tokens'].includes(clean(symptom.match_type));
@@ -1580,16 +1488,20 @@
 
     el.icdSearch.removeAttribute('aria-activedescendant');
     if (!state.suggestions.length) {
+      if (state.suggestionLoading) {
+        el.icdSuggestions.innerHTML = head;
+        return;
+      }
       if (state.suggestionError) {
         el.icdSuggestions.innerHTML = `<div class="icd-suggestion-empty"><strong>${escapeHtml(state.suggestionError)}</strong><button type="button" class="button button-secondary icd-retry" data-search-retry>Provo përsëri</button></div>`;
         return;
       }
       const scoped = !analysis && (state.filterChapter || state.filterBlock || state.filterLevel);
-      const retryAll = scoped && !state.suggestionLoading
+      const retryAll = scoped
         ? '<button type="button" class="button button-secondary" data-search-all>Kërko pa filtra</button>' : '';
       const help = analysis ? 'Plotëso përshkrimin dhe provo përsëri.' : scoped
         ? 'Provo të njëjtin kërkim në të gjithë kapitujt.' : 'Provo një emër tjetër ose kodin ICD‑10.';
-      el.icdSuggestions.innerHTML = head + symptomBanner + `<div class="icd-suggestion-empty"><strong>${state.suggestionLoading ? 'Po kërkoj…' : analysis ? 'Shto një sqarim' : 'Nuk gjeta përputhje të sigurt'}</strong>${state.suggestionLoading ? '' : `<span>${help}</span>${retryAll}`}</div>`;
+      el.icdSuggestions.innerHTML = head + symptomBanner + `<div class="icd-suggestion-empty"><strong>${analysis ? 'Shto një sqarim' : 'Nuk gjeta përputhje të sigurt'}</strong><span>${help}</span>${retryAll}</div>`;
       return;
     }
 
@@ -1611,21 +1523,26 @@
         ? (node.descriptionContext.conditional ? clean(node.descriptionContext.confirmationLabel) || 'Konfirmo burimin' : 'Përputhje e simptomës')
         : isAiDescription ? 'Sugjerim AI' : node.memoryVerification === 'pending' ? 'Propozim · i paverifikuar' : '';
       const meaningfulMatch = node.memoryVerification || isAiDescription || isReviewedContext || node.searchMatch?.field === 'alias';
-      const fuzzy = source.startsWith('Typo');
-      const section = isReviewedContext?'Simptoma · konfirmo kontekstin':isAiDescription ? (node.aiDescription.kind==='symptom'?'Kodi i simptomës · AI':'Diagnoza të mundshme · AI') : isDifferential
+      const fuzzy = source.startsWith('Typo') || node.searchMatch?.type === 'code-normalized';
+      const subcode = node.level === 'subcategory' && !isDifferential && !isAiDescription && !isReviewedContext && !symptom;
+      const childOfTop = index > 0 && subcode && top?.level === 'category' && node.parentCode === top.code;
+      const parentOfTop = index > 0 && exactCode && top.parentCode === node.code;
+      const section = childOfTop ? `Nënkodet e ${top.code}` : parentOfTop ? (node.level === 'block' ? 'Blloku' : 'Kategoria')
+        : isReviewedContext?'Simptoma · konfirmo kontekstin':isAiDescription ? (node.aiDescription.kind==='symptom'?'Kodi i simptomës · AI':'Diagnoza të mundshme · AI') : isDifferential
         ? 'Nga simptoma · diagnoza të mundshme'
         : node.level === 'category'
           ? 'Kategoritë kryesore'
           : node.level === 'subcategory'
             ? 'Nënkategoritë'
             : 'Konteksti ICD';
-      const sectionHead = section !== previousSection && (isReviewedContext || isAiDescription || isDifferential)
+      const endsFamily = previousSection.startsWith('Nënkodet e ') && !childOfTop;
+      const sectionHead = section !== previousSection && (isReviewedContext || isAiDescription || isDifferential || childOfTop || parentOfTop || endsFamily)
         ? `<div class="icd-suggestion-section ${isDifferential ? 'is-differential' : ''}" role="presentation">${escapeHtml(section)}</div>`
         : '';
       previousSection = section;
-      return `${sectionHead}<button class="icd-suggestion-row is-${escapeHtml(clean(node.level))} ${isDifferential ? 'is-differential' : ''} ${best ? 'is-best' : ''} ${active ? 'is-active' : ''}" type="button" role="option"
+      return `${sectionHead}<button class="icd-suggestion-row is-${escapeHtml(clean(node.level))} ${isDifferential ? 'is-differential' : ''} ${subcode && !(index === 0 && exactCode) ? 'is-subcode' : ''} ${best ? 'is-best' : ''} ${active ? 'is-active' : ''}" type="button" role="option"
         id="icd-suggestion-${index}" title="${escapeHtml([best ? 'Përputhja më e mirë' : isDifferential ? 'Kandidat diferencial' : '', section, source, match].filter(Boolean).join(' · '))}" aria-selected="${active}" data-suggestion-index="${index}" data-code="${escapeHtml(clean(node.code))}">
-        <span class="icd-suggestion-code">${highlightSearchText(clean(node.code), catalogQuery(query))}</span>
+        <span class="icd-suggestion-code">${highlightSearchText(clean(node.code), lookup)}</span>
         <span class="icd-suggestion-copy">
           <strong class="icd-suggestion-primary">${highlightSearchText(nodeTitle(node),query)}</strong>
           ${translations}
@@ -1684,6 +1601,14 @@
     if (!Array.isArray(data?.chapters) || !Array.isArray(data?.blocks)) throw new Error('Hierarkia nuk u ngarkua plotësisht.');
     state.chapters = Array.isArray(data.chapters) ? data.chapters : [];
     state.blocks = Array.isArray(data.blocks) ? data.blocks : [];
+    // Navigation includes complete block nodes. Older offline snapshots may only
+    // contain chapters, so never treat a partial branch as the complete list.
+    for (const chapter of state.chapters) {
+      const rows = state.blocks.filter(row => row.parentCode === chapter.code && row.chapter === chapter.code);
+      if (rows.length && rows.length === Number(chapter.childCount)) {
+        childrenCache.set(chapter.code, {rows, at:Date.now()});
+      }
+    }
     state.meta = data.meta || null;
     const local = response.headers.get('X-MedIndex-Cache')?.includes('hit');
     const savedAt = Number(response.headers.get('X-DRx-Saved-At') || 0);
@@ -2006,7 +1931,8 @@
   function requiresChoice(meta, first) {
     return !first || meta?.ambiguity || meta?.semanticMemory?.ambiguous || meta?.symptomIntent?.ambiguous ||
       first.memoryVerification === 'pending' || first.aiDescription || first.descriptionContext ||
-      first.searchMatch?.type === 'symptom-differential';
+      first.searchMatch?.partial || first.searchMatch?.type?.startsWith('fuzzy-') ||
+      ['code-prefix','code-fuzzy','code-normalized','symptom-differential'].includes(first.searchMatch?.type);
   }
 
   function applySuggestionData(query, data, { fromCache = false } = {}) {
@@ -2023,17 +1949,20 @@
     const top = state.suggestions[0];
     prefetchChildren(top);
     const corrected = top?.searchMatch?.type?.startsWith('fuzzy-') || top?.searchMatch?.type === 'code-fuzzy';
-    const suffix = corrected ? ' · typo i korrigjuar' : fromCache ? ' · instant' : '';
+    const suffix = corrected ? ' · shkrim i përafërt' : fromCache ? ' · nga memoria' : '';
     setStatus(`${formatNumber(state.suggestions.length)} sugjerime për «${query}»${suffix}`);
   }
 
   async function runSearch(query, localPreview) {
     const value = clean(query);
-    if (!workspaceReady || value.length < 2 || (localPreview && !state.suggestionOpen)) return;
+    if (!workspaceReady || value.length < 2 || (localPreview && value !== state.query)) return;
     clearTimeout(searchTimer);
     state.suggestionError = '';
-    if (!localPreview) state.keyboardCode = '';
-    state.suggestionOpen = true;
+    // A dismissed preview can finish in the background, but never reopen itself.
+    if (!localPreview) {
+      state.keyboardCode = '';
+      state.suggestionOpen = true;
+    }
 
     searchAbortController?.abort();
     searchAbortController = null;
@@ -2051,7 +1980,6 @@
     searchAbortController = controller;
     state.searching = true;
     state.query = value;
-    state.suggestionOpen = true;
     state.suggestionLoading = true;
 
     const preview = localPreview || immediatePreview(lookup);
@@ -2117,6 +2045,7 @@
   }
 
   function clearSearch({ preserveInput = false } = {}) {
+    clearTimeout(searchTimer);
     cancelTerminologyAi();
     resetDescriptionConversation();
     ++state.requestId;
@@ -2163,7 +2092,7 @@
     state.path = [];
     clearClinicalGuidance();
     writeHash(state.chapter);
-    render();
+    if (!state.chapter || !cachedChildren(state.chapter)) render();
     state.reveal = Boolean(options.reveal);
     if (state.chapter) void loadChildren(state.chapter);
     else state.reveal = false;
@@ -2277,7 +2206,7 @@
   function bindEvents() {
     const compact=window.matchMedia('(max-width:940px)');
     const setDisclosures=()=>{
-      el.icdSearch.placeholder=compact.matches ? 'Kod ose simptomë…' : 'Kodi, diagnoza ose simptoma…';
+      el.icdSearch.placeholder=compact.matches ? 'Kod, diagnozë, simptomë…' : 'Kod, diagnozë ose simptomë…';
       for(const id of ['icdFilterPanel','icdChapterBrowser']){
         const panel=document.getElementById(id);if(panel)panel.open=!compact.matches;
       }
@@ -2395,17 +2324,25 @@
       state.searching = true;
       state.query = value;
       state.suggestionOpen = true;
+      updateSearchClear();
+      const lookup = catalogQuery(value);
+      const cached = cachedSuggestions(lookup);
+      if (cached) {
+        applySuggestionData(value, cached, {fromCache:true});
+        return;
+      }
       state.suggestionLoading = true;
-      const preview = immediatePreview(catalogQuery(value));
+      const preview = immediatePreview(lookup);
       state.suggestionMeta = preview.meta;
       state.suggestions = preview.rows;
       state.activeSuggestion = requiresChoice(preview.meta, preview.rows[0]) ? -1 : 0;
       renderSuggestions();
-      updateSearchClear();
-      searchTimer = setTimeout(() => void runSearch(value, preview), SEARCH_NETWORK_DELAY_MS);
+      const delay = FULL_CODE.test(lookup) ? 55 : SEARCH_NETWORK_DELAY_MS;
+      searchTimer = setTimeout(() => void runSearch(value, preview), delay);
     });
 
     el.icdSearch.addEventListener('focus', () => {
+      if (compact.matches) document.getElementById('icdFilterPanel').open = false;
       if (clean(el.icdSearch.value).length >= 2) {
         state.suggestionOpen = true;
         renderSuggestions();
@@ -2427,7 +2364,7 @@
           void runSearch(clean(el.icdSearch.value));
           return;
         }
-        if (event.key === 'Escape') { clearSearch({ preserveInput:true }); el.icdSearch.blur(); }
+        if (event.key === 'Escape') { state.suggestionOpen = false; renderSuggestions(); el.icdSearch.blur(); }
         return;
       }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -2498,7 +2435,7 @@
     });
 
     document.addEventListener('pointerdown', event => {
-      if (event.target.closest('#icdSearchBox') || event.target.closest('#icdSuggestions') || event.target.closest('#icdClarificationPanel') || event.target.closest('#icdAiConsent') || event.target.closest('#icdUnderstandTerm') || event.target.closest('#icdAiCancel') || event.target.closest('#icdMemoryTools') || event.target.closest('#icdMemoryReview')) return;
+      if (event.target.closest('.icd-filter-section') || event.target.closest('#icdSearchBox') || event.target.closest('#icdSuggestions') || event.target.closest('#icdClarificationPanel') || event.target.closest('#icdAiConsent') || event.target.closest('#icdUnderstandTerm') || event.target.closest('#icdAiCancel') || event.target.closest('#icdMemoryTools') || event.target.closest('#icdMemoryReview')) return;
       state.suggestionOpen = false;
       renderSuggestions();
     });
@@ -2549,21 +2486,34 @@
         const authPayload = await ensureAuth();
         workspaceReady = true;
         el.icdSearch.disabled = false;
-        loadStoredSearchSeed();
         loadStoredHotSearch();
+        if ('requestIdleCallback' in window) window.requestIdleCallback(loadStoredSearchSeed, {timeout:500});
+        else setTimeout(loadStoredSearchSeed, 0);
         installTerminologyTools();
         void syncProfileChrome(authPayload).catch(() => {});
       }
 
-      await loadNav();
-      render();
+      const nav = loadNav();
+      void warmHotSearch();
+      await nav;
+      // The default chapter renders its complete branch in one pass. If the
+      // user already started searching, keep that query and populate the list behind it.
+      if (state.requestId !== requestId && !state.chapter && !state.path.length && state.chapters.length) {
+        const first = state.chapters[0].code;
+        const rows = cachedChildren(first);
+        if (rows) {
+          state.chapter = first;
+          state.rows = rows;
+          state.loading = false;
+        }
+      }
+      if (hash || !state.chapters.length || state.requestId !== requestId) render();
       if (state.requestId === requestId) {
         if (hash) await openHashCode(hash);
         else if (state.chapters.length) selectChapter(clean(state.chapters[0].code));
       }
       void loadClinicalIndex();
       void warmTerminologyMemory();
-      void warmHotSearch();
       scheduleSearchSeedWarmup();
     } catch (error) {
       setStatus(error?.message || 'ICD-10 nuk u ngarkua.', 'error');
