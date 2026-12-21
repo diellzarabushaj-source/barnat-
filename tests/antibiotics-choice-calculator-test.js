@@ -734,3 +734,18 @@ test('adult monographs require matched presentations and never authorize individ
  }
  assert.equal(pairs.size,27);
 });
+
+test('every indication pair has a directory source without crossing to another substance',()=>{
+ const api=tools();
+ let pairs=0;
+ for(const item of all){
+  for(const id of item.conditionIds){
+   const html=api.indicationDocuments(item,id);
+   assert.match(html,/href="https:\/\//,item.name+' '+id);
+   assert.doesNotMatch(html,/data-signature|data-calculate/);
+   pairs++;
+  }
+  assert.equal(api.indicationDocuments(item,'unknown'),'');
+ }
+ assert.equal(pairs,332);
+});

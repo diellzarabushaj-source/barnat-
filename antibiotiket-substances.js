@@ -238,7 +238,7 @@
    groups=nextGroups;linked=nextLinked;
    trigger.disabled=brand.disabled;
    text.textContent=selected?selected.item.name+' · '+selected.brand:
-    groups.length?'Zgjidh substancën aktive':'Pa produkt të përputhshëm';
+    groups.length?'Zgjidh substancën aktive':brand.options[0].textContent;
    trigger.title=text.textContent;
    if(dialog.open){
     if(brand.disabled)close();
