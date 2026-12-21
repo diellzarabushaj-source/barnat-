@@ -213,6 +213,194 @@
     return ['Sasi sa një kokërr bizele për gjithë fytyrën','1 herë në mbrëmje','rivlerësim brenda 12 javësh','Mos përdor në shtatzëni ose kur planifikohet shtatzënia. Kontrollo kontracepsionin, gjidhënien dhe kundërindikacionet për tretinoinën.'];
    return null;
   }
+  // Foreign labels for comparison in the directory only. No link grants a dose.
+  const comparisonSources={
+    "ABX-cd13553c8e48": [
+      [
+        "AMIKACIN SULFATE injection, solution",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f260ff2a-76a0-4672-9516-91c344b67890#section-10"
+      ]
+    ],
+    "ABX-936a7ac10699": [
+      [
+        "AVYCAZ- ceftazidime, avibactam powder, for solution",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d9c2803f-dc9c-4b19-b4a3-8303bc8c15fd#section-2"
+      ]
+    ],
+    "ABX-fe65813a95d5": [
+      [
+        "CEFPODOXIME PROXETIL tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dae9cbf2-65b5-49fa-898b-924c39b86c57#section-10"
+      ]
+    ],
+    "ABX-b4ceb09237d0": [
+      [
+        "CEFUROXIME AXETIL tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4d06a816-4e82-4327-950d-82ba83015227#section-2"
+      ]
+    ],
+    "ABX-7d622091477f": [
+      [
+        "CIPROFLOXACIN tablet, coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=acb03e72-ce94-58c5-e053-2a95a90a683a#section-2"
+      ]
+    ],
+    "ABX-a92902b63e9f": [
+      [
+        "CLARITHROMYCIN tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=1cb8a78a-0f07-49e8-a23e-a77628006209#section-2"
+      ]
+    ],
+    "ABX-b734e689c527": [
+      [
+        "CLEOCIN- clindamycin phosphate suppository",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3db26227-208d-4fdd-8426-1d9be5cda9b4#section-11"
+      ]
+    ],
+    "ABX-27abfb4932b6": [
+      [
+        "CLINDAMYCIN HYDROCHLORIDE capsule",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=9e68cb17-73d9-8a00-e053-2995a90a517f#section-10"
+      ]
+    ],
+    "ABX-ed30f0edf429": [
+      [
+        "ZIFEX DUO 500 mg/200 mg",
+        "https://www.anm.ro/_/_RCP/RCP_13024_28.02.20.pdf"
+      ],
+      [
+        "MECLON 500 mg/100 mg",
+        "https://www.anm.ro/_/_RCP/RCP_11858_31.05.19.pdf"
+      ],
+      [
+        "MECLODIN",
+        "https://www.anm.ro/_/_RCP/RCP_14319_08.03.22.pdf"
+      ]
+    ],
+    "ABX-975b152cd1bc": [
+      [
+        "Zotinar N",
+        "https://atral.pt/wp-content/uploads/2023/05/Zotinar-N-1-mg-g3-mg-g-creme.pdf"
+      ]
+    ],
+    "ABX-6ba3b90f3334": [
+      [
+        "DOXYCYCLINE HYCLATE capsule",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=045c1a20-4fe5-49b1-ad43-d92464e42ec7#section-9"
+      ]
+    ],
+    "ABX-55f693743948": [
+      [
+        "FOSFOMYCIN TROMETHAMINE granule, for solution",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=36bca22f-49ea-42ce-926b-035c42eb6038#section-9"
+      ]
+    ],
+    "ABX-aaac41811586": [
+      [
+        "Dafurag max · vetëm tabletë 100 mg",
+        "https://www.aflofarm.eu/media/produkt_zalaczniki/dafurag-max-ulotka-Ot.pdf"
+      ]
+    ],
+    "ABX-453bbd17e6e1": [
+      [
+        "LEVOFLOXACIN tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=794d69ae-5e24-49c5-a9ba-096e9128e8ca#section-2"
+      ]
+    ],
+    "ABX-9669707eecd5": [
+      [
+        "METRONIDAZOLE tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=26aaf15d-33b6-5aa1-e063-6394a90aab58#section-10"
+      ],
+      [
+        "Metronidazole 500 mg film-coated tablets",
+        "https://www.medicines.org.uk/emc/product/13016/smpc#POSOLOGY"
+      ]
+    ],
+    "ABX-2fb7209a0c85": [
+      [
+        "METRONIDAZOLE tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=26aaf15d-33b6-5aa1-e063-6394a90aab58#section-10"
+      ],
+      [
+        "Metronidazole 500 mg film-coated tablets",
+        "https://www.medicines.org.uk/emc/product/13016/smpc#POSOLOGY"
+      ]
+    ],
+    "ABX-e557b290fbfa": [
+      [
+        "MINOCYCLINE HYDROCHLORIDE tablet",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e1771cc1-a91a-436c-801a-1c915ca25c6a#section-10"
+      ]
+    ],
+    "ABX-7c6c067db7a7": [
+      [
+        "Bactroban Nasal Ointment 2%",
+        "https://www.medicines.org.uk/emc/product/1155/smpc#POSOLOGY"
+      ]
+    ],
+    "ABX-b53e37fb2262": [
+      [
+        "Nitrofurantoin · monohydrate/macrocrystals, kapsulë",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=249123fe-4100-4d2e-b75c-c0e2819c7b5d#section-10"
+      ]
+    ],
+    "ABX-3673e68de5e7": [
+      [
+        "PENICILLIN V POTASSIUM tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=e73087af-d485-42e2-8821-51d906e3eeaf#section-9"
+      ]
+    ],
+    "ABX-44156f3a0d8c": [
+      [
+        "PIPERACILLIN AND TAZOBACTAM injection",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d56a4cee-865c-4604-a3be-9cae7e06288c#section-2"
+      ]
+    ],
+    "ABX-4063420c4f32": [
+      [
+        "XIFAXAN- rifaximin tablet",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=7afafa63-3236-4212-9589-045db6b01c0b#section-2"
+      ]
+    ],
+    "ABX-2956854c4d87": [
+      [
+        "Arrow Roxithromycin · 4.2",
+        "https://www.medsafe.govt.nz/profs/datasheet/a/ArrowRoxithromycintab.pdf"
+      ]
+    ],
+    "ABX-15699217069b": [
+      [
+        "SULFAMETHOXAZOLE AND TRIMETHOPRIM tablet",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=266e9076-7235-f8d6-e063-6394a90a4a7f#section-9"
+      ]
+    ],
+    "ABX-de5cdc732863": [
+      [
+        "TIGECYCLINE injection, powder, lyophilized, for solution",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6e9a34af-8dee-4ba2-9157-2f5cb46958a9#section-2"
+      ]
+    ],
+    "ABX-4486e6f21f32": [
+      [
+        "TINIDAZOLE tablet, film coated",
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f55bcc41-2e8d-4ee5-9993-05c7d86f2d2c#section-2"
+      ]
+    ]
+  };
+  function indicationDocuments(item,indication){
+   if(!item.conditionIds.includes(indication))return '';
+   const links=new Map();
+   for(const [label,url] of comparisonSources[item.id]||[])links.set(url,link(url,label));
+   for(const r of item.indicationReferences){
+    if(!r.url||!r.conditionIds.includes(indication)||r.url.includes('it.alfasigma.com/'))continue;
+    if(links.size&&/mcforms[.]mayo|www[.]mayoclinic|medsafe[.]govt|aflofarm[.]eu/.test(r.url))continue;
+    const label=r.url.includes('nice.org.uk')?'NICE':r.url.includes('medicines.org.uk')?'SmPC · 4.2':
+     r.url.includes('dailymed')?'DailyMed':r.url.includes('mayoclinic')?'Mayo Clinic':r.form||'Dokumenti burimor';
+    links.set(r.url,link(r.url+(label==='SmPC · 4.2'?'#POSOLOGY':''),label));
+   }
+   return [...links.values()].filter(Boolean).join(' · ');
+  }
   function documentLinks(item,filters){
    const links=new Map();
    for(const r of item.indicationReferences||[]){
@@ -286,7 +474,7 @@
     mismatch?'Skema nuk vlen për këtë profil':'Të dhënat e produktit',reason:missingReason(item,filters),note};
   }
   const presentationAges=(item,filters)=>doses?.presentationAges(item,filters)||'';
-  return {regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,selectionState,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
+  return {indicationDocuments,regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,selectionState,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
  }
  root.DRX_ANTIBIOTIC_CLINICAL_TOOLS={create};
 })(typeof window==='object'?window:globalThis);

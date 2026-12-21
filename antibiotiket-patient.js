@@ -200,9 +200,10 @@
     (!form.value||p.formLabel===form.value)&&(!strength.value||p.strength===strength.value)&&(!pack.value||p.id===pack.value)));
    if(changed){removed=true;clearProduct();}
    else if(brand.value)removed=false;
+   const nextStep=!filters.population?'Zgjidh grupmoshën':'Plotëso të dhënat e pacientit';
    options(brand,sections(groups.map(g=>[g.id,counts.get(g.brand)>1?g.brand+' · '+g.item.name+' · '+g.item.atc:g.brand,
     g.products.some(p=>linked.has(p.id))])),
-    groups.length?'Zgjidh produktin':'Pa produkt të përputhshëm');
+    groups.length?'Zgjidh produktin':!ready?nextStep:'Pa produkt të përputhshëm');
    const group=groups.find(g=>g.id===brand.value);
    picker.sync(groups,linked,group,states);
    let products=group?.products||[];
@@ -243,7 +244,7 @@
    }
    const note=get('ProductNote');
    if(!ready&&!group&&!removed){
-    note.hidden=false;
+    note.hidden=Boolean(filters.indication&&!groups.length);
     note.textContent=!filters.indication?'Zgjidh indikacionin.':!filters.population?'Zgjidh grupmoshën.':'Plotëso të dhënat e pacientit.';
     return items;
    }

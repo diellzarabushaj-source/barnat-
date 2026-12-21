@@ -201,8 +201,18 @@ test('Pediatric references remain in the optional directory at 320px',async({pag
 
 test('Urinary guidance keeps the source restrictions without displaying a ranking',async({page})=>{
  await page.goto(url+'/antibiotiket.html');
- await expect(page.locator('#abxCatalogIndication optgroup[label="Me udhëzim klinik"] option')).toHaveCount(13);
+ const select=page.locator('#abxCatalogIndication');
+ await expect(select.locator('optgroup[label="Rrugët urinare"] option').filter({hasText:'Cistit akut'})).toHaveCount(2);
+ await expect(select.locator('optgroup[label="Sytë"]')).toContainText('Konjuktivit bakterial');
+ await expect(select.locator('optgroup[label="Veshi, hunda dhe fyti"]')).toContainText('Otit media akut');
+ const keys=await select.locator('optgroup option').evaluateAll(rows=>rows.map(r=>r.value));
+ expect(keys.length).toBe(125);
+ expect(new Set(keys).size).toBe(keys.length);
+ await expect(page.locator('#abxGuide')).toBeVisible();
  await page.locator('#abxCatalogIndication').selectOption({label:'Cistit akut i pakomplikuar'});
+ await expect(page.locator('#abxSubstanceTrigger')).toHaveText('Zgjidh grupmoshën');
+ await expect(page.locator('#abxPickedResult')).toBeHidden();
+ await expect(page.locator('#abxIndicationSources a[href*="nice.org.uk"]').first()).toBeAttached();
  const data=await page.evaluate(()=>window.DRX_ANTIBIOTIC_CHOICES.profiles.filter(p=>p.id.startsWith('cystitis-')));
  expect(data.map(p=>p.label).join(' ')).toContain('3 muaj–15 vjeç');
  const adult=data.find(p=>p.id==='cystitis-women-nonpregnant');
@@ -1329,6 +1339,7 @@ for(const width of [320,1440])test('DOVICIN for adult cellulitis shows source du
  await ui('CatalogIndication').selectOption({label:'Celulit bakterial'});
  await page.locator('[data-population="Të rritur"]').click();
  await chooseProduct(page,'DOVICIN');
+ await expect(ui('Guide')).toBeHidden();
  const reference=result.locator('[data-doxy-reference]');
  await expect(reference).toBeVisible();
  await expect(reference.locator('strong')).toHaveText(['200 mg njëherësh','100 mg një herë në ditë','5–7 ditë']);

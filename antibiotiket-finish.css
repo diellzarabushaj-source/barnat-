@@ -1224,3 +1224,19 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
 #abxPickedResult .abx-doxy-course strong{color:#172d55;font-size:16px;line-height:1.4}
 #abxPickedResult .abx-gap .abx-doxy-warning{color:#784409;background:#fff5df;border-radius:9px;padding:10px 12px}
 @media(max-width:720px){#abxPickedResult .abx-doxy-course{grid-template-columns:minmax(0,1fr)}}
+
+#antibioticsCatalog section.abx-indication{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:10px 32px}
+#antibioticsCatalog .abx-start{display:grid;gap:4px;justify-content:start}
+#antibioticsCatalog #abxGuide{font-size:13px;line-height:1.45;margin:0;color:#51627c}
+#antibioticsCatalog section.abx-indication .abx-pick-grid{min-width:0}
+#abxCatalogIndication optgroup{color:#363597}
+#abxCatalogIndication option{color:#16294b}
+@media(max-width:800px){
+ #antibioticsCatalog section.abx-indication{grid-template-columns:minmax(0,1fr)}
+}
+
+#abxIndicationSources{margin:10px 0;padding:12px 16px;border:1px solid #dce3f1;border-radius:12px;font-size:14px;color:#354964}
+#abxIndicationSources summary{cursor:pointer;color:#3730a3;font-weight:600}
+#abxIndicationSources ul{padding:0;list-style:none;margin:0}
+#abxIndicationSources li{padding:10px 0;border-top:1px solid #e5eaf4;overflow-wrap:anywhere}
+#abxIndicationSources a{color:#3730a3;text-decoration:underline;text-underline-offset:3px}

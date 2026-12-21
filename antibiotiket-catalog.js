@@ -30,8 +30,8 @@
  <div class="abx-catalog-workspace" aria-label="Kërkimi dhe filtrat e antibiotikëve"><div class="abx-catalog-searchbar"><label class="abx-catalog-search"><span class="sr-only">Kërko substancë, indikacion, produkt ose ATC</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input type="search" id="abxCatalogSearch" placeholder="Kërko substancë, infeksion, produkt ose ATC…" autocomplete="off"></label><button type="button" class="abx-filter-toggle" id="abxFilterToggle" aria-expanded="false" aria-controls="abxFilterPanel">Filtrat <span class="abx-caret" aria-hidden="true"></span></button></div>
  <section class="abx-patient" aria-label="Filtrat e pacientit">
   <section class="abx-indication" style="grid-column:1/-1;min-width:0;padding:14px var(--pad) 20px" aria-labelledby="abxIndicationTitle">
-   <div class="abx-section-bar"><h2 id="abxIndicationTitle"><span class="abx-step" aria-hidden="true">1</span>Indikacioni</h2></div>
-   <div class="abx-pick-grid"><label class="abx-full"><select id="abxCatalogIndication" aria-labelledby="abxIndicationTitle" autocomplete="off"></select></label></div>
+   <div class="abx-start abx-section-bar"><h2 id="abxIndicationTitle"><span class="abx-step" aria-hidden="true">1</span>Indikacioni</h2><p id="abxGuide">Për rezultat, plotëso të gjitha fushat e kërkuara.</p></div>
+   <div class="abx-pick-grid"><label class="abx-full"><select id="abxCatalogIndication" aria-labelledby="abxIndicationTitle" aria-describedby="abxGuide" autocomplete="off"></select></label></div>
   </section>
   <section class="abx-person" aria-labelledby="abxPersonTitle">
    <div class="abx-section-bar">
@@ -115,6 +115,10 @@
  </div><div class="abx-filter-foot"><button type="button" id="abxCatalogReset" class="abx-catalog-reset">Pastro filtrat e kërkimit</button></div></div></div>
  <button id="abxShowCatalog" type="button" aria-controls="abxCatalogDirectory" aria-expanded="false" hidden></button>
  <div id="abxCatalogDirectory">
+ <details id="abxIndicationSources" hidden><summary>Burimet e dozimit sipas indikacionit</summary>
+  <p>Dokumente për krahasim. Kontrollo në origjinal indikacionin, grupmoshën, rrugën dhe fortësinë. Lista nuk përcakton terapi për pacientin.</p>
+  <ul></ul>
+ </details>
  <div class="abx-catalog-toolbar"><div class="abx-catalog-list-tabs"><span class="abx-list-label">Katalogu</span><label class="abx-catalog-checklabel"><input type="checkbox" id="abxCatalogOnlySelected">Lista ime <span id="abxCatalogSelectedCount">0</span></label></div><span id="abxCatalogCount" role="status" aria-live="polite"></span></div>
  <div class="abx-catalog-reference-note"><span class="abx-info-symbol" aria-hidden="true">i</span><p>${Object.keys(window.DRX_ANTIBIOTIC_PROTOCOLS.approvedBindings).length?'Llogaritja lejohet vetëm për skemat dhe produktet me miratim të dokumentuar.':'Dozat janë referencë. Verifikimi klinik dhe llogaritja automatike ende nuk janë miratuar.'}</p><details><summary>Çfarë u kontrollua?</summary><p>Eksporti i 02.11.2026 u krahasua me fletët burimore më 16.12.2026. Nga ${all.flatMap(a=>a.products).length} produkte, ${all.flatMap(a=>a.products).filter(core.reviewReason).length} kanë paqartësi dhe përjashtohen nga lidhja me dozën. Verifiko regjistrimin aktual, fletëudhëzimin dhe përshtatshmërinë për pacientin.</p></details></div>
  <div class="abx-catalog-list" id="abxCatalogRows" role="list" aria-label="Lista e antibiotikëve"></div>
@@ -124,10 +128,201 @@
  const patient=window.DRX_ABX_PATIENT.mount({view,core,render,filters,choices,selectionState:clinicalTools.selectionState});
  const indications=data.conditions.filter(c=>all.some(a=>a.conditionIds.includes(c.id)));
 
+ // Stable diagnosis IDs keep clinical matching independent of the display order.
+ const indicationSystems=[
+  ['Rrugët urinare',[
+   'COND-39ae09435e1b', // Bakteriuri asimptomatike në shtatzëni
+   'COND-9b80e9faaf82', // Cistit
+   'COND-f5f958e42eeb', // Cistit akut
+   'COND-47f8c083c9d8', // Cistit akut i pakomplikuar
+   'COND-fcc6397c7213', // Infeksione të rrugëve të poshtme urinare
+   'COND-8a91311af40c', // Infeksione urinare
+   'COND-a0e2f0c60ab2', // Infeksione urinare të komplikuara
+   'COND-771e927638fa', // Infeksione urinare të pakomplikuara
+   'COND-28d70f14443e', // Pielonefrit
+   'COND-11cde143207a', // Pielonefrit akut
+   'COND-caf9cba7c45f', // Pielonefrit akut i pakomplikuar
+   'COND-4a86a651e3a1', // Profilaksi e infeksioneve urinare
+  ]],
+  ['Frymëmarrja dhe mushkëritë',[
+   'COND-27d5c41b4a3a', // Absces pulmonar
+   'COND-c67276dc02b2', // Bronkit
+   'COND-13abe1b79dc0', // Empiemë pleurale
+   'COND-caffaec34e6a', // Infeksion pulmonar kronik nga Pseudomonas aeruginosa në fibrozë cistike
+   'COND-1b02e7a78dfc', // Infeksione bakteriale respiratore
+   'COND-0eaf6efe007e', // Infeksione bakteriale të rrugëve të poshtme respiratore
+   'COND-87464e4a3bfc', // Infeksione bronkopulmonare në fibrozë cistike
+   'COND-ed153e16743d', // Përkeqësim akut i sëmundjes pulmonare obstruktive kronike
+   'COND-8eb3e565474d', // Përkeqësim bakterial i bronkitit kronik
+   'COND-092f09f43d76', // Pertusis — trajtim / profilaksi
+   'COND-ca767834f301', // Pneumoni
+   'COND-30b2f5912d5d', // Pneumoni anaerobe
+   'COND-63dfd289a42f', // Pneumoni e fituar në komunitet
+   'COND-0efedd927700', // Pneumoni e lidhur me ventilimin
+   'COND-c4f82c934406', // Pneumoni nga Pneumocystis jirovecii
+   'COND-ac1bda029a48', // Pneumoni spitalore
+   'COND-72071c459f76', // Profilaksi e pneumonisë nga Pneumocystis jirovecii
+  ]],
+  ['Veshi, hunda dhe fyti',[
+   'COND-0c96c80579e9', // Ekzemë e kanalit të jashtëm të veshit me infeksion sekondar
+   'COND-25908ace4baa', // Faringjit
+   'COND-8c37c186481b', // Faringjit streptokoksik
+   'COND-e3fb6be5f955', // Infeksion / kolonizim nazal nga Staphylococcus aureus
+   'COND-f81748b5da49', // Otit ekstern akut bakterial
+   'COND-75f33d9e631c', // Otit ekstern bakterial
+   'COND-b79e6949387c', // Otit media akut
+   'COND-9742eee703e6', // Otit media akut me tuba timpanostomie
+   'COND-79edf3d2b1eb', // Otit media bakterial
+   'COND-2234145d63d9', // Otit media supurativ kronik me perforim timpanik
+   'COND-09ff5a5ec8e3', // Sinusit akut bakterial
+   'COND-c241e2e9010f', // Sinusit akut maksilar
+   'COND-767d04d32fbb', // Sinusit bakterial
+   'COND-bd436d732d5c', // Tonsilit
+   'COND-272a5b4200f4', // Tonsilit streptokoksik
+  ]],
+  ['Goja dhe dhëmbët',[
+   'COND-35249e25b6d2', // Absces dentar me celulit përhapës
+  ]],
+  ['Lëkura dhe indet e buta',[
+   'COND-9b099e2df466', // Akne vulgaris
+   'COND-b015f7e5d777', // Celulit bakterial
+   'COND-53aa67256232', // Dermatozë inflamatore me infeksion bakterial sekondar
+   'COND-380d81138a25', // Dermatozë me superinfeksion bakterial ose fungal
+   'COND-d57399333098', // Djegie me infeksion bakterial
+   'COND-9307454d8680', // Ekzemë / dermatit me infeksion bakterial sekondar
+   'COND-57ccaef6f5f1', // Folikulit sipërfaqësor bakterial
+   'COND-67fc8d258802', // Impetigo
+   'COND-e3d467e6cec5', // Infeksion i këmbës diabetike pa osteomielit shoqërues
+   'COND-f5aad36700ee', // Infeksion i plagës së djegies së shkallës II–III
+   'COND-e4dfad5bf4c5', // Infeksione të komplikuara të lëkurës dhe indeve të buta
+   'COND-adb900d9abca', // Infeksione të lëkurës dhe indeve të buta
+   'COND-9537f4ba28fe', // Infeksione të pakomplikuara të lëkurës
+   'COND-d91960cae282', // Kafshim kafshe me infeksion bakterial
+   'COND-aff1eb29c376', // Kujdes postoperator dermatologjik — trajtim ndihmës
+   'COND-27ec10acfad8', // Pickim insekti me infeksion bakterial sekondar
+   'COND-7a3562e97481', // Plagë me infeksion bakterial sekondar
+   'COND-2bc71cc05128', // Rozacea
+  ]],
+  ['Sytë',[
+   'COND-f217cfc28ea3', // Blefarit bakterial
+   'COND-cbe08de505a1', // Blefarokonjuktivit bakterial
+   'COND-81141d4b6e24', // Infeksione bakteriale të jashtme okulare
+   'COND-b1380c24edc8', // Inflamacion okular me infeksion bakterial ose rrezik infeksioni
+   'COND-8ee96da807f4', // Keratit bakterial
+   'COND-8adc009bf674', // Keratokonjuktivit bakterial
+   'COND-00af28dd85d3', // Kirurgji e kataraktit — inflamacion / profilaksi e infeksionit
+   'COND-b4930c74e241', // Konjuktivit akut bakterial
+   'COND-7ae6d1c06d58', // Konjuktivit bakterial
+   'COND-d9573b3b4359', // Ulçerë korneale bakteriale
+  ]],
+  ['Tretja dhe barku',[
+   'COND-3ffcfb4f7160', // Absces amebik i mëlçisë
+   'COND-70b01f46dd60', // Absces intraabdominal
+   'COND-8d3bd7a39461', // Amebiazë
+   'COND-075123aad6a9', // Amebiazë intestinale akute
+   'COND-9238e07f74d3', // Diarre akute pa shenja invazive
+   'COND-14f94f823ec3', // Diarre e udhëtarit
+   'COND-e1d8e413cb73', // Diarre e udhëtarit nga Escherichia coli
+   'COND-2477eedacf54', // Diarre nga Clostridioides difficile
+   'COND-c3bbedb2fe9a', // Enterit nga Campylobacter
+   'COND-017645244013', // Enterokolit stafilokoksik
+   'COND-fe149202966f', // Ethe enterike
+   'COND-7e4be5db3a24', // Ethe tifoide / paratifoide
+   'COND-1ed77111c3e4', // Giardiazë
+   'COND-5cfd2011a444', // Infeksion nga Helicobacter pylori
+   'COND-3375fe3967eb', // Infeksione intraabdominale
+   'COND-1f5d049ee782', // Infeksione intraabdominale të komplikuara
+   'COND-599ade466fb4', // Infeksione të rrugëve biliare
+   'COND-1a4c180f603f', // Kriptit — lehtësim simptomatik
+   'COND-1b629d9a79e3', // Parandalim i encefalopatisë hepatike
+   'COND-1a2964a77a99', // Peritonit bakterial
+   'COND-8effa24522ec', // Peritonit i lidhur me dializën peritoneale
+   'COND-2f899333858e', // Proktit — lehtësim simptomatik
+   'COND-a3b7b58277f8', // Sëmundje hemorroidale — dhimbje / kruarje anale
+   'COND-12832da56021', // Sindromë e zorrës së irritueshme me diarre
+  ]],
+  ['Gjinekologjia dhe obstetrika',[
+   'COND-dda275633492', // Absces tuboovarian jogonokoksik
+   'COND-c77dcf13ee34', // Endometrit bakterial
+   'COND-f696f3ee545f', // Infeksione gjinekologjike bakteriale
+   'COND-d1c693f27ece', // Infeksione intrapartum / postpartum
+   'COND-8718e617091b', // Sëmundje inflamatore pelvike
+   'COND-27035b29de6c', // Vaginit / cervicit bakterial
+   'COND-198cf19ab012', // Vaginit / cervicit nga Mycoplasma ose Chlamydia në infeksione të përziera
+   'COND-da93473420b8', // Vaginit bakterial
+   'COND-e7f8813db37d', // Vaginit i përzier
+   'COND-df546ce5508d', // Vaginit jospecifik nga patogjenë të ndjeshëm
+   'COND-5384b90424ca', // Vaginit mikotik
+   'COND-b1a4e27d058b', // Vaginit nga Candida në infeksione të përziera
+   'COND-643baae5f957', // Vaginit nga Trichomonas
+   'COND-574228b8b0e9', // Vaginit nga Trichomonas në infeksione të përziera
+   'COND-b34e5bdb58ae', // Vaginozë bakteriale
+   'COND-79135bbd5cfd', // Vulvovaginit nga Candida
+  ]],
+  ['Infeksionet gjenitale dhe IST',[
+   'COND-837b3c3c1195', // Epididimit bakterial
+   'COND-0962f25b7d34', // Gonorre
+   'COND-996fd972330c', // Gonorre e pakomplikuar
+   'COND-5532f7faa4c1', // Infeksione urogjenitale bakteriale
+   'COND-cf6ca6364e74', // Infeksione urogjenitale nga Mycoplasma / Chlamydia / Ureaplasma
+   'COND-15b4b7750df7', // Prostatit akut bakterial
+   'COND-fd8e0b98c625', // Prostatit bakterial
+   'COND-6de0b4e805f7', // Sifiliz
+   'COND-a8a90aa5c1ed', // Sifiliz primar
+   'COND-55b8e61f5dba', // Trikomoniazë
+   'COND-f28761555f2c', // Uretrit jogonokoksik
+  ]],
+  ['Kockat dhe kyçet',[
+   'COND-8399c72487ed', // Infeksion i artikulacionit protetik
+   'COND-217f7bc7d895', // Infeksione të kockave dhe artikulacioneve
+   'COND-948f37262d34', // Osteomielit
+  ]],
+  ['Zemra dhe gjaku',[
+   'COND-8a20bb0b87e8', // Bakteremi
+   'COND-bb269cd0cb13', // Endokardit infektiv
+   'COND-15b72497fad7', // Endokardit streptokoksik i valvulës natyrore
+   'COND-7dd70edf039c', // Neutropeni febrile — trajtim empirik
+   'COND-0d3eea5d8274', // Profilaksi e endokarditit
+   'COND-25e847548eec', // Profilaksi e rikthimit të etheve reumatike
+   'COND-6dd3da814c5a', // Profilaksi primare e etheve reumatike
+   'COND-93b30fb240e2', // Septicemi bakteriale
+  ]],
+  ['Sistemi nervor',[
+   'COND-b91cd6e5aa15', // Meningjit bakterial
+   'COND-4e38a51186dd', // Meningjit bakterial akut
+   'COND-a63f9cf13388', // Ventrikulit bakterial
+  ]],
+  ['Infeksione të tjera dhe profilaksi',[
+   'COND-3b7bfa1efb13', // Difteri — trajtim / profilaksi
+   'COND-4130a3563f62', // Infeksion nga Mycobacterium avium complex
+   'COND-be82cd4a409c', // Infeksione nga Enterococcus faecium rezistent ndaj vancomycinës
+   'COND-c19e0b1df567', // Murtajë
+   'COND-404773b26d0a', // Profilaksi e antraksit pas ekspozimit
+   'COND-f36c104e9a06', // Profilaksi e infeksionit nga Mycobacterium avium complex
+   'COND-0f237ba60790', // Profilaksi e malaries
+   'COND-a949790258e5', // Profilaksi perioperative e infeksionit kirurgjikal
+   'COND-f2488c3b7e58', // Sëmundja Lyme
+   'COND-fbef03f46730', // Sëmundja Lyme në fazën e hershme
+  ]],
+ ];
  function options(id,values,placeholder,current=''){
   const node=$(id);node.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=placeholder;node.append(first);
-  const choiceIds=new Set(choices.profiles.flatMap(p=>p.conditionIds)),groups=new Map();if(id==='abxCatalogIndication')for(const [key,label]of [['ranked','Me udhëzim klinik'],['other','Indikacione të tjera']]){const group=document.createElement('optgroup');group.label=label;groups.set(key,group);node.append(group);}
-  for(const value of values){const option=document.createElement('option');option.value=typeof value==='string'?value:value.id;option.textContent=typeof value==='string'?value:value.name;(groups.size?groups.get(choiceIds.has(value.id)?'ranked':'other'):node).append(option);}node.value=current;
+  if(id==='abxCatalogIndication'){
+   const remaining=new Map(values.map(v=>[v.id,v.name]));
+   function appendGroup(label,ids){
+    const group=document.createElement('optgroup');
+    group.label=label;
+    for(const key of ids){
+     if(!remaining.has(key))continue;
+     group.append(new Option(remaining.get(key),key));
+     remaining.delete(key);
+    }
+    if(group.childElementCount)node.append(group);
+   }
+   for(const [label,ids] of indicationSystems)appendGroup(label,ids);
+   if(remaining.size)appendGroup('Të tjera',[...remaining.keys()]);
+  }else for(const value of values)node.append(new Option(value.name??value,value.id??value));
+  node.value=current;
  }
  function refreshSubgroups(){const vals=sorted(all.filter(a=>!filters.group||a.group===filters.group).map(a=>a.subgroup));if(!vals.includes(filters.subgroup))filters.subgroup='';options('abxCatalogSubgroup',vals,'Të gjithë nëngrupet',filters.subgroup);}
  function doseFacts(r){
@@ -250,6 +445,7 @@
   result.hidden=!specific||!filters.population||filters.incomplete||Boolean(filters.patient&&!filters.patient.ready);
   // UI-only actions (opening the directory, expanding details) must not
   // erase a course. Any change in clinical context invalidates it immediately.
+  $('abxGuide').hidden=!result.hidden;
   const referenceKey=result.hidden?'':JSON.stringify([filters.indication,filters.population,filters.patient?.label,
    filters.pregnancy,filters.allergies,filters.route,filters.form,picked.id,picked.products[0].id]);
   const refreshReference=!referenceKey||referenceKey!==lastReference||!result.querySelector('.abx-signature');
@@ -298,6 +494,19 @@
    const hint=$('abxChildHint');
    hint.hidden=false;
    hint.textContent=[filters.patient.message,window.DRX_ABX_DOSE_REFERENCES.footAdvice].filter(Boolean).join(' ');
+  }
+  const index=$('abxIndicationSources');
+  const indexKey=JSON.stringify([filters.indication,filters.allergies]);
+  if(index.dataset.key!==indexKey){
+   index.dataset.key=indexKey;
+   index.open=false;
+   const entries=filters.indication?all.filter(item=>item.conditionIds.includes(filters.indication)&&
+    !core.excludedByAllergy(item,filters.allergies)).map(item=>{
+     const links=clinicalTools.indicationDocuments(item,filters.indication);
+     return links?'<li><strong>'+esc(item.name)+'</strong> · '+links+'</li>':'';
+    }).filter(Boolean):[];
+   index.hidden=!entries.length;
+   index.querySelector('ul').innerHTML=entries.join('');
   }
   $('abxShowCatalog').hidden=!guided;
   $('abxCatalogDirectory').hidden=guided&&!directoryOpen;
