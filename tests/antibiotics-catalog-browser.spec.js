@@ -149,22 +149,29 @@ test('mobile expanded detail and empty results fit at 320 px',async({page})=>{
  await page.locator('[data-reset]').click();await expect(page.locator('.abx-catalog-item')).toHaveCount(135);
 });
 
-test('indication choices keep explicit first, second and conditional alternatives with the exact source',async({page})=>{
+for(const width of [320,1440])test('Pneumonia goes directly from patient to product without a ranking panel at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:850});
  await page.goto(url+'/antibiotiket.html');
- await page.locator('#abxCatalogIndication').selectOption({label:'Sinusit akut bakterial'});
- await page.locator('[data-choice-profile]').selectOption('sinus-adult');
- const panel=page.getByRole('region',{name:'Renditja sipas indikacionit'});
- await expect(panel.getByRole('heading',{name:'Zgjedhja e parë'})).toBeVisible();
- await expect(panel.getByRole('heading',{name:'Zgjedhja e dytë'})).toBeVisible();
- await expect(panel.getByRole('heading',{name:'Alternativa'})).toBeVisible();
- await expect(panel.locator('.is-first')).toContainText('Phenoxymethylpenicillin');
- await expect(panel.locator('.is-second')).toContainText('2–3 ditësh');
- await expect(panel.locator('a[href*="guidance/ng79/chapter/Recommendations"]')).toBeVisible();
- await panel.locator('.is-first [data-choice-open]').first().click();
- await expect(page.getByRole('region',{name:'Dozimi për Phenoxymethylpenicillin'})).toBeVisible();
- await page.locator('#abxCatalogIndication').selectOption({label:'Infeksion nga Helicobacter pylori'});
- await expect(panel).toContainText('Mungon renditje burimore');
- await expect(panel.locator('.abx-choice-tier')).toHaveCount(0);
+ const ui=id=>page.locator('#abx'+id);
+ await ui('CatalogIndication').selectOption({label:'Pneumoni e fituar në komunitet'});
+ await expect(ui('CatalogDirectory')).toBeHidden();
+ await page.locator('[data-population="Të rritur"]').click();
+ await expect(page.locator('#abxChoicePanel,.abx-choice-panel,[data-choice-profile],.abx-choice-tier')).toHaveCount(0);
+ await expect(ui('SubstanceTrigger')).toBeEnabled();
+ await expect(ui('PickedResult')).toBeHidden();
+ await expect(page.locator('.abx-dose-line:visible')).toHaveCount(0);
+ await chooseProduct(page,'Amoxi-Denk');
+ await expect(ui('PickedResult')).toContainText('Pneumoni e fituar në komunitet');
+ await expect(ui('PickedResult').locator('a[href*="ng250"]').first()).toBeAttached();
+ await ui('ClearProduct').click();
+ await expect(ui('PickedResult')).toBeEmpty();
+ await expect(ui('CatalogDirectory')).toBeHidden();
+ await ui('ShowCatalog').click();
+ await expect(ui('CatalogDirectory')).toBeVisible();
+ await ui('CatalogIndication').selectOption({label:'Sinusit akut bakterial'});
+ await expect(ui('CatalogDirectory')).toBeHidden();
+ await expect(page.getByText('Renditja sipas indikacionit')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });
 
 test('reference product choices stay separate and unapproved workspaces never ask for patient data',async({page})=>{
@@ -178,44 +185,43 @@ test('reference product choices stay separate and unapproved workspaces never as
  await page.reload();await page.locator('#abxCatalogSearch').fill('Amoxicillin');await amox.getByRole('button',{name:'Shiko detajet'}).click();await amox.locator('[data-dose-condition]').selectOption({label:'Infeksion nga Helicobacter pylori'});await expect(amox.locator('[data-calc-field="productId"]')).toHaveValue('');
 });
 
-test('choice groups and individual calculator fit 320 px and keep pediatric context separate',async({page})=>{
+test('Pediatric references remain in the optional directory at 320px',async({page})=>{
  await page.setViewportSize({width:320,height:880});await page.goto(url+'/antibiotiket.html');
- await page.locator('#abxFilterToggle').click();
  await page.locator('#abxCatalogIndication').selectOption({label:'Otit media akut'});
- const panel=page.getByRole('region',{name:'Renditja sipas indikacionit'});
- await expect(panel).toContainText('1 muaj–17 vjeç');
- await panel.locator('.is-first [data-choice-open]').click();
+ await page.locator('#abxShowCatalog').click();
+ await page.locator('[data-antibiotic-id="ABX-631701ffbd23"] [data-detail]').click();
  const calc=page.getByRole('region',{name:'Dozimi për Amoxicillin',exact:true});
- await calc.locator('.abx-dose-reference > summary').click();await calc.locator('[data-calc-field="productId"]').selectOption({index:1});
+ await calc.locator('.abx-dose-reference > summary').click();
+ await calc.locator('[data-calc-field="productId"]').selectOption({index:1});
  await expect(calc.locator('input, [data-calculate]')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.locator('#abxCatalogPopulation').selectOption({label:'Të rritur'});
- await expect(panel).toContainText('Mungon renditje burimore');
+ await expect(page.locator('#abxCatalogDirectory')).toBeHidden();
 });
 
-test('urinary choices show unavailable monotherapies without promoting cotrimoxazole',async({page})=>{
+test('Urinary guidance keeps the source restrictions without displaying a ranking',async({page})=>{
  await page.goto(url+'/antibiotiket.html');
- await expect(page.locator('#abxCatalogIndication optgroup[label="Me renditje sipas burimit"] option')).toHaveCount(13);
+ await expect(page.locator('#abxCatalogIndication optgroup[label="Me udhëzim klinik"] option')).toHaveCount(13);
  await page.locator('#abxCatalogIndication').selectOption({label:'Cistit akut i pakomplikuar'});
- const panel=page.getByRole('region',{name:'Renditja sipas indikacionit'});
- await expect(panel).toContainText('Gra ≥16 vjeç');
- await expect(panel).toContainText('3 muaj–15 vjeç');
- await panel.locator('[data-choice-profile]').selectOption('cystitis-women-nonpregnant');
- await expect(panel.locator('.is-first')).toContainText('Nitrofurantoin');
- await expect(panel.locator('.abx-choice-unavailable')).toContainText(['Trimethoprim','Pivmecillinam']);
- await expect(panel.locator('[data-choice-open="ABX-15699217069b"]')).toHaveCount(0);
- await expect(panel).toContainText('eGFR ≥45');
+ const data=await page.evaluate(()=>window.DRX_ANTIBIOTIC_CHOICES.profiles.filter(p=>p.id.startsWith('cystitis-')));
+ expect(data.map(p=>p.label).join(' ')).toContain('3 muaj–15 vjeç');
+ const adult=data.find(p=>p.id==='cystitis-women-nonpregnant');
+ expect(adult.label).toContain('Gra ≥16 vjeç');
+ expect(adult.rows.map(r=>r.sourceSubstance)).toEqual(expect.arrayContaining(['Trimethoprim','Pivmecillinam']));
+ expect(adult.rows.some(r=>r.substanceId==='ABX-15699217069b')).toBe(false);
+ expect(JSON.stringify(adult)).toContain('eGFR ≥45');
+ await expect(page.locator('.abx-choice-panel')).toHaveCount(0);
 });
 
-test('local skin choices stay separate from nasal products and the local panel omits weight',async({page})=>{
- await page.setViewportSize({width:320,height:880});await page.goto(url+'/antibiotiket.html');await page.locator('#abxFilterToggle').click();
- await page.locator('#abxCatalogIndication').selectOption({label:'Impetigo'});await page.locator('[data-choice-profile]').selectOption('impetigo-adult-local');
- const panel=page.getByRole('region',{name:'Renditja sipas indikacionit'});
- await panel.locator('.is-alternative [data-choice-open="ABX-d7685aa3e0f9"]').click();
- const calc=page.locator('[data-calculator="ABX-d7685aa3e0f9"]');await expect(calc).toContainText('Në përgatitje');await expect(calc.locator('[data-calc-field="weight"]')).toHaveCount(0);
- await expect(calc.locator('[data-calculate]')).toHaveCount(0);
+test('Local skin products remain accessible from the directory without a ranking',async({page})=>{
+ await page.setViewportSize({width:320,height:880});await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxCatalogIndication').selectOption({label:'Impetigo'});
+ await page.locator('#abxShowCatalog').click();
+ await page.locator('[data-antibiotic-id="ABX-d7685aa3e0f9"] [data-detail]').click();
+ const calc=page.locator('[data-calculator="ABX-d7685aa3e0f9"]');
+ await expect(calc).toContainText('Në përgatitje');
+ await expect(calc.locator('[data-calc-field="weight"],[data-calculate]')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.locator('[data-choice-profile]').selectOption('impetigo-adult-oral');await expect(panel.locator('.is-first')).toContainText('Flucloxacillin');await expect(panel.locator('.is-first')).toContainText('Pa produkt të përputhshëm');await expect(panel.locator('.is-first [data-choice-open]')).toHaveCount(0);
 });
 
 for(const width of [320,1440])test(`Amikacin has a compact reference card without an empty blocked calculator at ${width}px`,async({page})=>{
@@ -428,16 +434,21 @@ for(const width of [320,390,1440])test('Allergies screen the catalog, saved item
  await ui('ChooseInfection').getByRole('button',{name:'Sinusit'}).click();
  await ui('CatalogPopulation').selectOption({label:'Të rritur'});
  await ui('Pregnancy').selectOption('nonpregnant');
- const panel=ui('ChoicePanel');
- await expect(panel).toContainText('Doxycycline');await expect(panel).toContainText('Clarithromycin');
- await expect(panel).not.toContainText('Erythromycin');await expect(ui('CatalogDirectory')).toBeHidden();
- await panel.locator('summary').first().click();
- await expect(panel.locator('details[open] > div > div').first()).toBeVisible();
- expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect(ui('CatalogDirectory')).toBeHidden();
+ await ui('SubstanceTrigger').click();
+ await ui('OnlyLinked').click();
+ await expect(ui('SubstanceList')).toContainText('Doxycycline');
+ await expect(ui('SubstanceList')).toContainText('Clarithromycin');
+ await expect(ui('SubstanceList')).not.toContainText('Erythromycin');
+ await page.keyboard.press('Escape');
  await ui('Pregnancy').selectOption('pregnancy');
- await expect(panel).not.toContainText('Doxycycline');await expect(panel).toContainText('Erythromycin');
+ await ui('SubstanceTrigger').click();
+ await ui('OnlyLinked').click();
+ await expect(ui('SubstanceList')).not.toContainText('Doxycycline');
+ await expect(ui('SubstanceList')).toContainText('Erythromycin');
+ await page.keyboard.press('Escape');
  await ui('AllergyToggle').click();await page.locator('[data-abx-allergy][value=macrolide]').check();
- await ui('AllergyDone').click();await expect(panel).toContainText('Asnjë opsion');
+ await ui('AllergyDone').click();await expect(ui('OnlyLinked')).toBeHidden();
  await ui('ShowCatalog').click();await expect(ui('CatalogDirectory')).toBeVisible();
  await expect(page.locator('.abx-catalog-name').filter({hasText:/amoxicillin|clarithromycin/i})).toHaveCount(0);
  await ui('NewPatient').click();
@@ -452,9 +463,10 @@ for(const width of [320,390,1440])test('Indication dose rows keep age, source an
  const indication=page.locator('#abxCatalogIndication'),population=page.locator('#abxCatalogPopulation');
  const clari=page.locator('[data-antibiotic-id="ABX-a92902b63e9f"]');
  await indication.selectOption('COND-e3d467e6cec5');
+ await page.locator('#abxShowCatalog').click();
  await expect(clari.locator('.abx-dose-confirm')).toBeVisible();
  await expect(clari.locator('.abx-dose-line')).not.toBeVisible();
- await page.locator('[data-choice-profile]').selectOption('diabetic-foot-mild');
+ await clari.locator('.abx-dose-confirm summary').click();
  await expect(clari.locator('.abx-dose-line')).toContainText('500 mg 2 herë/ditë 7 ditë');
  await expect(clari.locator('.abx-dose-cite a')).toHaveAttribute('href',/ng19\/chapter/i);
  await expect(clari.locator('.is-pediatric')).toContainText('këshillë specialistike');
@@ -462,10 +474,11 @@ for(const width of [320,390,1440])test('Indication dose rows keep age, source an
  await expect(page.locator('#abxCatalogRows .abx-dose-line')).toHaveCount(3);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await population.selectOption({label:'Fëmijë / adoleshentë'});
- await expect(page.locator('#abxChoicePanel')).toContainText('Nën 18 vjeç');
+ await expect(page.locator('#abxChildHint')).toContainText('Nën 18 vjeç');
  await expect(page.locator('.abx-dose-line')).toHaveCount(0);
  await population.selectOption('');
  await indication.selectOption({label:'Sinusit akut bakterial'});
+ await page.locator('#abxShowCatalog').click();
  await expect(clari.locator('.abx-age-column')).toHaveCount(2);
  await clari.locator('.abx-age-bands summary').click();
  await expect(clari.locator('.abx-age-bands')).toContainText('7,5 mg/kg për dozë');
@@ -473,7 +486,7 @@ for(const width of [320,390,1440])test('Indication dose rows keep age, source an
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.locator('#abxAllergyToggle').click();await page.locator('[data-abx-allergy][value=macrolide]').check();
  await page.locator('#abxAllergyDone').click();await population.selectOption({label:'Të rritur'});
- await expect(clari).toHaveCount(0);await expect(page.locator('#abxChoicePanel')).not.toContainText('Clarithromycin');
+ await expect(clari).toHaveCount(0);await expect(page.locator('#abxChoicePanel')).toHaveCount(0);
  await page.locator('#abxNewPatient').click();
  await page.locator('#abxCatalogSearch').fill('Clarithromycin');
  await clari.locator('[data-inline-condition]').selectOption('COND-e3d467e6cec5');
@@ -497,8 +510,11 @@ test('Patient context survives clearing allergies and keeps the pregnancy restri
  await ui('AllergyClear').click();
  await ui('AllergyDone').click();
  await expect(ui('Pregnancy')).toHaveValue('pregnancy');
- await expect(ui('ChoicePanel')).not.toContainText('Doxycycline');
- await expect(ui('ChoicePanel')).toContainText('Erythromycin');
+ await ui('SubstanceTrigger').click();
+ await ui('OnlyLinked').click();
+ await expect(ui('SubstanceList')).not.toContainText('Doxycycline');
+ await expect(ui('SubstanceList')).toContainText('Erythromycin');
+ await page.keyboard.press('Escape');
  await ui('NewPatient').click();
  await expect(ui('Pregnancy')).toHaveValue('');
  await page.locator('.abx-catalog-reference-note summary').click();
@@ -544,7 +560,7 @@ for(const width of [320,1440])test('Pregnancy context follows the patient group 
  await expect(status).toBeHidden();
  await expect(status).toHaveValue('');
  await expect(ui('ShowCatalog')).not.toContainText('shtatzëninë');
- await expect(ui('ChoicePanel')).toBeEmpty();
+ await expect(ui('ChoicePanel')).toHaveCount(0);
  await ui('ChildAge').fill('3');
  await ui('ChildWeight').fill('12,5');
  await expect(status).toBeHidden();
@@ -845,7 +861,7 @@ for(const width of [320,1440])test('Pediatric age and kg narrow the selected AKP
  await expect(ui('ProductBrand').locator('optgroup').first()).toContainText('Betamox');
  await expect(ui('PickedResult').locator('.abx-dose-cite a')).toHaveAttribute('href',/ng91/i);
  await expect(ui('PickedResult').locator('[data-calculate]')).toHaveCount(0);
- await expect(ui('ChoicePanel')).toBeEmpty();
+ await expect(ui('ChoicePanel')).toHaveCount(0);
  await choose('Betamox Plus 400');
  await expect(ui('PickedResult').locator('.abx-dose-line')).toHaveCount(0);
  await expect(ui('ChildAge')).toHaveValue('7');
@@ -1003,7 +1019,7 @@ test('No excluded ingredients or stale references are offered after a change of 
  await ui('PickedResult').locator('[data-back-indication]').click();
  await expect(ui('CatalogIndication').locator('option:checked')).toHaveText('Celulit bakterial');
  await expect(ui('ChildWeight')).toHaveValue('12');
- await expect(ui('ChoicePanel')).not.toContainText('Clarithromycin');
+ await expect(ui('ChoicePanel')).toHaveCount(0);
 });
 
 test('one selected indication does not expand to sibling diagnoses from a shared reference',async({page})=>{
