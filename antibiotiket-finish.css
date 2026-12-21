@@ -1217,3 +1217,10 @@ html:has(#abxSubstancePicker[open]){overflow:hidden}
 #abxSubstancePicker #abxOnlyLinked[aria-pressed=true]{background:#4438ca;color:white}
 #abxPickedResult .abx-gap p{flex-basis:100%;max-width:88ch}
 #abxPickedResult .abx-picked-result:not(.is-unmatched) .abx-gap p{color:#354465}
+
+#abxPickedResult .abx-doxy-course{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;overflow:hidden;border-radius:12px;border:1px solid #dce1f3;background:#dce1f3;margin:10px 0}
+#abxPickedResult .abx-doxy-course>div{display:grid;align-content:start;gap:4px;padding:12px 14px;background:white}
+#abxPickedResult .abx-doxy-course span{color:#495978;font-size:13px;line-height:1.45}
+#abxPickedResult .abx-doxy-course strong{color:#172d55;font-size:16px;line-height:1.4}
+#abxPickedResult .abx-gap .abx-doxy-warning{color:#784409;background:#fff5df;border-radius:9px;padding:10px 12px}
+@media(max-width:720px){#abxPickedResult .abx-doxy-course{grid-template-columns:minmax(0,1fr)}}

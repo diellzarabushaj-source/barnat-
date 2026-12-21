@@ -436,7 +436,7 @@ async function navigationResponse({ request }) {
   const cached = await authSnapshot() && generation === dataGeneration ? saved || await cache.match(key) : null;
   // Never revive a pre-migration clinical form on a timeout or server failure.
   if (cached && url.pathname === '/antibiotiket.html' &&
-      !(await cached.clone().text()).includes('/antibiotiket-signature.js?v=abx-flow-13"')) {
+      !(await cached.clone().text()).includes('/antibiotiket-signature.js?v=abx-flow-14"')) {
     return new Response('Versioni i ruajtur i antibiotikëve është i vjetër. Rilidhu dhe rifresko faqen.', {
       status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
     });
