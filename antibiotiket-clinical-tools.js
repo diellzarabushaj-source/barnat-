@@ -163,13 +163,77 @@
   function missingReason(item,filters){
    return doses?.missingReason(item,filters)||'Pa skemë për këtë përzgjedhje. Kontrollo burimin.';
   }
+  // Monograph excerpts for review only. Never pass these to the signature engine.
+  function monograph(item,filters){
+   const p=item.products[0],id=filters.indication;
+   if(!p||item.products.length!==1||!filters.picked||filters.incomplete||filters.patient||
+    filters.population!=='Të rritur'||filters.pregnancy==='pregnancy'||core.excludedByAllergy(item,filters.allergies))return null;
+   const strength=p.strength.trim().toLowerCase().replace(/\s/g,'');
+   const matches=(source,atc,form,allowed)=>item.atc===atc&&p.formLabel===form&&allowed.includes(strength)&&
+    item.indicationReferences.some(r=>r.sourceId===source&&r.conditionIds.includes(id)&&core.referenceMatchesProduct(r,p));
+   const strep=['COND-8c37c186481b','COND-272a5b4200f4'].includes(id);
+   const renal='Vetëm me funksion renal normal dhe patogjen të ndjeshëm.';
+   if(matches('SRC-798a7548f95d','J01DC02','Tabletë',['250mg','500mg'])){
+    const lyme=id==='COND-fbef03f46730';
+    const high=lyme||['COND-b79e6949387c','COND-ed153e16743d'].includes(id);
+    if(!high&&!strep&&!['COND-09ff5a5ec8e3','COND-9b80e9faaf82','COND-28d70f14443e','COND-9537f4ba28fe'].includes(id))return null;
+    if(!high&&strength==='500mg')return null;
+    return [high?'500 mg':'250 mg','2 herë në ditë',lyme?'14 ditë (10–21)':'zakonisht 7 ditë (5–10)',
+     'Cefuroksim aksetil nga goja pas ushqimit, ≥40 kg. '+renal+' Tableta dhe suspensioni nuk zëvendësohen mg për mg.'];
+   }
+   if(strep&&matches('SRC-db735017a435','J01DD08','Tabletë',['400mg']))
+    return ['400 mg nga goja','1 herë në ditë','të paktën 10 ditë','Vetëm për S. pyogenes. '+renal];
+   if(matches('SRC-c0617711056f','J01DB05','Kapsulë',['500mg'])&&
+    ['COND-ca767834f301','COND-8a91311af40c','COND-adb900d9abca'].includes(id))
+    return ['1000 mg nga goja','2 herë në ditë','edhe 2–3 ditë pas qetësimit të simptomave akute ose konfirmimit të eradikimit',
+     'Mbi 40 kg. '+renal+' Këto ditë shtesë nuk janë kohëzgjatja totale.'];
+   if(matches('SRC-72105c7e2128','S01AE07','Pika okulare',['0.5%','5mg/1ml','5mg/ml'])&&id==='COND-7ae6d1c06d58')
+    return ['1 pikë në syrin e prekur','3 herë në ditë','7 ditë','Vetëm për konjuktivit bakterial nga mikroorganizma të ndjeshëm.'];
+   if(matches('SRC-51247cbe3845','S01AA13','Pika okulare',['1%(10.18mg/g)'])&&id==='COND-7ae6d1c06d58')
+    return ['1 pikë në syrin e prekur','2 herë në ditë','vazhdo të paktën 48 orë pas normalizimit të syrit','Vetëm për pika okulare viskoze 1%.'];
+   if(matches('SRC-3af5a312626b','J01XX08','Solucion për infuzion',['2mg/1ml','2mg/ml'])&&
+    ['COND-ac1bda029a48','COND-63dfd289a42f','COND-e4dfad5bf4c5'].includes(id))
+    return ['600 mg IV me infuzion për 30–120 minuta','2 herë në ditë','10–14 ditë radhazi',
+     'Vetëm në spital me specialist për baktere Gram-pozitive të ndjeshme. Nuk mbulon Gram-negativët. Kontrollo hemogramën dhe ndërveprimet, përfshirë barnat serotonergjike.'];
+   if(id==='COND-f81748b5da49'&&matches('SRC-d81588db969c','S02AA30','Pika otike',['(0.2+1.0)%w/v']))
+    return ['3 pika në veshin e prekur','2 herë në ditë','7 ditë','Vetëm për suspension otik me daulle të paprekur. Tunde para përdorimit. Jo në sy.'];
+   if(id==='COND-7ae6d1c06d58'&&matches('SRC-247e87165186','S01AE03','Pika okulare',['0.3%']))
+    return ['1–2 pika në syrin e prekur','çdo 2 orë ditët 1–2, pastaj çdo 4 orë ditët 3–7','7 ditë','Vetëm gjatë zgjimit. Nuk vlen për ulçerë korneale.'];
+   if(id==='COND-7ae6d1c06d58'&&matches('SRC-3bb686a6ae0f','S01AE01','Pika okulare',['3mg/1ml']))
+    return ['1–2 pika në syrin e prekur','çdo 2–4 orë ditët 1–2, pastaj 4 herë në ditë ditët 3–7','7 ditë','Vetëm për konjuktivit bakterial. Nuk vlen për ulçerë korneale.'];
+   if(id==='COND-e1d8e413cb73'&&matches('SRC-1752c6d9e780','A07AA11','Tabletë',['200mg']))
+    return ['200 mg nga goja','3 herë në ditë','3 ditë','Vetëm për diarre të udhëtarit nga E. coli joinvazive, pa ethe ose gjak në feçe.'];
+   if(filters.pregnancy==='nonpregnant'&&matches('SRC-728568175c42','P01AB02','Tabletë',['500mg'])){
+    const note='Merret me ushqim. Shmang alkoolin gjatë trajtimit dhe për 3 ditë pas tij. Verifiko gjidhënien dhe ndërveprimet.';
+    if(id==='COND-55b8e61f5dba'||id==='COND-1ed77111c3e4')
+     return ['2 g nga goja','dozë e vetme','vetëm një marrje',note+(id==='COND-55b8e61f5dba'?' Trajto njëkohësisht partnerët.':'')];
+    if(id==='COND-b34e5bdb58ae')return ['2 g nga goja','1 herë në ditë','2 ditë','Alternativë e veçantë për gra jashtë shtatzënisë. '+note];
+   }
+   if(id==='COND-9b099e2df466'&&filters.pregnancy==='nonpregnant'&&matches('SRC-fb42636da3e3','D10AF51','Xhel',['(1+0.025)%w/w']))
+    return ['Sasi sa një kokërr bizele për gjithë fytyrën','1 herë në mbrëmje','rivlerësim brenda 12 javësh','Mos përdor në shtatzëni ose kur planifikohet shtatzënia. Kontrollo kontracepsionin, gjidhënien dhe kundërindikacionet për tretinoinën.'];
+   return null;
+  }
+  function documentLinks(item,filters){
+   const links=new Map();
+   for(const r of item.indicationReferences||[]){
+    if(!r.url||!r.conditionIds.includes(filters.indication)||!item.products.some(p=>core.referenceMatchesProduct(r,p)))continue;
+    const url=r.url;
+    let label='Dokumenti i produktit',anchor='';
+    if(url.includes('www.medicines.org.uk/')){label='SmPC · dozimi, pika 4.2';anchor='#POSOLOGY';}
+    if(url.includes('dailymed.nlm.nih.gov/')){label='DailyMed · dozimi';anchor='#:~:text=DOSAGE%20AND%20ADMINISTRATION';}
+    if(url.includes('www.mayoclinic.org/')){label='Mayo Clinic · përdorimi';anchor='#:~:text=Dosing';}
+    if(url.includes('mcforms.mayo.edu/'))label='Arkiv 2012 · jo për dozimin aktual';
+    if(!url.includes('it.alfasigma.com/'))links.set(url,link(url+(url.includes('#')?'':anchor),label));
+   }
+   return [...links.values()].filter(Boolean).join(' · ');
+  }
   function sourceLink(item,filters){
    const conflict=doses?.productConflict(item,filters);
    if(conflict)return link(conflict.url,conflict.title)+' · '+link(conflict.other,conflict.comparison);
    const profiles=core.choiceProfiles(choices,filters.indication,filters.population);
    const source=profiles.find(p=>(!filters.patient||filters.patient.allows(p))&&p.rows.some(r=>r.substanceId===item.id));
    const entry=sources.get(source?.sourceId);
-   return entry?link(entry.url,'Hap '+entry.type.split(' · ')[0]):'';
+   return entry?link(entry.url,'Hap '+entry.type.split(' · ')[0]):documentLinks(item,filters);
   }
   function reviewContext(item,filters){
    const notes=new Set();
@@ -214,6 +278,9 @@
    }
    if(hasReference(item,filters))return {linked:true,label:'Me referencë'};
    const conflict=doses.productConflict(item,filters);
+   const facts=!conflict&&!rows.length&&monograph(item,filters);
+   if(facts)return {label:'Monografi',title:'Doza dhe kohëzgjatja · referencë për të rritur',facts,
+    reason:'Referencë nga monografia e huaj. Verifiko produktin vendor, alergjitë, shtatzëninë dhe kundërindikacionet para përdorimit.'};
    const mismatch=filters.pregnancy&&rows.some(pair=>applies(pair,filters.pregnancy==='pregnancy'?'nonpregnant':'pregnancy'));
    return {label:mismatch?'Jashtë profilit':'Vetëm të dhëna',title:conflict?'Pa dozë të përputhshme':
     mismatch?'Skema nuk vlen për këtë profil':'Të dhënat e produktit',reason:missingReason(item,filters),note};

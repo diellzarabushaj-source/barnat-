@@ -267,13 +267,14 @@
     const context=esc(conditions.get(filters.indication))+' · '+esc(picked.products[0].brand)+' · '+esc(componentLabel(picked.products[0])||presentation(picked,picked.products[0]).text);
     const content=reference?reference+'<small>Referencë pa miratim lokal. Nuk llogaritet doza individuale.</small>':
      '<div class="abx-gap">'+
+     (state.facts?'<div class="abx-dose-line" data-monograph><div><strong>'+esc(state.facts[0])+'</strong> · '+esc(state.facts[1])+' · <strong>'+esc(state.facts[2])+'</strong></div></div><p>'+esc(state.facts[3])+'</p>':'')+
      (state.preview?'<p class="abx-doxy-warning"><strong>Vetëm jashtë shtatzënisë.</strong> Statusi është i panjohur. Konfirmoje para se të përdorësh skemën.</p>'+
        state.preview+'<p>'+esc(state.scope)+'</p>':'')+
      '<p>'+esc(missing)+'</p>'+
      (state.note?'<p>'+esc(state.note)+'</p>':'')+
      (state.needsStatus?'<button class="abx-sig-context" type="button" data-confirm-status>Konfirmo statusin për signaturën</button>':'')+
-     clinicalTools.sourceLink(picked,filters)+(state.evidence||'')+'</div>'+(state.needsStatus?'':reviewOptions());
-    result.innerHTML='<section class="abx-picked-result'+(reference||state.needsStatus?'':' is-unmatched')+'">'+head+
+     clinicalTools.sourceLink(picked,filters)+(state.evidence||'')+'</div>'+(state.needsStatus||state.facts?'':reviewOptions());
+    result.innerHTML='<section class="abx-picked-result'+(reference||state.needsStatus||state.facts?'':' is-unmatched')+'">'+head+
      '<div class="abx-case">'+context+'</div>'+content+'</section>';
     const slots=result.querySelectorAll('[data-signature-slot]');
     slots.forEach((slot,index)=>window.DRX_ABX_SIGNATURE?.mount(slot,drafts[index],core));
