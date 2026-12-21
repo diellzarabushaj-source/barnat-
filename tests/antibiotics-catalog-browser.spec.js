@@ -597,6 +597,7 @@ for(const width of [320,1440])test('Pregnancy context follows the patient group 
 async function chooseProduct(page,label,override){
  const combo='Amoxicillin + Clavulanic acid';
  const [substance,form,strength]={
+  'DOVICIN':['Doxycycline','Kapsulë','100 mg'],
   'Erytre®':['Erythromycin','Kapsulë','500 mg'],
   'ERYTHROMYCIN 500':['Erythromycin','Tabletë','500 mg'],
   'OSPEN 1.5 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1500000 IU'],
@@ -1318,4 +1319,41 @@ for(const width of [320,1440])test('Eczema distinguishes erythromycin salts and 
  await ui('NewPatient').click();
  await expect(ui('ProductFacts')).toBeHidden();
  await expect(ui('ProductFacts').locator('dl')).toBeEmpty();
+});
+
+for(const width of [320,1440])test('DOVICIN for adult cellulitis shows source duration without granting a signature at '+width+'px',async({page})=>{
+ await page.setViewportSize({width,height:900});
+ await page.goto(url+'/antibiotiket.html');
+ const ui=id=>page.locator('#abx'+id),result=ui('PickedResult');
+ await ui('CatalogIndication').selectOption({label:'Celulit bakterial'});
+ await page.locator('[data-population="Të rritur"]').click();
+ await chooseProduct(page,'DOVICIN');
+ const reference=result.locator('[data-doxy-reference]');
+ await expect(reference).toBeVisible();
+ await expect(reference.locator('strong')).toHaveText(['200 mg njëherësh','100 mg një herë në ditë','5–7 ditë']);
+ await expect(result.locator('a[href*="ng141"]')).toBeVisible();
+ await expect(result).toContainText('Vetëm jashtë shtatzënisë');
+ await expect(ui('Pregnancy')).toHaveValue('');
+ await expect(result.locator('.abx-signature,.abx-sig-days')).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await result.locator('[data-confirm-status]').click();
+ await expect(ui('Pregnancy')).toBeFocused();
+ await ui('Pregnancy').selectOption('nonpregnant');
+ await expect(reference).toBeVisible();
+ const days=result.locator('.abx-sig-days button');
+ await expect(days).toHaveText(['5 ditë','6 ditë','7 ditë']);
+ for(const n of [5,6,7]){
+  await days.nth(n-5).click();
+  const text=result.locator('.abx-sig-text');
+  await expect(text).toContainText('2 kapsula njëherësh');
+  await expect(text).toContainText('Nga dita 2 deri në ditën '+n+', merr 1 kapsulë');
+ }
+ await ui('Pregnancy').selectOption('pregnancy');
+ await expect(result.locator('[data-doxy-reference],.abx-signature,.abx-dose-line')).toHaveCount(0);
+ await expect(result).not.toContainText('200 mg');
+ await ui('Pregnancy').selectOption('');
+ await expect(reference).toBeVisible();
+ await expect(result.locator('.abx-sig-text')).toHaveCount(0);
+ await ui('NewPatient').click();
+ await expect(result).toBeEmpty();
 });

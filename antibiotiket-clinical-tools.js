@@ -203,7 +203,10 @@
     const candidate=rows.find(pair=>applies(pair,'pregnancy')||applies(pair,'nonpregnant'));
     if(candidate){
      const {row,profile}=candidate;
-     if(row.context||profile.nonPregnantOnly)return {label:'Kërkon statusin',title:'Konfirmo statusin e shtatzënisë',
+     const preview=doses.doxyReference(profile,row,item,filters);
+     if(row.context||profile.nonPregnantOnly)return {label:'Kërkon statusin',
+      title:preview?'Doza dhe kohëzgjatja · referencë për të rritur':'Konfirmo statusin e shtatzënisë',
+      preview,scope:preview?profile.note:'',
       reason:profile.nonPregnantOnly?'Udhëzimi kërkon përjashtimin e shtatzënisë.':
        row.note||'Kontrollo kushtet e udhëzimit.',
       note,needsStatus:true};

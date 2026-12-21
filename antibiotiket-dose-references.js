@@ -255,6 +255,28 @@
    }
    return fallback;
   }
+  // Display only the published adult oral alternative. No patient status,
+  // signature plan or chosen duration is derived from this reference.
+  function doxyReference(profile,row,item,filters){
+   if(!filters.picked||filters.incomplete||filters.patient||filters.population!==adult||
+      !['','nonpregnant'].includes(filters.pregnancy)||profile.confirm||
+      profile.population!==adult||row.context!=='nonpregnant'||row.tier!=='alternative'||
+      item.id!==choices.drugIds.doxycycline||item.products.length!==1)return '';
+   const p=item.products[0];
+   if(p.atc!=='J01AA02'||p.route!=='PO'||p.substanceId!==item.id||!p.registration||
+      !['Capsule, hard','Capsule','Coated tablet','Film coated tablet','Tablet'].includes(p.form)||
+      strength(p)!=='100mg'||core.reviewReason(p)||core.productCaution(p,filters.indication)||
+      !core.productInView(item,p,filters)||core.excludedByAllergy(item,filters.allergies))return '';
+   const source=lookup(profile,row,item,{...filters,picked:false});
+   if(source?.lines.length!==1)return '';
+   const [age,dose,frequency,course]=source.lines[0];
+   if(age||dose!=='200 mg ditën 1, pastaj 100 mg'||frequency!=='1 herë/ditë'||
+      !['5 ditë','5–7 ditë'].includes(course))return '';
+   return '<div class="abx-doxy-course" data-doxy-reference>'+
+    '<div><span>Dita 1</span><strong>200 mg njëherësh</strong></div>'+
+    '<div><span>Nga dita 2</span><strong>100 mg një herë në ditë</strong></div>'+
+    '<div><span>Gjithsej, përfshirë ditën e parë</span><strong>'+esc(course)+'</strong></div></div>';
+  }
   function doseBody(result){
    const {lines,note}=result;
    const content=lines.map(([age,dose,freq,course])=>
@@ -323,7 +345,8 @@
      const route=row.route==='TOP'?'Në lëkurë':'Nga goja';
      const restrictionsHtml='<div class="abx-regimen-note">'+esc([...new Set(restrictions)].join(' '))+'</div>';
      const slot=draftSlot(capture,item,filters,{lines:result.lines,population:profile.population,profile,row,route:row.route,url:result.source.url});
-     const sourceBody=doseBody(result)+'<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
+     const schedule=doxyReference(profile,row,item,filters);
+     const sourceBody=(schedule||doseBody(result))+'<div class="abx-dose-cite">'+link(result.source.url,'NICE '+tables[profile.id][0]+' · tabela '+result.table)+'</div>';
      const sourceView=slot&&item.atc==='J01CE02'?'<div data-mg-reference>'+sourceBody+'</div>':
       slot&&item.atc==='J01CR02'?'<div data-combination-reference>'+sourceBody+'</div>':sourceBody;
      const details='<div class="abx-dose-route">'+esc([/ · (oral|PO|TOP|lëkurë)/.test(profile.label)?'':route,context].filter(Boolean).join(' · '))+'</div>'+
@@ -342,7 +365,7 @@
    if(!blocks.length)return '';
    return '<div class="abx-dose-grid">'+blocks.join('')+'</div>';
   }
-  return Object.freeze({lookup,card,summary,productsFor,missingReason,presentationAges,productConflict});
+  return Object.freeze({lookup,doxyReference,card,summary,productsFor,missingReason,presentationAges,productConflict});
  }
  return Object.freeze({create,footAdvice});
 });
