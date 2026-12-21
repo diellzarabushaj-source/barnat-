@@ -188,9 +188,19 @@
     const s=sources.get(p.sourceId);if(row.substanceId!==item.id||!s||!item.products.some(product=>referenceMatchesProduct(row,product)))continue;
     extra.push({id:p.id+'-'+index,sourceId:s.id,url:s.url,readDate:s.readDate,conditionIds:p.conditionIds.filter(id=>names.has(id)),route:row.route,form:row.form,presentations:row.presentations,population:p.label,populations:p.populations||[p.population],originalText:p.label+' · '+row.note,note:p.note,calculatorApproved:false,origin:'Renditja e udhëzimit; pa dozë'});
    }
-   const refs=[...item.indicationReferences.map(sourceScope),...extra];
+   const refs=[...item.indicationReferences.map(sourceScope).map(r=>{
+    if(r.populations.length)return r;
+    // Only the reviewed adult indications from these monographs.
+    const adult=['SRC-d81588db969c','SRC-fb42636da3e3','SRC-51247cbe3845','SRC-72105c7e2128'].includes(r.sourceId)||
+     ['SRC-247e87165186','SRC-3bb686a6ae0f'].includes(r.sourceId)&&r.conditionIds.every(id=>id==='COND-7ae6d1c06d58')||
+     r.sourceId==='SRC-1752c6d9e780'&&r.conditionIds.every(id=>id==='COND-e1d8e413cb73')||
+     r.sourceId==='SRC-728568175c42'&&r.conditionIds.every(id=>['COND-55b8e61f5dba','COND-1ed77111c3e4','COND-b34e5bdb58ae'].includes(id))||
+     r.sourceId==='SRC-db735017a435'&&r.conditionIds.every(id=>['COND-8c37c186481b','COND-272a5b4200f4'].includes(id))||
+     r.sourceId==='SRC-c0617711056f'&&r.conditionIds.every(id=>['COND-ca767834f301','COND-8a91311af40c','COND-adb900d9abca'].includes(id));
+    return adult?{...r,populations:['Të rritur']}:r;
+   }),...extra];
    const ids=[...new Set(refs.filter(r=>!r.legacyIds?.length||item.products.some(p=>referenceMatchesProduct(r,p))).flatMap(r=>r.conditionIds))];
-   return {...item,indicationReferences:refs,conditionIds:ids,indications:ids.map(id=>names.get(id)),populations:[...new Set([...item.populations,...extra.flatMap(r=>r.populations)])]};
+   return {...item,indicationReferences:refs,conditionIds:ids,indications:ids.map(id=>names.get(id)),populations:[...new Set([...item.populations,...refs.flatMap(r=>r.populations)])]};
   });
  }
  const choiceProfiles=(choices,conditionId,population='')=>(choices.profiles||[]).filter(p=>p.conditionIds.includes(conditionId)&&(!population||(p.populations||[p.population]).includes(population)));

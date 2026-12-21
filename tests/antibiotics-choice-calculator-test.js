@@ -715,3 +715,22 @@ test('co-trimoxazole in the two reviewed tablet strengths is searchable in both 
   assert.deepEqual(rows(a).map(c=>c.group.id),rows(b).map(c=>c.group.id));
  }
 });
+
+test('adult monographs require matched presentations and never authorize individual signatures',()=>{
+ const api=tools(),pairs=new Set();
+ for(const base of all)for(const indication of base.conditionIds)for(const product of base.products){
+  const filters={indication,population:'Të rritur',pregnancy:'nonpregnant',picked:true,allergies:[]};
+  if(!core.productInView(base,product,filters))continue;
+  const item={...base,products:[product]},state=api.selectionState(item,filters);
+  if(!state.facts)continue;
+  pairs.add(base.id+'/'+indication);
+  assert.equal(state.facts.length,4);
+  assert(state.facts.every(Boolean));
+  assert(!state.linked);
+  assert.match(api.sourceLink(item,filters),/https:\/\//);
+  assert(!api.selectionState(item,{...filters,pregnancy:'pregnancy'}).facts);
+  assert(!api.selectionState(item,{...filters,population:'Fëmijë / adoleshentë'}).facts);
+  assert(!api.selectionState({...item,products:[{...product,strength:'?'}]},filters).facts);
+ }
+ assert.equal(pairs.size,27);
+});

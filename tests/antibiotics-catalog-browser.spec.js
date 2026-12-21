@@ -598,6 +598,7 @@ async function chooseProduct(page,label,override){
  const combo='Amoxicillin + Clavulanic acid';
  const [substance,form,strength]={
   'DOVICIN':['Doxycycline','Kapsulë','100 mg'],
+  'Bivoxa':['Moxifloxacin','Pika okulare','0.5%'],
   'Erytre®':['Erythromycin','Kapsulë','500 mg'],
   'ERYTHROMYCIN 500':['Erythromycin','Tabletë','500 mg'],
   'OSPEN 1.5 - Filmtabletten':['Phenoxymethylpenicillin','Tabletë','1500000 IU'],
@@ -1356,4 +1357,17 @@ for(const width of [320,1440])test('DOVICIN for adult cellulitis shows source du
  await expect(result.locator('.abx-sig-text')).toHaveCount(0);
  await ui('NewPatient').click();
  await expect(result).toBeEmpty();
+});
+
+test('adult ocular monograph stays separate from patient signatures and oral products',async({page})=>{
+ await page.goto(url+'/antibiotiket.html');
+ await page.locator('#abxCatalogIndication').selectOption({label:'Konjuktivit bakterial'});
+ await page.locator('[data-population="Të rritur"]').click();
+ await chooseProduct(page,'Bivoxa');
+ const result=page.locator('#abxPickedResult');
+ await expect(result.locator('[data-monograph]')).toContainText('1 pikë në syrin e prekur · 3 herë në ditë · 7 ditë');
+ await expect(result.locator('a[href*="dailymed"]')).toBeVisible();
+ await expect(result.locator('.abx-signature')).toHaveCount(0);
+ await page.locator('#abxPregnancy').selectOption('pregnancy');
+ await expect(result.locator('[data-monograph]')).toHaveCount(0);
 });
