@@ -113,7 +113,6 @@
  <div id="abxFilterPanel" hidden><div class="abx-catalog-controls">
  <label>Grupi kryesor<select id="abxCatalogGroup"></select></label><label>Nëngrupi<select id="abxCatalogSubgroup"></select></label><label>Rruga<select id="abxCatalogRoute"></select></label><label>Forma<select id="abxCatalogForm"></select></label>
  </div><div class="abx-filter-foot"><button type="button" id="abxCatalogReset" class="abx-catalog-reset">Pastro filtrat e kërkimit</button></div></div></div>
- <div id="abxChoicePanel"></div>
  <button id="abxShowCatalog" type="button" aria-controls="abxCatalogDirectory" aria-expanded="false" hidden></button>
  <div id="abxCatalogDirectory">
  <div class="abx-catalog-toolbar"><div class="abx-catalog-list-tabs"><span class="abx-list-label">Katalogu</span><label class="abx-catalog-checklabel"><input type="checkbox" id="abxCatalogOnlySelected">Lista ime <span id="abxCatalogSelectedCount">0</span></label></div><span id="abxCatalogCount" role="status" aria-live="polite"></span></div>
@@ -127,7 +126,7 @@
 
  function options(id,values,placeholder,current=''){
   const node=$(id);node.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=placeholder;node.append(first);
-  const choiceIds=new Set(choices.profiles.flatMap(p=>p.conditionIds)),groups=new Map();if(id==='abxCatalogIndication')for(const [key,label]of [['ranked','Me renditje sipas burimit'],['other','Indikacione të tjera']]){const group=document.createElement('optgroup');group.label=label;groups.set(key,group);node.append(group);}
+  const choiceIds=new Set(choices.profiles.flatMap(p=>p.conditionIds)),groups=new Map();if(id==='abxCatalogIndication')for(const [key,label]of [['ranked','Me udhëzim klinik'],['other','Indikacione të tjera']]){const group=document.createElement('optgroup');group.label=label;groups.set(key,group);node.append(group);}
   for(const value of values){const option=document.createElement('option');option.value=typeof value==='string'?value:value.id;option.textContent=typeof value==='string'?value:value.name;(groups.size?groups.get(choiceIds.has(value.id)?'ranked':'other'):node).append(option);}node.value=current;
  }
  function refreshSubgroups(){const vals=sorted(all.filter(a=>!filters.group||a.group===filters.group).map(a=>a.subgroup));if(!vals.includes(filters.subgroup))filters.subgroup='';options('abxCatalogSubgroup',vals,'Të gjithë nëngrupet',filters.subgroup);}
@@ -257,7 +256,6 @@
   if(refreshReference)result.replaceChildren();
   lastReference='';
   if(specific){
-   $('abxChoicePanel').replaceChildren();
    if(!result.hidden&&refreshReference){
     const drafts=[];
     const state=clinicalTools.selectionState(picked,filters);
@@ -287,12 +285,18 @@
      if(choices)slots[0].insertAdjacentHTML('beforeend',choices);
     }
    }
-  }else $('abxChoicePanel').innerHTML=clinicalTools.renderChoices(filters,visible);
+  }
   lastReference=referenceKey;
   // A catalog match is not a therapeutic alternative, particularly during pregnancy.
-  const guided=Boolean(filters.indication&&(filters.allergies.length||filters.pregnancy||specific));
+  // Keep the reference directory opt-in throughout the indication workflow.
+  const guided=Boolean(filters.indication&&(filters.population||!filters.search||filters.allergies.length||specific));
+  if(filters.patient&&filters.indication==='COND-e3d467e6cec5'){
+   const hint=$('abxChildHint');
+   hint.hidden=false;
+   hint.textContent=[filters.patient.message,window.DRX_ABX_DOSE_REFERENCES.footAdvice].filter(Boolean).join(' ');
+  }
   $('abxShowCatalog').hidden=!guided;
-  if(!guided||!directoryOpen)$('abxCatalogDirectory').hidden=guided;
+  $('abxCatalogDirectory').hidden=guided&&!directoryOpen;
   $('abxShowCatalog').setAttribute('aria-expanded',String(!$('abxCatalogDirectory').hidden));
   $('abxShowCatalog').textContent=($('abxCatalogDirectory').hidden?'Hap':'Mbyll')+' katalogun ('+visible.length+')'+(filters.pregnancy==='pregnancy'?' · pa vlerësim për shtatzëninë':'');
   view.querySelector('.abx-list-label').textContent=filters.allergies.length?'Katalogu · referencë':'Katalogu';
@@ -346,7 +350,7 @@
   $('abxBetaNote').hidden=!core.hasBetaFilter(filters.allergies);
   const count=all.filter(a=>core.excludedByAllergy(a,filters.allergies)).length;
   $('abxExclusions').textContent=active?names.join(' · ')+' — '+count+' nga '+all.length+' të përjashtuara':'';
-  clinicalTools.clearDrafts(true);expanded.clear();doseConditions.clear();
+  clinicalTools.clearDrafts();expanded.clear();doseConditions.clear();
   render();view.dispatchEvent(new Event('abx:patient'));
  }
  function clearPatient(){
@@ -384,14 +388,6 @@
  window.DRX_ANTIBIOTIC_AUTH_READY?.then(adoptSelectionAccount);
  window.addEventListener('medindex:auth-failed',()=>{clinicalTools.clearDrafts();selected=[];storageKey='';authReady=false;clearPatient();});
  body.addEventListener('input',event=>clinicalTools.handleInput(event));
- view.addEventListener('change',event=>{if(event.target?.dataset?.choiceProfile&&clinicalTools.handleChange(event)){
-  if(!filters.population&&choices.profiles.some(p=>p.id===event.target.value&&p.population==='Fëmijë / adoleshentë')){
-   filters.population=$('abxCatalogPopulation').value='Fëmijë / adoleshentë';
-   $('abxChildFields').hidden=false;$('abxChildWeight').focus();
-  }
-  directoryOpen=false;render();
- }});
- view.addEventListener('click',event=>{const button=event.target.closest('[data-choice-open]');if(!button||!byId.has(button.dataset.choiceOpen))return;const id=button.dataset.choiceOpen;expanded.add(id);render();const article=view.querySelector('[data-antibiotic-id="'+id+'"]');article?.scrollIntoView({block:'start',behavior:'auto'});article?.querySelector('[data-detail]')?.focus({preventScroll:true});});
  body.addEventListener('change',event=>{if(clinicalTools.handleChange(event)){render();return;}const inline=event.target?.dataset?.inlineCondition;const doseId=inline||event.target?.dataset?.doseCondition;if(doseId){doseConditions.set(doseId,event.target.value);render();view.querySelector((inline?'[data-inline-condition="':'[data-dose-condition="')+doseId+'"]')?.focus({preventScroll:true});return;}const id=event.target?.dataset?.id;if(!allowed.has(id)||!authReady)return;selected=event.target.checked?[...new Set([...selected,id])]:selected.filter(x=>x!==id);save();render();});
  body.addEventListener('click',event=>{if(clinicalTools.handleCalculate(event)){render();return;}const use=event.target.closest('[data-use-condition]');if(use&&byId.get(use.dataset.substance)?.conditionIds.includes(use.dataset.useCondition)){doseConditions.set(use.dataset.substance,use.dataset.useCondition);render();view.querySelector('[data-calculator="'+use.dataset.substance+'"]')?.scrollIntoView({block:'center'});return;}if(event.target.closest('[data-clear-indication]')){
    const select=$('abxCatalogIndication');select.value='';select.dispatchEvent(new Event('change',{bubbles:true}));select.focus();return;

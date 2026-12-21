@@ -2,74 +2,13 @@
  'use strict';
  function create({core,all,choices,conditions,esc,link}){
   const protocolData=root.DRX_ANTIBIOTIC_PROTOCOLS,calculate=root.DRX_ANTIBIOTIC_DOSE_ENGINE.createApprovedCalculator(protocolData.approvedBindings),results=new Map();
-  const activeConditions=new Map(),drafts=new Map(),profiles=new Map(),byId=new Map(all.map(a=>[a.id,a])),sources=new Map(choices.sources.map(s=>[s.id,s]));
+  const activeConditions=new Map(),drafts=new Map(),sources=new Map(choices.sources.map(s=>[s.id,s]));
   const workspaces=new Map();
   const doses=root.DRX_ABX_DOSE_REFERENCES?.create({core,choices,esc,link,conditions});
-  const cardDose=(profile,row,item,filters)=>doses?.card(profile,row,item,filters)||'';
   function catalogDose(item,filters,capture){
-   return doses?.summary(item,filters,filters.picked?undefined:profiles.get(filters.indication),false,capture)||'';
+   return doses?.summary(item,filters,undefined,false,capture)||'';
   }
   const tierNames={first:'Zgjedhja e parë',second:'Zgjedhja e dytë',alternative:'Alternativa'};
-  function filteredChoices(filters,visible,profile,heading,picker){
-   const source=sources.get(profile.sourceId);
-   const selected=filters.pregnancy||'';
-   const problem=profile.nonPregnantOnly&&selected!=='nonpregnant';
-   const options=problem?[]:profile.rows.filter(row=>{
-    const item=visible.get(row.substanceId);
-    return item&&core.compatibleChoice(row,item,filters)&&
-     (!doses||doses.productsFor(profile,row,item,filters).length>0)&&
-     (!filters.patient||doses?.lookup(profile,row,item,filters))&&
-     (!selected||!row.context||row.context===selected);
-   });
-   const groups=Object.entries(tierNames).map(([tier,title])=>{
-    const matches=options.filter(r=>r.tier===tier);
-    if(!matches.length)return '';
-    const cards=matches.map(row=>{
-     const item=visible.get(row.substanceId);
-     const candidates=doses?.productsFor(profile,row,item,filters)||core.compatibleProducts(row,item,filters);
-     const products=filters.patient?candidates.filter(p=>doses.lookup(profile,row,{...item,products:[p]},filters)):candidates;
-     const versions=products.map(p=>'<div><b>'+esc(p.brand)+'</b> · '+esc(p.strength)+' · '+esc(p.formLabel)+'</div>').join('');
-     const qualifier=row.context==='pregnancy'?'Vetëm në shtatzëni':row.context==='nonpregnant'?'Jo në shtatzëni':'';
-     return '<li><div class="abx-match-title"><b>'+esc(item.name)+'</b>'+(qualifier?'<small>'+qualifier+'</small>':'')+
-      '</div><span class="abx-choice-route">'+esc(row.route+' · '+row.form)+'</span>'+
-      (row.note?'<p>'+esc(row.note)+'</p>':'')+
-      cardDose(profile,row,item,filters)+(products.length?'<details class="abx-choice-products"><summary>Shih produktet ('+products.length+')</summary><div>'+versions+'</div></details>':'')+'</li>';
-    }).join('');
-    return '<section class="abx-choice-tier is-'+tier+'"><h3>'+title+'</h3><ul>'+cards+'</ul></section>';
-   }).join('');
-   const confirm=!filters.population?'Zgjidh grupmoshën te Pacienti për të konfirmuar statusin e shtatzënisë.':
-    'Ky profil kërkon që të përjashtohet shtatzënia. Konfirmo statusin te Pacienti.';
-   const reason=problem?(selected?'Ky profil përjashton shtatzëninë. Verifiko udhëzimin për shtatzëni.':confirm):
-    'Asnjë opsion me produkt të përshtatshëm nuk përputhet me profilin dhe filtrat. Kontrollo udhëzimin ose këshillohu me mikrobiologun.';
-   return '<section class="abx-choice-panel abx-filtered-options" aria-label="Opsionet sipas udhëzimit">'+heading+picker+
-    '<p class="abx-choice-context">'+esc(profile.note)+'</p>'+
-    (groups||'<p class="abx-no-match">'+reason+'</p>')+
-    '<div class="abx-choice-source">'+link(source.url,source.type)+'<span>Kontrollo moshën, shtatzëninë, funksionin renal, ndërveprimet dhe rezistencën lokale. Produktet figurojnë në eksportin e AKPPM. Stoku nuk dihet.</span></div></section>';
-  }
-  function renderChoices(filters,visibleRows){
-   if(!filters.indication)return '';
-   const available=core.choiceProfiles(choices,filters.indication,filters.population);
-   const pp=filters.patient?available.filter(p=>filters.patient.allows(p)):available,title=conditions.get(filters.indication)||'';
-   const screened=Boolean(filters.allergies?.length||filters.pregnancy||filters.patient);
-   const heading='<div class="abx-choice-heading"><div><span class="abx-catalog-eyebrow">'+(screened?'OPSIONET SIPAS UDHËZIMIT':'RENDITJA SIPAS INDIKACIONIT')+'</span><h2>'+esc(title)+'</h2></div><span class="abx-catalog-pill">Referencë · pa miratim lokal</span></div>';
-   if(!pp.length&&filters.indication==='COND-e3d467e6cec5'&&root.DRX_ABX_DOSE_REFERENCES)return '<section class="abx-choice-panel">'+heading+'<p class="abx-specialist">'+esc(root.DRX_ABX_DOSE_REFERENCES.footAdvice)+' '+link(sources.get('CHOICE-NG19')?.url,'NICE NG19')+'</p></section>';
-   if(filters.patient&&!filters.patient.ready)return '';
-   if(filters.patient&&!pp.length&&available.length)return '<section class="abx-choice-panel">'+heading+'<p class="abx-no-match">Mosha nuk mbulohet nga kjo skemë. Kërko këshillë specialistike.</p></section>';
-   if(!pp.length)return '<section class="abx-choice-panel" aria-label="Renditja sipas indikacionit">'+heading+'<p class="abx-section-note">Mungon renditje burimore për këtë indikacion dhe popullatë. Lista më poshtë nuk nënkupton zgjedhje të parë, të dytë ose alternativë.</p></section>';
-   const current=profiles.get(filters.indication),profile=pp.find(p=>p.id===current)||(pp.length===1&&!pp[0].confirm?pp[0]:null);
-   const picker=screened&&pp.length===1&&!pp[0].confirm?'<p class="abx-profile-label">'+esc(profile.label)+'</p>':'<label class="abx-choice-population">Konteksti i udhëzimit<select data-choice-profile="'+esc(filters.indication)+'"><option value="">Zgjidh popullatën dhe kontekstin</option>'+pp.map(p=>'<option value="'+esc(p.id)+'" '+(p===profile?'selected':'')+'>'+esc(p.label)+'</option>').join('')+'</select></label>';
-   if(!profile)return '<section class="abx-choice-panel" aria-label="Renditja sipas indikacionit">'+heading+picker+'<p class="abx-section-note">'+esc(pp.length===1?pp[0].note:'Zgjidh grupmoshën dhe gjendjen klinike për të parë opsionet.')+'</p></section>';
-   const visible=new Map((visibleRows||core.filterAntibiotics(all,filters)).map(a=>[a.id,a]));
-   if(screened)return filteredChoices(filters,visible,profile,heading,picker);
-   const source=sources.get(profile.sourceId);
-   const groups=Object.entries(tierNames).map(([tier,label])=>{
-    const rows=profile.rows.filter(r=>r.tier===tier);
-    const cards=rows.map(row=>{const hit=visible.get(row.substanceId),item=hit||byId.get(row.substanceId),compatible=item?.products.some(p=>core.referenceMatchesProduct(row,p));if(!compatible)return '<li class="abx-choice-unavailable"><b>'+esc(item?.name||row.sourceSubstance||'Antibiotiku i burimit')+'</b><span class="abx-choice-route">'+esc(row.route+' · '+row.form)+'</span><p>Pa produkt të përputhshëm për këtë rrugë/formë në eksportin AKPPM.</p>'+(row.note?'<p>'+esc(row.note)+'</p>':'')+'<small>Nuk shtohet në katalog dhe nuk zëvendësohet automatikisht.</small></li>';
-     const shown=hit&&core.compatibleChoice(row,item,filters)&&(!doses||doses.productsFor(profile,row,item,filters).length>0);return '<li><b>'+esc(item.name)+'</b><span class="abx-choice-route">'+esc(row.route+' · '+row.form)+'</span>'+(row.note?'<p>'+esc(row.note)+'</p>':'')+(shown?cardDose(profile,row,item,filters)+'<button type="button" data-choice-open="'+esc(item.id)+'">Shiko antibiotikun <span aria-hidden="true">↗</span></button>':'<p class="abx-choice-filtered">Nuk përputhet me filtrat aktualë.</p>')+'</li>';}).join('');
-    return '<section class="abx-choice-tier is-'+tier+'"><h3><span aria-hidden="true">'+(tier==='first'?'01':tier==='second'?'02':'03')+'</span>'+label+'</h3><ul>'+(cards||'<li class="abx-choice-empty">'+esc(tier==='second'?profile.secondNote||'Burimi nuk specifikon zgjedhje të dytë.':'Burimi nuk specifikon alternativë për këtë kontekst.')+'</li>')+'</ul></section>';
-   }).join('');
-   return '<section class="abx-choice-panel" aria-label="Renditja sipas indikacionit">'+heading+picker+'<div class="abx-choice-grid">'+groups+'</div><p class="abx-choice-context">'+esc(profile.note)+'</p><div class="abx-choice-source">'+link(source.url,source.type)+'<span>Burimi lexuar më '+esc(source.readDate)+' · nuk përbën përzgjedhje automatike për pacientin</span></div></section>';
-  }
   const draftKey=(id,conditionId)=>id+'::'+(conditionId||'');
   function draftFor(item,conditionId){const key=draftKey(item.id,conditionId);let draft=drafts.get(key);if(!draft){draft={conditionId:conditionId||'',productId:'',regimenId:'',age:'',ageUnit:'years',weight:'',crcl:'',dialysis:''};drafts.set(key,draft);}activeConditions.set(item.id,conditionId||'');return draft;}
   function eventDraft(container){const id=container.dataset.calculator,conditionId=container.dataset.calculatorCondition??activeConditions.get(id)??'';return drafts.get(draftKey(id,conditionId));}
@@ -148,7 +87,6 @@
    const d=eventDraft(container),item=workspaces.get(container.dataset.calculator);if(!d||!item)return false;const state=stateFor(item,d);if(!releasedSource(item,d.conditionId,state.product,state.selected))return false;d[field]=event.target.value;refreshStatus(container,item,d);return true;
   }
   function handleChange(event){
-   const conditionId=event.target?.dataset?.choiceProfile;if(conditionId){const value=event.target.value;if(!value)profiles.delete(conditionId);else if(core.choiceProfiles(choices,conditionId).some(p=>p.id===value))profiles.set(conditionId,value);return true;}
    const field=event.target?.dataset?.calcField,container=event.target?.closest('[data-calculator]');if(!container||!['productId','regimenId','ageUnit','dialysis'].includes(field))return false;
    const item=workspaces.get(container.dataset.calculator),d=item?eventDraft(container):null;if(!d)return false;
    if(['ageUnit','dialysis'].includes(field)){const state=stateFor(item,d);if(!releasedSource(item,d.conditionId,state.product,state.selected))return false;}
@@ -216,7 +154,7 @@
     mismatch?'Skema nuk vlen për këtë profil':'Të dhënat e produktit',reason:missingReason(item,filters),note};
   }
   const presentationAges=(item,filters)=>doses?.presentationAges(item,filters)||'';
-  return {regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,selectionState,hasReference,presentationAges,renderChoices,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(keepProfile=false){if(!keepProfile)profiles.clear();drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
+  return {regimenInfo,regimenCaution,sourceWarning,catalogDose,missingReason,sourceLink,reviewContext,selectionState,hasReference,presentationAges,renderCalculator,calculatorAvailable,handleInput,handleChange,handleCalculate,clearDrafts(){drafts.clear();workspaces.clear();activeConditions.clear();results.clear();}};
  }
  root.DRX_ANTIBIOTIC_CLINICAL_TOOLS={create};
 })(typeof window==='object'?window:globalThis);
