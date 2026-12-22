@@ -9,21 +9,26 @@ html[data-theme=dark] .cp{color-scheme:dark}
 .cp svg,.cp-action svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
 .cp small,.cp .muted,.population,#count{color:var(--cp-sub);font-size:13px}
 #detail{max-width:1340px;padding:26px clamp(16px,3vw,50px) 100px;margin:auto;outline:none}
-.cp-action,.heading,.anchors,.notice,.node-heading,.cp .primary,.cp .jump,.cp .source,.hf-line,.dialog-head,.node-heading h3{display:flex;align-items:center;gap:8px}
+.cp-action,.guide-actions,.notice,.node-heading,.cp .primary,.cp .meds,.cp .source,.hf-line,.dialog-head,.node-heading h3{display:flex;align-items:center;gap:8px}
 .cp-action{justify-content:center;min-height:38px;min-width:38px;padding-inline:9px;font-size:13px;color:#4339bb;background:#f4f3ff;border-radius:10px;font-weight:590}
-.heading,.notice,.dialog-head{justify-content:space-between}
-.eyebrow{color:var(--cp-indigo);font-size:11px;font-weight:680;letter-spacing:.1em;text-transform:uppercase}
-#path-title{font-size:clamp(23px,2.2vw,31px);margin:3px 0;outline:none}
+.notice,.dialog-head{justify-content:space-between}
+#detail .pl-feature{margin:0;box-shadow:none;padding:24px 28px;border-radius:19px}
+.cp .pl-feature-content{gap:16px;flex-wrap:wrap}
+.cp .diagnosis{min-width:0;flex:1 1 405px}
+.cp .pl-feature .population{color:#e2e1fc;max-width:660px;font-size:13px;line-height:1.5}
+.cp .guide-actions{flex-wrap:wrap;justify-content:flex-end;gap:12px}
+.cp .meds{border:1px solid #ffffff5e;color:white;background:#ffffff12;border-radius:10px;min-height:42px;padding:8px 13px;font-size:13px;font-weight:600}
+.cp .meds:hover{background:#ffffff25}
+#detail .pl-feature .eyebrow{color:#d7d3ff;font-size:11px;font-weight:680;letter-spacing:.1em;text-transform:uppercase}
+#path-title{color:white;font-size:clamp(23px,2vw,30px);font-weight:610;line-height:1.2;margin:4px 0 6px;outline:none}
 .cp select,.cp input{border:1px solid var(--cp-rule);border-radius:10px;padding:10px;background:var(--cp-paper);color:var(--cp-ink);font:inherit;min-height:42px;max-width:100%}
 #guideline{font-weight:620;color:var(--cp-indigo);cursor:pointer;min-width:148px}
 #detail{position:relative}
 .cp .notice{position:sticky;top:var(--drx-shell-topbar-height,60px);z-index:4;font-size:12px;background:var(--cp-paper);padding:4px 0;color:var(--cp-gold)}
 .notice strong{border-radius:6px;background:color-mix(in srgb,var(--cp-gold) 8%,var(--cp-paper));padding:6px 9px;font-weight:580}
 .cp .source{font-weight:600;min-height:32px;color:var(--cp-indigo)}
-.population{margin-bottom:10px!important}.anchors{flex-wrap:wrap;padding:4px 0 14px}
-.cp .jump,.cp .dose-jump,.cp .to-top{min-height:34px;font-size:13px;font-weight:580;padding:5px 10px;border-radius:8px;color:var(--cp-indigo)}
-.cp .jump{background:var(--cp-tint)}.cp .jump.meds{margin-left:auto;color:var(--cp-teal);background:color-mix(in srgb,var(--cp-teal) 8%,var(--cp-paper))}
-.cp :is(.jump,.cross,.label,.origin-link,.dose-jump,.to-top,.source,.substance,.open-drug):hover{text-decoration:underline}
+.cp .to-top{min-height:34px;font-size:13px;font-weight:580;padding:5px 10px;border-radius:8px;color:var(--cp-indigo)}
+.cp :is(.cross,.label,.origin-link,.to-top,.source,.substance,.open-drug):hover{text-decoration:underline}
 .cp .flow{position:relative;background:radial-gradient(var(--cp-dot) .85px,transparent 1px) center/16px 16px,var(--cp-bg);border-radius:18px;box-shadow:inset 0 0 0 1px var(--cp-rule);padding:28px clamp(15px,2vw,36px) 32px;container-type:inline-size}
 .cp .wires{width:100%;height:100%;position:absolute;inset:0;pointer-events:none;color:var(--cp-wire);stroke-width:1.8;z-index:0}
 .cp-row{display:grid;gap:18px;position:relative;grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -49,18 +54,17 @@ html.drx-unified-sidebar[data-drx-app="clinical-pathways"] #appShell #detail.cp 
 .cp .count-1 .node-heading h3{font-size:17px}
 .cp .term{font-weight:630;line-height:1.35;border-bottom:1px dashed currentColor;display:inline;max-width:100%;color:var(--cp-indigo);overflow-wrap:anywhere}
 .cp .term:hover{background:var(--cp-tint)}
-.cp .dose-jump{font-size:12px;padding:4px 0;color:var(--cp-teal)}
 .exits{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
-.cp .examples{margin-top:30px;scroll-margin-top:130px;border-radius:12px}
+.cp .examples{position:relative;z-index:1;border-top:1px solid var(--cp-rule);padding-top:18px;margin:32px auto 0;max-width:920px;scroll-margin-top:130px;border-radius:12px}
 .cp .examples h2{font-size:22px;margin:8px 0}
-.matrix{margin-top:14px;border:1px solid var(--cp-rule);border-radius:14px;overflow:hidden}
+.matrix{background:var(--cp-paper);margin-top:14px;border:1px solid var(--cp-rule);border-radius:14px;overflow:hidden}
 .med-row,.cp .open-drug{display:grid;align-items:center;gap:6px 18px;text-align:left}
 .med-row{grid-template-columns:145px 1fr;padding:13px 18px}
 .med-row+.med-row{border-top:1px solid var(--cp-rule)}
 .med-row .term{justify-self:start}.med-row small{grid-column:2;font-size:12px}
 .cp .open-drug{grid-template-columns:1.2fr 1fr 1fr auto;min-height:32px;cursor:pointer;color:var(--cp-ink)}
 .open-drug b{color:var(--cp-teal)}.open-drug svg{color:var(--cp-indigo)}
-.cp .hf{margin-top:22px;background:var(--cp-bg);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}
+.cp .hf{margin-top:22px;background:var(--cp-paper);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}
 .cp .hf-line{flex-wrap:wrap;gap:8px 16px;font-size:15px}.cp .substance{color:var(--cp-indigo);font-weight:680;text-align:left}
 .cp .to-top{margin-top:16px}
 .cp .primary{margin:12px 0 0;padding:12px 16px;background:#493dd4;color:#fff;border-radius:10px;font-weight:580}
@@ -90,19 +94,23 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 @media(max-width:800px){
   #detail{padding:17px 13px 104px}.cp .flow{padding:14px 10px 22px}
   .topbar-actions .cp-action span{display:none}.cp-action{padding:4px;min-width:32px}
-  .cp .heading{flex-wrap:wrap;gap:6px}.cp select#guideline{min-width:0;font-size:13px;padding:5px}
-  .cp .notice{font-size:11px}.cp .source{gap:4px}.cp .jump,.cp .jump.meds{font-size:12px;margin:0;padding:6px 9px;flex:none}
-  .cp .anchors{flex-wrap:wrap;gap:6px}
-  .cp .population{font-size:12px}#path-title{font-size:22px}
+  #detail .pl-feature{padding:16px;border-radius:15px}
+  .cp .pl-feature-content{gap:12px}.cp .guide-actions{width:100%;justify-content:space-between;gap:7px}
+  .cp select#guideline{min-width:0;font-size:13px;padding:5px 6px;max-width:49%}
+  .cp .meds{font-size:12px;padding:5px 8px;gap:5px}
+  .cp .notice{font-size:11px}.cp .source{gap:4px}
+  .cp .pl-feature .population{font-size:12px}#path-title{font-size:22px}
   .med-row{grid-template-columns:1fr;justify-items:start;gap:4px;padding:13px}.med-row small{grid-column:1}
   .cp .open-drug{width:100%;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;font-size:13px}
   .cp .open-drug svg{display:none}.cp .hf{padding:14px}
   dialog.cp{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-width:none}
   #filters{grid-template-columns:1fr}#filters input,#filters select{font-size:16px}
 }
-@media(max-width:520px){html.drx-unified-sidebar[data-drx-app] .topbar :is(.drx-device-status,.sync-pill){display:none!important}#toggleCatalog span{display:none!important}.cp .heading{align-items:flex-end}}
+@media(max-width:520px){html.drx-unified-sidebar[data-drx-app] .topbar :is(.drx-device-status,.sync-pill){display:none!important}#toggleCatalog span{display:none!important}}
 @media print{
-  .sidebar,.topbar,.drx-mobile-nav,.anchors,.info,.to-top,#tooltip,.dose-jump{display:none!important}
+  .sidebar,.topbar,.drx-mobile-nav,.meds,.info,.to-top,#tooltip{display:none!important}
+  #detail .pl-feature{color:#111;background:white;padding:0}
+  #detail .pl-feature :is(h1,p,.eyebrow){color:#111}
   html.drx-unified-sidebar .main-shell{margin:0!important}#detail{max-width:none;padding:0}.cp .notice{position:static}
   .cp-row,.med-row,.hf{break-inside:avoid}.cp .wires{display:none}.origin{display:inline}.cp .flow{padding:10px}
 }

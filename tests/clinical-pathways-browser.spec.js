@@ -35,6 +35,10 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
     await expect(page.locator('#sidebar')).toHaveClass(/is-open/);
     await click('#sidebarClose');
   }
+  await expect(page.locator('#detail .pl-feature #path-title')).toHaveCount(1);
+  await expect(page.locator('#detail .flow')).toHaveCount(1);
+  await expect(page.locator('.anchors,.back,.reset,.preview,[role=tab]')).toHaveCount(0);
+  await expect(page.locator('.flow #doses')).toHaveCount(1);
   await expect(page.locator('.node')).toHaveCount(32);
   await expect(page.locator('[data-to]')).toHaveCount(38);
   await expect(page.locator('#cp-start')).toContainText('≥110');
@@ -53,6 +57,8 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await page.keyboard.press('Escape');
   await expect(page.locator('#cp-office .info')).toBeFocused();
   await click('.meds');
+  await expect(page.locator('#doses')).toBeFocused();
+  await expect(page).toHaveURL('http://localhost/clinical-pathways.html');
   await click('#doses [data-term=TZD]');
   await click('dialog .primary');
   await expect(page.locator('.products .link')).toHaveCount(1);

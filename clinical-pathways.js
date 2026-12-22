@@ -18,7 +18,7 @@
   function link(label, href) {
     const a = el('a','link',label);
     a.href = href;
-    a.target = '_blank';
+    if (a.origin !== location.origin) a.target = '_blank';
     a.rel = 'noopener noreferrer';
     return a;
   }
@@ -244,7 +244,7 @@
 
   function diagram(layout) {
     const canvas = el('section','flow');
-    canvas.setAttribute('aria-label','Diagrami i plotë · '+graph.source.version);
+    canvas.setAttribute('aria-label',entry.title+' · '+graph.source.version);
     const order = layout.rows.flat(), pos = new Map();
     if (order.length!==nodes.size || new Set(order).size!==nodes.size) throw Error('Incomplete sheet');
     layout.rows.forEach((ids,i) => ids.forEach(id => pos.set(id,i)));
@@ -295,9 +295,6 @@
         h.prepend(icon(n.kind));
         heading.append(seq,h,more);
         card.append(heading,rich(layout.caption[id]));
-        if (id==='dual' || id==='triple' || id==='ras' || id==='calcium') {
-          card.append(btn('dose-jump','Shembuj dhe doza ↓',()=>jump($('doses'))));
-        }
         const exits = el('div','exits');
         for (const edge of n.next.filter(e=>!wired(e))) {
           const b=go(edge,'cross',edge.label+' → '+number(edge.to));
@@ -340,13 +337,15 @@
     hideTip();
     if (dialog.open) dialog.close();
     detail.replaceChildren();
-    const head = el('div','heading'), copy = el('div');
+    const banner = el('header','pl-feature');
+    const head = el('div','pl-feature-content'), copy = el('div','diagnosis');
     const title = el('h1','',entry.title);
     title.tabIndex = -1;
     title.id = 'path-title';
     copy.append(el('span','eyebrow',entry.category+'  /  '+entry.icd),title);
     head.append(copy);
-    detail.append(head);
+    banner.append(head);
+    detail.append(banner);
     if (!graph) {
       detail.append(el('p','empty','Ky udhëzues është në përgatitje.'),btn('primary','Kthehu te hipertensioni',()=>select(data.catalog[0])));
       return;
@@ -356,7 +355,10 @@
     source.setAttribute('aria-label','Udhëzuesi');
     for (const id of entry.guides) source.add(new Option(data.pathways[id].source.version,id,false,id===graph.id));
     source.onchange = () => select(entry,source.value);
-    head.append(source);
+    copy.append(el('p','population',graph.population));
+    const right = el('div','guide-actions');
+    right.append(source);
+    head.append(right);
     const bar = el('div','notice');
     const ref = btn('source','Burimi',()=>sources());
     ref.prepend(icon('book'));
@@ -367,14 +369,12 @@
       return;
     }
     const layout = window.DRxSheets[graph.id];
-    const tools = el('nav','anchors');
-    tools.setAttribute('aria-label','Në këtë fletë');
-    for (const c of graph.chapters) tools.append(btn('jump',c.label,()=>jump($('cp-'+c.id))));
-    const doses = btn('jump meds','Barnat dhe dozat',()=>jump($('doses')));
+    const doses = btn('meds','Barnat dhe dozat',()=>jump($('doses')));
     doses.prepend(icon('therapy'));
-    tools.append(doses);
-    detail.append(el('p','population',graph.population),tools,diagram(layout),exampleSheet(layout),
-      btn('to-top','↑ Në krye',()=>jump(title)));
+    right.append(doses);
+    const sheet = diagram(layout);
+    sheet.append(exampleSheet(layout));
+    detail.append(sheet,btn('to-top','↑ Në krye',()=>jump(title)));
     if (focus) {
       title.focus({preventScroll:true});
       window.scrollTo(0,0);

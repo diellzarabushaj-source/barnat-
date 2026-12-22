@@ -1,6 +1,6 @@
 # Clinical Pathways · hipertensioni arterial I10
 
-Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Vetëm hipertensioni ka diagrame për shqyrtim. Të dyja janë draft, pa miratim klinik ose signaturë. Çdo burim ka një fletë të plotë. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
+Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Vetëm hipertensioni ka diagrame për shqyrtim. Të dyja janë draft, pa miratim klinik ose signaturë. Çdo burim shfaqet në një infografikë të vetme në panelin e DRx. Koka e faqes përdor të njëjtin stil si Protokollet. Diagrami dhe shembujt e barnave janë në të njëjtën fletë, pa skeda ose hapa të fshehur. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
 
 ## Burimet dhe kufijtë
 
