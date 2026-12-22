@@ -9,7 +9,9 @@ test.beforeEach(async ({page}) => {
     if (url.pathname === '/api/auth') return route.fulfill({json:phase5AuthenticatedSession()});
     if (url.pathname === '/api/drug-search') {
       const atc=url.searchParams.get('atc');
-      const row={atc,activeSubstance:'Indapamide',pdid:'4436',tradeName:'RAWEL® SR',strength:'1.5 mg',form:'Prolonged-release tablet',qualityStatus:'published'};
+      const row=atc==='A10AE04'
+        ? {atc,activeSubstance:'Insulin Glargine',pdid:'7020',tradeName:'Semglee',strength:'100 Units/ml',form:'Solution for injection',qualityStatus:'published'}
+        : {atc,activeSubstance:'Indapamide',pdid:'4436',tradeName:'RAWEL® SR',strength:'1.5 mg',form:'Prolonged-release tablet',qualityStatus:'published'};
       return route.fulfill({json:{ok:true,query:{atc},rows:[row,{...row,strength:'5 mg'}]}});
     }
     if (url.pathname === '/api/user-library') return route.fulfill({json:{ok:true}});
@@ -125,4 +127,45 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
   await expect(page.locator('#term-dialog')).toContainText('Mos kombino ACEi me ARB');
   await expect(page).toHaveURL('http://localhost/clinical-pathways.html');
+});
+for (const width of [320,1280]) test('adult E10 sheet, emergency branches and isolated formulary at '+width,async({page,context})=>{
+  await page.setViewportSize({width,height:820});
+  await visit(page);
+  await page.locator('#toggleCatalog').click();
+  await page.fill('#search','E10');
+  await expect(page.locator('.item')).toHaveCount(1);
+  await page.locator('.item').click();
+  await expect(page).toHaveURL(/\?icd=E10$/);
+  await page.reload();
+  await expect(page.locator('#path-title')).toHaveText('Diabeti mellitus tip 1');
+  await expect(page.locator('.notice')).toContainText('Draft');
+  await expect(page.locator('.node')).toHaveCount(28);
+  await expect(page.locator('[data-to]')).toHaveCount(34);
+  await expect(page.locator('#detail')).not.toContainText(/hipertension|ARNI|HFrEF|Ramipril/i);
+  await expect(page.locator('.flow #doses .med-row')).toHaveCount(3);
+  await page.locator('[data-to=swallow]').click();
+  await page.locator('[data-to=rescue]').click();
+  await expect(page.locator('#cp-rescue')).toBeFocused();
+  await expect(page.locator('#cp-rescue')).toContainText('Asgjë nga goja');
+  await page.locator('#cp-rescue [data-term=glucagon]').click();
+  await expect(page.locator('#term-dialog .sample')).toContainText('1 mg në muskul');
+  await page.locator('#term-dialog .primary').click();
+  await expect(page.locator('.products')).toContainText('nuk u konfirmua');
+  await page.keyboard.press('Escape');
+  await page.locator('#cp-regimen [data-term=basal]').click();
+  await expect(page.locator('.sample strong')).toHaveText('Insulinë glargine · Dozë individuale · 1 herë në ditë');
+  await page.locator('#term-dialog .primary').click();
+  await expect(page.locator('#term-dialog')).not.toContainText(/Entresto|hipertension|HFrEF/);
+  await expect(page.locator('.products a')).toHaveCount(1);
+  await expect(page.locator('.products')).toContainText('Semglee');
+  await page.keyboard.press('Escape');
+  await page.locator('.meds').last().click();
+  await expect(page.locator('#doses')).toBeFocused();
+  await expect(page.locator('#doses')).toContainText('për të gjitha insulinat së bashku');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('#doses [data-term=bolus]').click();
+  await expect(page.locator('.sample strong')).toContainText('Para vakteve');
+  await context.setOffline(true);
+  await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
+  await expect(page.locator('.empty')).toContainText('Pa internet');
 });

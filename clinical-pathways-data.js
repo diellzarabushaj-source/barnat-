@@ -25,6 +25,8 @@ window.DRxPathwayData = {
     },
     {
       "id": "dm1",
+      "guides": ["ng17"],
+      "aliases": "diabetes mellitus type 1 tip 1 T1D T1DM DM1",
       "title": "Diabeti mellitus tip 1",
       "icd": "E10",
       "category": "Endokrinologji",
@@ -716,6 +718,12 @@ window.DRxPathwayData = {
       "scope": "Lista e çmimeve përmban numrat e certifikatave të autorizimit. Statusi aktual i autorizimit dhe stoku në farmaci mbeten të pakonfirmuara."
     },
     "index": {
+      "A10AB05": {
+        "844": [2510, "6fc64ebbba92964ec86c4a3c7ba8544568550763cce9dd8024f9426619e0407d"]
+      },
+      "A10AE04": {
+        "7020": [3733, "e57195177a25367fc05071356afc1686e6502aac98014f29fbabdf4b0b184ce2"]
+      },
       "C08CA01": {
         "6725": [
           87,
