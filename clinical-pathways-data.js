@@ -306,7 +306,7 @@ window.DRxPathwayData = {
     },
     "ABPM": {
       "title": "Monitorimi ambulator i tensionit arterial",
-      "description": "Matje të përsëritura automatike gjatë 24 orëve; ndihmon në konfirmimin e diagnozës dhe përjashtimin e efektit të mantelit të bardhë.",
+      "description": "Matje automatike gjatë 24 orëve; hipertension: mesatare 24-orëshe ≥130/80 ose ditore ≥135/85 mmHg (sistolik ose diastolik mbi prag).",
       "examples": [],
       "use": "Diagnozë dhe vlerësim i hipertensionit rezistent.",
       "safety": "Përdor aparat dhe manshetë të validuar.",
@@ -314,7 +314,7 @@ window.DRxPathwayData = {
     },
     "HBPM": {
       "title": "Matja e tensionit arterial në shtëpi",
-      "description": "Matje të standardizuara nga pacienti me aparat të validuar; mesatarja ≥135/85 mmHg është prag diagnostik i hipertensionit.",
+      "description": "Matje të standardizuara në shtëpi; mesatare sistolike ≥135 ose diastolike ≥85 mmHg.",
       "examples": [],
       "use": "Konfirmimi dhe monitorimi i TA.",
       "safety": "Mos interpreto vetëm një matje të izoluar.",
@@ -339,19 +339,19 @@ window.DRxPathwayData = {
         "url": "https://doi.org/10.1093/eurheartj/ehae178",
         "version": "2024",
         "published": "2024-08-30",
-        "sections": "5.2, 8.3.4–8.3.5, 8.5, 9.13, 10.1; figura 18"
+        "sections": "ESC 2024: §5.3, §7.4–7.5, §8.3.4–8.3.5 (fig. 18), §8.4–8.5, §9.3, §9.13 (fig. 22), §10.1"
       },
       "sourceCheckedAt": "2026-12-22",
       "reviewedAt": null,
       "reviewedBy": null,
-      "localAlignment": "Kërkon krahasim me protokollin aktual të MSh-së.",
+      "localAlignment": "Udhëzuesi vendor i vitit 2019 përmendet në dokumentet e MSh-së; versioni aktual i plotë dhe harmonizimi nuk janë konfirmuar.",
       "root": "start",
       "nodes": [
         {
           "id": "start",
           "kind": "start",
-          "title": "TA e rritur në ordinancë",
-          "body": "≥140 sistolik ose ≥90 diastolik"
+          "title": "TA në intervalin e hipertensionit",
+          "body": "Sistolik ≥140 ose diastolik ≥90 mmHg, në ordinancë."
         },
         {
           "id": "emergency",
@@ -369,31 +369,31 @@ window.DRxPathwayData = {
           "id": "confirm",
           "kind": "decision",
           "title": "Hipertension i konfirmuar?",
-          "body": "Matje të standardizuara; prefero {ABPM} ose {HBPM}. Përjashto shtatzëninë dhe shkaqet sekondare kur dyshohen."
+          "body": "Prefero {ABPM} ose {HBPM}. Nëse TA 160–179 sistolik ose 100–109 diastolik: konfirmo brenda 1 muaji; nëse ≥180 sistolik ose ≥110 diastolik pa emergjencë: mund të konfirmohet mundësisht brenda 1 jave para fillimit të terapisë."
         },
         {
           "id": "notconfirmed",
           "kind": "end",
           "title": "Konfirmo diagnozën",
-          "body": "Vlerëso rrezikun kardiovaskular dhe planifiko matjet; TA e rritur pa hipertension të konfirmuar ka algoritëm tjetër."
+          "body": "Planifiko konfirmimin sipas nivelit të TA; mos vono në TA shumë të lartë. TA 120–139/70–89 me rrezik të lartë ka algoritëm tjetër."
         },
         {
           "id": "baseline",
           "kind": "action",
           "title": "Vlerësimi fillestar + stil jetese",
-          "body": "Rreziku KV, ortostatizmi, kreatinina/{eGFR}, Na⁺, K⁺, albuminuria; rishiko barnat dhe komorbiditetet."
+          "body": "Stil jetese + trajtim farmakologjik kur hipertensioni konfirmohet. Rreziku KV, ortostatizmi, kreatinina/{eGFR}, Na⁺, K⁺, albuminuria, glukoza, lipidet, EKG; rishiko barnat dhe shkaqet sekondare."
         },
         {
           "id": "exceptions",
           "kind": "decision",
           "title": "Kërkohet fillim i individualizuar?",
-          "body": "≥85 vjeç, brishtësi mesatare/e rëndë, hipotension ortostatik simptomatik ose indikacion specifik."
+          "body": "≥85 vjeç, brishtësi mesatare/e rëndë, jetëgjatësi e kufizuar, hipotension ortostatik simptomatik ose indikacion specifik."
         },
         {
           "id": "individual",
           "kind": "caution",
           "title": "Individualizo zgjedhjen",
-          "body": "Konsidero monoterapi me dozë të ulët kur është e përshtatshme; shtatzënia kërkon algoritëm të veçantë."
+          "body": "Konsidero monoterapi me dozë të ulët dhe titrim të ngadalshëm; cakto kontroll dhe objektiv individual. Shtatzënia kërkon algoritëm të veçantë."
         },
         {
           "id": "dual",
@@ -404,26 +404,26 @@ window.DRxPathwayData = {
         {
           "id": "control1",
           "kind": "decision",
-          "title": "TA në objektiv dhe terapia tolerohet?",
-          "body": "Synim zakonisht 120–129/70–79 mmHg, nëse tolerohet. Kontroll çdo 1–3 muaj deri në stabilizim; laboratorët më herët sipas barit."
+          "title": "Si është përgjigjja ndaj terapisë?",
+          "body": "Kontrollo TA dhe tolerancën; synim sistolik 120–129 mmHg kur tolerohet. Objektivi diastolik 70–79 individualizohet. Kontroll pas 1–3 muajsh (prefero 1 muaj), laboratorët më herët sipas barit."
         },
         {
           "id": "maintain1",
           "kind": "end",
           "title": "Vazhdo + monitoro",
-          "body": "Individualizo objektivin kur toleranca është e dobët."
+          "body": "Vazhdo terapinë e toleruar dhe monitorimin periodik."
         },
         {
           "id": "triple",
           "kind": "therapy",
           "title": "Hapi 2 · Kombinim i trefishtë",
-          "body": "Nëse TA mbi objektiv dhe terapia tolerohet: ({ACEi} ose {ARB}) + {CCB} + {TZD}; fillimisht doza të ulëta, më pas titro sipas tolerancës."
+          "body": "({ACEi} ose {ARB}) + {CCB} + {TZD}, fillimisht në doza të ulëta."
         },
         {
           "id": "control2",
           "kind": "decision",
-          "title": "TA në objektiv dhe terapia tolerohet?",
-          "body": "Rishiko matjet, aderencën dhe efektet anësore. Në intolerancë, mos intensifiko verbërisht."
+          "title": "Si është përgjigjja ndaj terapisë?",
+          "body": "Kontrollo TA dhe tolerancën; synim sistolik 120–129 mmHg kur tolerohet. Objektivi diastolik 70–79 individualizohet. Kontroll pas 1–3 muajsh (prefero 1 muaj), laboratorët më herët sipas barit."
         },
         {
           "id": "maintain2",
@@ -435,7 +435,7 @@ window.DRxPathwayData = {
           "id": "resistant",
           "kind": "decision",
           "title": "Rezistencë e konfirmuar?",
-          "body": "TA ≥140/90 pavarësisht tre barnave në dozat maksimale të toleruara, përfshirë diuretik; konfirmo jashtë ordinancës, aderencën dhe përjashto pseudorezistencën. Në eGFR <30 kërkohet diuretik i ansës i titruar."
+          "body": "TA sistolik ≥140 ose diastolik ≥90 pavarësisht kombinimit të trefishtë në dozat maksimale të toleruara; konfirmo jashtë ordinancës, aderencën dhe përjashto pseudorezistencën. Në {eGFR} <30 kërkohet diuretik i ansës i titruar."
         },
         {
           "id": "optimize",
@@ -460,6 +460,42 @@ window.DRxPathwayData = {
           "kind": "caution",
           "title": "Referim specialistik",
           "body": "Zgjidh alternativën sipas funksionit renal, kaliumit, tolerancës dhe indikacioneve."
+        },
+        {
+          "id": "intolerance1",
+          "kind": "caution",
+          "title": "Rishiko tolerancën",
+          "body": "Mos intensifiko. Vlerëso hipotensionin, efektet anësore dhe përshtat terapinë ose objektivin."
+        },
+        {
+          "id": "intolerance2",
+          "kind": "caution",
+          "title": "Rishiko tolerancën",
+          "body": "Mos intensifiko. Vlerëso hipotensionin, efektet anësore dhe përshtat terapinë ose objektivin."
+        },
+        {
+          "id": "titrate",
+          "kind": "therapy",
+          "title": "Hapi 3 · Titro kombinimin",
+          "body": "Rrit dozat e tre barnave deri në maksimumin e toleruar. Kontrollo TA, aderencën, elektrolitet dhe funksionin renal."
+        },
+        {
+          "id": "control3",
+          "kind": "decision",
+          "title": "Si është përgjigjja pas titrimit?",
+          "body": "Vlerëso objektivin individual, tolerancën dhe matjet jashtë ordinancës."
+        },
+        {
+          "id": "maintain3",
+          "kind": "end",
+          "title": "Vazhdo + monitoro",
+          "body": "Rivlerëso periodikisht."
+        },
+        {
+          "id": "intolerance3",
+          "kind": "caution",
+          "title": "Rishiko tolerancën",
+          "body": "Mos intensifiko. Përshtat terapinë sipas vlerësimit klinik."
         }
       ],
       "edges": [
@@ -509,29 +545,9 @@ window.DRxPathwayData = {
           "label": ""
         },
         {
-          "from": "control1",
-          "to": "maintain1",
-          "label": "Po"
-        },
-        {
-          "from": "control1",
-          "to": "triple",
-          "label": "Jo – vetëm nëse tolerohet"
-        },
-        {
           "from": "triple",
           "to": "control2",
           "label": ""
-        },
-        {
-          "from": "control2",
-          "to": "maintain2",
-          "label": "Po"
-        },
-        {
-          "from": "control2",
-          "to": "resistant",
-          "label": "Jo"
         },
         {
           "from": "resistant",
@@ -552,6 +568,56 @@ window.DRxPathwayData = {
           "from": "renal",
           "to": "add",
           "label": "Po"
+        },
+        {
+          "from": "control1",
+          "to": "maintain1",
+          "label": "Në objektiv dhe tolerohet"
+        },
+        {
+          "from": "control1",
+          "to": "intolerance1",
+          "label": "Intolerancë"
+        },
+        {
+          "from": "control1",
+          "to": "triple",
+          "label": "Mbi objektiv dhe tolerohet"
+        },
+        {
+          "from": "control2",
+          "to": "maintain2",
+          "label": "Në objektiv dhe tolerohet"
+        },
+        {
+          "from": "control2",
+          "to": "intolerance2",
+          "label": "Intolerancë"
+        },
+        {
+          "from": "control2",
+          "to": "titrate",
+          "label": "Mbi objektiv dhe tolerohet"
+        },
+        {
+          "from": "titrate",
+          "to": "control3",
+          "label": ""
+        },
+        {
+          "from": "control3",
+          "to": "maintain3",
+          "label": "Në objektiv dhe tolerohet"
+        },
+        {
+          "from": "control3",
+          "to": "intolerance3",
+          "label": "Intolerancë"
+        },
+        {
+          "from": "control3",
+          "to": "resistant",
+          "label": "Mbi objektiv dhe tolerohet"
         }
       ]
     }
