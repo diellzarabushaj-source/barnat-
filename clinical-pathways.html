@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sq" class="drx-unified-sidebar" data-drx-app="clinical-pathways">
+<html lang="sq" class="drx-unified-sidebar" data-drx-app="clinical-pathways" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -13,13 +13,13 @@
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
-  <link rel="stylesheet" href="/clinical-pathways.css?v=catalog1">
-  <script defer src="/clinical-pathways-data.js?v=catalog1"></script>
-  <script defer src="/clinical-pathways-ng136.js?v=catalog1"></script>
-  <script defer src="/clinical-pathways-core.js?v=catalog1"></script>
-  <script defer src="/clinical-pathways-sheet.js?v=catalog1"></script>
-  <script defer src="/clinical-pathways-ng17.js?v=catalog1"></script>
-  <script defer src="/clinical-pathways.js?v=catalog1"></script>
+  <link rel="stylesheet" href="/clinical-pathways.css?v=catalog2">
+  <script defer src="/clinical-pathways-data.js?v=catalog2"></script>
+  <script defer src="/clinical-pathways-ng136.js?v=catalog2"></script>
+  <script defer src="/clinical-pathways-core.js?v=catalog2"></script>
+  <script defer src="/clinical-pathways-sheet.js?v=catalog2"></script>
+  <script defer src="/clinical-pathways-ng17.js?v=catalog2"></script>
+  <script defer src="/clinical-pathways.js?v=catalog2"></script>
 </head>
 <body>
   <a class="sr-only" href="#workspace">Kalo te përmbajtja</a>
@@ -97,7 +97,7 @@
         <div class="breadcrumbs" aria-label="Pozicioni aktual"><span>DRx</span><span class="crumb-sep">/</span><strong id="routeTitle">Udhëzuesit klinikë</strong></div>
         <div class="topbar-actions">
           <button type="button" class="cp-action" id="toggleCatalog" aria-label="Kërko udhëzues" aria-keyshortcuts="Control+k Meta+k" disabled><span>Kërko</span></button>
-          <button id="theme" class="cp-action" type="button" aria-label="Ndrysho temën"></button>
+          <button id="theme" class="cp-action" type="button" aria-label="Tema e errët" aria-pressed="false"></button>
           <span class="sync-pill"><span class="sync-dot"></span><span id="syncText">Duke u lidhur…</span></span>
           <button class="drx-profile-chip mi-profile-chip" id="profileButton" type="button" data-mi-profile-trigger aria-label="Hap profilin">
             <span class="mi-user-avatar drx-user-avatar avatar-button" id="avatarInitials">DR</span>
@@ -127,7 +127,12 @@
         </div>
         <div class="pl-layout">
           <aside class="pl-side">
-            <h2 id="chapterHeading">Kapitujt klinikë</h2>
+            <h2 id="chapterHeading">
+              <button type="button" id="toggleChapters" aria-expanded="true" aria-controls="chapters category">
+                <span>Kapitujt klinikë</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+              </button>
+            </h2>
             <nav id="chapters" class="pl-systems" aria-labelledby="chapterHeading"></nav>
             <select id="category" aria-label="Kapitulli klinik" aria-controls="catalog"></select>
           </aside>
