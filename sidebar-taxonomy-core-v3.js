@@ -98,7 +98,13 @@
     const icd = nav.querySelector('#icdNavGroup') || find('/icd.html');
     const medlex = ensureMedLexLink(nav);
     const books = ensureMedicalBooksLink(nav);
-    const clinical = [find('/index.html'), atc, icd, medlex, books, find('/dozologjia.html'), find('/protokollet.html'), find('/urgjencat.html')].filter(Boolean);
+    const pathways = find('/clinical-pathways.html') || document.createElement('a');
+    if (!pathways.isConnected) {
+      pathways.href = '/clinical-pathways.html';
+      pathways.className = 'nav-item';
+      pathways.innerHTML = '<span class="nav-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 7v4M5 15v-4h14v4M2 15h6v6H2zM16 15h6v6h-6zM9 2h6v5H9z"/></svg></span><span>Algoritmet klinike</span>';
+    }
+    const clinical = [find('/index.html'), atc, icd, medlex, books, find('/dozologjia.html'), find('/protokollet.html'), pathways, find('/urgjencat.html')].filter(Boolean);
     const work = [find('/index.html#favorites'), find('/index.html#notes'), find('/recetat.html'), find('/analizat.html'), find('/medical-hub.html')].filter(Boolean);
 
     if (labelClinical) {
@@ -826,6 +832,7 @@
       '/dozologjia.html':'doza peshë kalkulator pediatri',
       '/antibiotiket.html':'antibiotik antimikrobik',
       '/protokollet.html':'udhërrëfyes udhëzime',
+      '/clinical-pathways.html':'clinical pathways algoritmet klinike hipertensioni I10',
       '/urgjencat.html':'emergjenca Tintinalli',
       '/recetat.html':'recetë RX',
       '/analizat.html':'laborator testi ekzaminime',

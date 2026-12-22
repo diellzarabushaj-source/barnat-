@@ -324,6 +324,15 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names.filter(name => name.startsWith('medindex-') && !ALL_CACHES.includes(name)).map(name => caches.delete(name)));
+    // The sidebar loader shipped with existing workspaces requests a pinned core.
+    // Refresh just that copy when the new shell contains the Pathways link.
+    try {
+      const assets = await caches.open(STATIC_CACHE);
+      const core = await assets.match(requestFor('/sidebar-taxonomy-core-v3.js'));
+      if (core && (await core.clone().text()).includes('/clinical-pathways.html')) {
+        await assets.put(requestFor('/sidebar-taxonomy-core-v3.js?v=device-status-20261206'), core);
+      }
+    } catch { /* Limited storage must not interrupt activation. */ }
     await self.clients.claim();
     await broadcast({ type:'MEDINDEX_SHELL_UPDATED', cacheEpoch:CACHE_EPOCH });
     // Keep active workspaces and scroll position intact during an update.
@@ -438,6 +447,12 @@ async function navigationResponse({ request }) {
   if (cached && url.pathname === '/antibiotiket.html' &&
       !(await cached.clone().text()).includes('/antibiotiket-signature.js?v=abx-flow-16"')) {
     return new Response('Versioni i ruajtur i antibiotikëve është i vjetër. Rilidhu dhe rifresko faqen.', {
+      status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
+    });
+  }
+  if (cached && url.pathname === '/clinical-pathways.html' &&
+      !(await cached.clone().text()).includes('/clinical-pathways-core.js?v=htn2"')) {
+    return new Response('Rilidhu për të hapur versionin e ri të algoritmeve klinike.', {
       status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
     });
   }
