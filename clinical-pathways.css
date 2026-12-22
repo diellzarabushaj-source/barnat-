@@ -19,7 +19,7 @@ html[data-theme=dark] .cp{color-scheme:dark}
 .cp .guide-actions{flex-wrap:wrap;justify-content:flex-end;gap:12px}
 .cp .meds{border:1px solid #ffffff5e;color:white;background:#ffffff12;border-radius:10px;min-height:42px;padding:8px 13px;font-size:13px;font-weight:600}
 .cp .meds:hover{background:#ffffff25}
-#detail .pl-feature .eyebrow{color:#d7d3ff;font-size:11px;font-weight:680;letter-spacing:.1em;text-transform:uppercase}
+#detail .pl-feature .eyebrow{color:#e0dfff!important;font-size:11px;font-weight:680;letter-spacing:.1em;text-transform:uppercase}
 #path-title{color:white;font-size:clamp(23px,2vw,30px);font-weight:610;line-height:1.2;margin:4px 0 6px;outline:none}
 .cp select,.cp input{border:1px solid var(--cp-rule);border-radius:10px;padding:10px;background:var(--cp-paper);color:var(--cp-ink);font:inherit;min-height:42px;max-width:100%}
 #guideline{font-weight:620;color:var(--cp-indigo);cursor:pointer;min-width:148px}
@@ -73,8 +73,8 @@ html.drx-unified-sidebar[data-drx-app="clinical-pathways"] #appShell #detail.cp 
 dialog.cp{padding:0;color:var(--cp-ink);background:var(--cp-paper);width:min(505px,95vw);border:1px solid var(--cp-rule);border-radius:18px;box-shadow:0 24px 100px #10184330}
 dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::backdrop{background:#0c123b63}
 .dialog-head{padding:14px 16px 14px 22px;border-bottom:1px solid var(--cp-rule)}.dialog-head h2{font-size:19px}
-#close,#closeDirectory{display:grid;place-items:center;min-width:40px;min-height:40px;border-radius:10px;background:var(--cp-bg)}
-#term-content,#catalog{padding:16px 22px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+#close{display:grid;place-items:center;min-width:40px;min-height:40px;border-radius:10px;background:var(--cp-bg)}
+#term-content{padding:16px 22px 24px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 #term-content>*+*{margin-top:14px}.cp .sample{background:var(--cp-tint);padding:13px;border-radius:10px}
 #term-content .status,.cp .warning{color:var(--cp-gold);font-weight:550}.cp .warning{padding:12px;background:var(--cp-bg);border-radius:8px}
 .field strong{font-size:13px}.cp .field p,.cp .sample p{margin-top:4px;color:var(--cp-sub)}.cp .link{color:var(--cp-indigo);font-weight:560;display:block;font-size:13px}
@@ -82,10 +82,6 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 .products a,.local{border-top:1px solid var(--cp-rule);padding-top:13px}.products small{display:block}
 .cp .products>*,.cp .local>*{margin:10px 0}
 #tooltip{position:fixed;max-width:min(375px,90vw);color:white;background:#172141;z-index:1000;padding:12px 15px;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 6px 28px #17214129}
-#filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:16px 18px 0;gap:10px}
-#catalog{padding:8px 16px 18px}
-.cp .item{display:block;padding:10px 12px;text-align:left;width:100%;border-radius:10px;margin-bottom:3px}
-.item strong,.item small{display:block}.cp .item[aria-current],.cp .item:hover{background:var(--cp-tint);color:var(--cp-indigo)}
 @container (width < 690px){
   .cp-row{grid-template-columns:minmax(0,1fr);gap:0}
   .lane{justify-content:start;min-height:48px;padding:10px 0 8px 10px}
@@ -108,7 +104,6 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   .med-row:is([data-atc^="A10"],[data-atc="H04AA01"]) .open-drug strong{grid-column:1/-1}
   .cp .open-drug svg{display:none}.cp .hf{padding:14px}
   dialog.cp{width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-width:none}
-  #filters{grid-template-columns:1fr}#filters input,#filters select{font-size:16px}
 }
 @media(max-width:520px){html.drx-unified-sidebar[data-drx-app] .topbar :is(.drx-device-status,.sync-pill){display:none!important}#toggleCatalog span{display:none!important}}
 @media print{
@@ -118,3 +113,107 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   html.drx-unified-sidebar .main-shell{margin:0!important}#detail{max-width:none;padding:0}.cp .notice{position:static}
   .cp-row,.med-row,.hf{break-inside:avoid}.cp .wires{display:none}.origin{display:inline}.cp .flow{padding:10px}
 }
+
+/* The same two-column system and document layout as Protokollet. */
+#directory[hidden], #detail[hidden], #clearSearch[hidden] { display:none!important }
+#directory { max-width:1400px; margin:auto; padding:26px clamp(16px,3vw,50px) 100px; color:var(--cp-ink) }
+#directory svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none }
+#directory .pl-feature { margin:0 0 19px; padding:25px 30px; box-shadow:none; border-radius:19px }
+#catalog-title { color:white; font-size:clamp(23px,2.15vw,32px); line-height:1.2; font-weight:610; letter-spacing:-.035em; margin:0 0 6px; outline:none }
+#directory .pl-feature p { color:#e2e1fc; font-size:13px; line-height:1.5 }
+#directory .pl-stat { min-width:0; padding-inline:clamp(12px,1.6vw,26px) }
+#directory .pl-stat:last-child { padding-right:0 }
+#directory .pl-stat strong { font-size:27px; letter-spacing:-.035em; color:white }
+#directory .pl-stat span { font-size:12px; color:#e2e1fc }
+#directory .pl-searchbar { color:var(--cp-sub); background:var(--cp-paper); border-color:var(--cp-rule); padding:10px 16px; border-radius:13px }
+#directory .pl-searchbar:focus-within { box-shadow:0 0 0 3px var(--cp-tint); border-color:var(--cp-indigo) }
+#directory #search { font-size:15px; color:var(--cp-ink); padding:5px 0; min-height:30px; background:none; border:0; box-shadow:none; outline:none!important }
+#search::-webkit-search-cancel-button { display:none }
+#directory .pl-searchbar:has(#clearSearch:not([hidden])) .pl-shortcut { display:none }
+#directory .pl-layout { grid-template-columns:minmax(205px,23%) minmax(0,1fr); gap:clamp(18px,2vw,32px); margin-top:24px }
+#directory .pl-side { top:78px; max-height:calc(100dvh - 95px); overflow:auto; scrollbar-width:thin; padding:3px }
+#chapterHeading { color:var(--cp-sub); font-size:11px }
+#chapters .pl-system { color:var(--cp-sub); padding:7px 9px; gap:9px; grid-template-columns:33px minmax(0,1fr) auto }
+#chapters .pl-system-icon { width:33px; height:33px; color:var(--cp-indigo); background:var(--cp-paper); border-color:var(--cp-rule) }
+#chapters .pl-system-name { font-size:13px; overflow-wrap:anywhere }
+#chapters .pl-system-count { font-size:12px }
+#chapters .pl-system:hover,#chapters .pl-system.is-selected { color:var(--cp-indigo); background:var(--cp-tint); border-color:var(--cp-rule) }
+#directory .pl-heading { align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px }
+#directory .pl-heading h2 { color:var(--cp-ink); font-size:22px; scroll-margin-top:94px; line-height:1.3 }
+#directory .pl-filters { margin:0; gap:6px }
+#directory .pl-filter { border-color:var(--cp-rule); background-color:var(--cp-paper); color:var(--cp-sub); font-size:12px; padding:9px 13px }
+#directory .pl-filter:hover { border-color:var(--cp-indigo) }
+#directory .pl-filter.is-selected { background:#413693; color:white; border-color:transparent }
+#directory :is(.pl-filter,.pl-system,.pl-clear-search) { cursor:pointer }
+#directory .pl-doc { background:var(--cp-paper); border-color:var(--cp-rule); text-decoration:none; padding:16px 18px; gap:16px }
+#directory a.pl-doc:hover { border-color:var(--cp-indigo) }
+#directory .pl-doc-mark { height:46px; width:46px; background:var(--cp-tint); color:var(--cp-indigo) }
+#directory .pl-doc-mark svg { width:22px; height:22px }
+#directory .pl-doc-title { padding:0; min-height:0; color:var(--cp-ink); font-size:16px; display:block }
+#directory .pl-doc-top { margin-bottom:4px; gap:8px }
+#directory .pl-doc-meta { margin-top:5px; font-size:12px; color:var(--cp-sub) }
+#directory .pl-tag { color:var(--cp-indigo); background:var(--cp-tint); font-size:11px; letter-spacing:.01em }
+.cp-specialty,.cp-progress { font-size:12px; color:var(--cp-sub) }
+.cp-review { font-size:11px; font-weight:600; color:var(--cp-gold); background:color-mix(in srgb,var(--cp-gold) 9%,var(--cp-paper)); padding:3px 7px; border-radius:6px }
+.cp-review.approved { color:var(--cp-teal); background:color-mix(in srgb,var(--cp-teal) 9%,var(--cp-paper)) }
+.cp-read { display:flex; align-items:center; gap:9px; color:var(--cp-indigo); font-size:13px; font-weight:610 }
+#directory .cp-pending { padding-block:12px; color:var(--cp-sub); box-shadow:none; transform:none }
+#directory .cp-pending :is(.pl-doc-mark,.pl-tag) { background:var(--cp-bg); color:var(--cp-sub) }
+#directory .cp-pending .pl-doc-title { font-size:14px; font-weight:550 }
+.cp-no-results { padding:40px 12px; display:grid; justify-items:center; gap:13px; font-size:14px; border-radius:14px; background:var(--cp-bg) }
+#directory #category { display:none }
+.reader-nav { display:flex; gap:10px; align-items:center; color:var(--cp-sub); font-size:13px; margin-bottom:13px }
+.reader-nav button { display:flex; gap:7px; align-items:center; color:var(--cp-indigo); font-weight:580; min-height:34px }
+.reader-nav button:hover { text-decoration:underline }
+.reader-nav>svg { width:14px; height:14px }
+.reader-nav strong { font-weight:600; color:var(--cp-ink) }
+.cp .notice .source { margin-left:auto }
+.cp #sectionPicker { font-weight:550; font-size:13px; min-height:34px; cursor:pointer; color:var(--cp-indigo); padding:5px 8px; max-width:40% }
+@media (max-width:980px) {
+  #directory .pl-layout { display:block; margin-top:16px }
+  #directory .pl-side { max-height:none; position:static; display:flex; align-items:center; gap:12px; overflow:visible; margin:0 0 19px; padding:0 }
+  #chapterHeading { margin:0; flex:none }
+  #directory #category { width:100%; min-width:0; border:1px solid var(--cp-rule); background:var(--cp-paper); color:var(--cp-ink); flex:1; display:block; font:inherit; font-size:15px; padding:11px 9px; border-radius:10px }
+  #chapters { display:none }
+}
+@media (max-width:800px) {
+  #directory { padding:17px 13px 104px }
+  #directory .pl-feature { padding:18px; margin-bottom:14px; border-radius:15px }
+  #directory .pl-feature-content { gap:15px }
+  #directory .pl-searchbar { padding:5px 12px; gap:8px }
+  #directory #search { font-size:16px; min-height:43px }
+  #directory .pl-shortcut { display:none }
+  #directory .pl-feature p { font-size:12px }
+  #directory .pl-stats { width:100%; align-items:center }
+  #directory .pl-stat { display:flex; flex-direction:column; gap:3px; padding:0 8px!important; flex:1 }
+  #directory .pl-stat:first-child { border-left:0; padding-left:0!important }
+  #directory .pl-stat strong { font-size:21px }
+  #directory .pl-stat span { font-size:11px }
+  #directory .pl-doc { padding:13px 12px; gap:10px }
+  #directory .pl-doc-title { font-size:15px }
+  #directory .pl-doc-top { gap:5px }
+  #directory .pl-filter { padding:8px 9px; font-size:11px }
+  #directory .pl-doc-mark { width:34px; height:38px }
+  #directory .pl-doc-mark svg { width:19px; height:19px }
+  .cp-read { font-size:0; gap:0 }
+  .reader-nav { margin-bottom:6px; font-size:12px; gap:6px }
+  .reader-nav strong,.reader-nav>svg:last-of-type { display:none }
+}
+@media(max-width:600px){
+  #directory .pl-side { display:block; margin-bottom:14px }
+  #directory #chapterHeading { display:block; margin:0 0 7px 2px }
+  #directory .pl-heading { margin-bottom:12px; gap:10px }
+  #directory .pl-heading>div:first-child { display:flex; width:100%; justify-content:space-between; align-items:center; gap:6px }
+  #directory .pl-heading h2 { font-size:18px }
+  #count { font-size:11px; white-space:nowrap }
+  #directory .cp-pending { display:grid; grid-template-columns:auto 1fr; gap:5px 10px }
+  #directory .cp-pending .pl-doc-mark { grid-row:1/3 }
+  #directory .cp-progress { grid-column:2; font-size:11px }
+  .cp .notice { gap:5px }
+  .cp .notice strong { padding:4px 6px; line-height:1.25 }
+  .cp #sectionPicker { max-width:39%; font-size:12px!important; padding:4px }
+  #routeTitle { white-space:normal!important; line-height:1.18; text-overflow:clip }
+
+  .cp .notice .source { flex:none }
+}
+@media print{.reader-nav,#sectionPicker,#directory .pl-side,#directory .pl-searchbar,#filters{display:none!important}}

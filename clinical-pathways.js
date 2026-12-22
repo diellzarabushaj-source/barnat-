@@ -23,6 +23,16 @@
     return a;
   }
   const icons = {
+    grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+    heart:'M20.8 4.9a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8zM5 12h4l2-3 2 6 2-3h4',
+    wind:'M3 7h11a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 17h8a3 3 0 1 1-3 3',
+    shield:'M12 22s8-3 8-10V5l-8-3-8 3v7c0 7 8 10 8 10ZM9 12h6M12 9v6',
+    brain:'M12 6a4 4 0 0 0-7-2 4 4 0 0 0-2 6 4 4 0 0 0 0 7 4 4 0 0 0 7 3l2-2M12 6a4 4 0 0 1 7-2 4 4 0 0 1 2 6 4 4 0 0 1 0 7 4 4 0 0 1-7 3l-2-2M12 6v12M7 10l2 2M17 10l-2 2',
+    mind:'M18 21v-4a8 8 0 1 0-13-7l-2 4h3v4h4v3M10 9a2 2 0 1 1 4 0 2 2 0 1 1-4 0',
+    layers:'M12 3 2 9l10 6 10-6-10-6ZM2 14l10 6 10-6',
+    drop:'M12 2C9 7 5 11 5 15a7 7 0 0 0 14 0c0-4-4-8-7-13z',
+    baby:'M12 3a9 9 0 1 0 .01 0M9 15a4 4 0 0 0 6 0M9 10h.01M15 10h.01M12 3a3 3 0 0 1 3 3',
+    file:'M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM14 2v6h5M8 13h8M8 17h6',
     search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
     moon:'M21 13a9 9 0 0 1-10-10 9.5 9.5 0 1 0 10 10Z',
     close:'M6 6l12 12M18 6 6 18', next:'M4 12h16m-6-6 6 6-6 6',
@@ -53,9 +63,7 @@
     detail.textContent = 'Algoritmet nuk u ngarkuan plotësisht. Rifresko me internet.';
     return;
   }
-  const requested = new URLSearchParams(location.search).get('icd')?.toUpperCase();
-  let entry = data.catalog.find(i=>i.guides && i.icd===requested) || data.catalog[0];
-  let graph = data.pathways[entry.guides[0]], nodes, offline = false;
+  let entry,graph,nodes,offline=false;
   const formulary = () => graph.meds || data.meds;
   let readController, verifiedSession = false;
   const active = () => !!graph && core.approved(entry, graph);
@@ -256,7 +264,7 @@
   function jump(target) {
     hideTip();
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:'center'});
+    target.scrollIntoView({block:'center',behavior:'instant'});
   }
   function annotate(b,t) {
     b.setAttribute('aria-haspopup','dialog');
@@ -365,6 +373,52 @@
     observer.observe(canvas);
     return canvas;
   }
+  function readerNav() {
+    const nav=el('nav','reader-nav');
+    nav.setAttribute('aria-label','Pozicioni në udhëzues');
+    const libraryButton=btn('library-button','Kapitujt',()=>openLibrary('all'));
+    libraryButton.prepend(icon('grid'));
+    const chapter=btn('chapter-button',entry.category,()=>openLibrary('chapter'));
+    const current=el('strong','current-disease',entry.title);
+    current.setAttribute('aria-current','page');
+    nav.append(libraryButton,icon('next'),chapter,icon('next'),current);
+    return nav;
+  }
+  function sectionPicker() {
+    const picker=el('select');
+    picker.id='sectionPicker';
+    picker.setAttribute('aria-label','Shko te pjesa e udhëzuesit');
+    for (const section of graph.chapters) picker.add(new Option(section.label,'cp-'+section.id));
+    picker.add(new Option('Barnat dhe dozat','doses'));
+    picker.onchange=()=>{
+      const target=$(picker.value);
+      jump(target);
+      trackSection();
+    };
+    return picker;
+  }
+  // Keep the section name visible without filtering the continuous diagram.
+  let scheduled=false;
+  function trackSection() {
+    if (scheduled || !$('sectionPicker')) return;
+    scheduled=true;
+    requestAnimationFrame(()=>{
+      scheduled=false;
+      const picker=$('sectionPicker');
+      if (!picker || picker===document.activeElement) return;
+      let current=0;
+      for (const option of picker.options) {
+        const target=$(option.value);
+        if (!target || scrollY===0) continue;
+        // scrollIntoView centers the box including its sticky-header allowance.
+        const offset=parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+        if (target.getBoundingClientRect().top<=Math.max(190,(innerHeight+offset)/2)) current=option.index;
+      }
+      picker.selectedIndex=current;
+    });
+  }
+  window.addEventListener('scroll',trackSection,{passive:true});
+  window.addEventListener('resize',trackSection);
   function render(focus = false) {
     observer?.disconnect();
     hideTip();
@@ -378,7 +432,7 @@
     copy.append(el('span','eyebrow',entry.category+'  /  '+entry.icd),title);
     head.append(copy);
     banner.append(head);
-    detail.append(banner);
+    detail.append(readerNav(),banner);
     if (!graph) {
       detail.append(el('p','empty',entry.guides ? 'Udhëzuesi nuk u ngarkua. Rifresko faqen.' : 'Ky udhëzues është në përgatitje.'),
         btn('primary','Zgjidh udhëzuesin',()=>$('toggleCatalog').click()));
@@ -387,8 +441,11 @@
     const source = el('select');
     source.id = 'guideline';
     source.setAttribute('aria-label','Udhëzuesi');
-    for (const id of entry.guides) source.add(new Option(data.pathways[id].source.version,id,false,id===graph.id));
-    source.onchange = () => select(entry,source.value);
+    for (const id of entry.guides.filter(loaded)) source.add(new Option(data.pathways[id].source.version,id,false,id===graph.id));
+    source.onchange = () => {
+      history.replaceState(history.state,'',locationFor(entry,source.value));
+      select(entry,source.value);
+    };
     copy.append(el('p','population',graph.population));
     const right = el('div','guide-actions');
     right.append(source);
@@ -407,6 +464,7 @@
       detail.append(el('p','empty','Pa internet hapen vetëm udhëzuesit e verifikuar. Ky draft kërkon lidhje.'));
       return;
     }
+    bar.append(sectionPicker());
     const layout = window.DRxSheets[graph.id];
     const doses = btn('meds','Barnat dhe dozat',()=>jump($('doses')));
     doses.prepend(icon('therapy'));
@@ -414,45 +472,199 @@
     const sheet = diagram(layout);
     sheet.append(exampleSheet(layout));
     detail.append(sheet,btn('to-top','↑ Në krye',()=>jump(title)));
+    trackSection();
     if (focus) {
       title.focus({preventScroll:true});
-      window.scrollTo(0,0);
+      window.scrollTo({top:0,behavior:'instant'});
     }
   }
-  function select(item, id = item.guides?.[0], focus = true) {
-    entry = item;
-    graph = data.pathways[id];
-    $('directory').close();
-    if (focus) {
-      const url = new URL(location.href);
-      if (entry.guides && entry!==data.catalog[0]) url.searchParams.set('icd',entry.icd);
-      else url.searchParams.delete('icd');
-      history.replaceState(history.state,'',url);
+  // The library and reader share one shell. Only the diagnosis and the source
+  // belong in the URL. Search text stays in this document.
+  const library = $('directory'), search = $('search'), category = $('category');
+  const categories = [...new Set(data.catalog.map(i=>i.category))].sort((a,b)=>a.localeCompare(b,'sq'));
+  const chapterIcons = {
+    'Kardiologji':'heart','Endokrinologji':'action','Pulmologji':'wind','Hematologji':'drop',
+    'Infektologji':'shield','Neurologji':'brain','Psikiatri':'mind','Gastroenterologji':'layers',
+    'Urgjencë':'urgent','Pediatri':'baby'
+  };
+  let filter = 'all', lastOpened;
+  const loaded = id => data.pathways[id] && window.DRxSheets?.[id];
+  const hasDiagram = item => !!item.guides?.some(loaded);
+  const route = () => new URL(location.href);
+  function locationFor(item,guide) {
+    const url = route();
+    url.hash = '';
+    url.searchParams.delete('icd');
+    url.searchParams.delete('source');
+    if (item) {
+      url.searchParams.set('icd',item.icd);
+      if (guide && guide!==item.guides[0]) url.searchParams.set('source',guide);
     }
-    list();
+    return url;
+  }
+  function select(item,id=item.guides?.find(loaded),focus=true) {
+    if (!verifiedSession) return;
+    entry=item;
+    graph=loaded(id) ? data.pathways[id] : null;
+    library.hidden=true;
+    detail.hidden=false;
+    $('routeTitle').textContent=entry.title;
+    document.title=entry.title+' · Udhëzuesit klinikë | DRx';
     try {
-      nodes = graph ? core.compile(data,graph) : null;
+      nodes=graph ? core.compile(data,graph) : null;
       render(focus);
     } catch (error) {
-      graph = null;
-      detail.textContent = 'Diagrami nuk e kaloi kontrollin e strukturës. Rifresko faqen.';
+      graph=nodes=null;
+      observer?.disconnect();
+      detail.replaceChildren(el('p','empty','Diagrami nuk e kaloi kontrollin e strukturës. Rifresko faqen.'),
+        btn('primary','Të gjithë kapitujt',()=>openLibrary('all')));
       console.error(error);
     }
   }
-  function list() {
-    const items = data.catalog.filter(i => core.match(i,$('search').value,$('category').value))
-      .sort((a,b)=>Number(!!b.guides)-Number(!!a.guides));
-    $('count').textContent = items.length+' diagnoza';
-    const c = $('catalog');
-    c.replaceChildren();
-    if (!items.length) c.append(el('p','muted','Nuk u gjet asnjë diagnozë.'));
+  function openGuide(item) {
+    if (!verifiedSession || !hasDiagram(item)) return;
+    lastOpened=item.id;
+    history.pushState(null,'',locationFor(item,item.guides.find(loaded)));
+    select(item);
+  }
+  function renderCatalog() {
+    const items=core.directory(data.catalog,search.value,category.value,filter,hasDiagram);
+    $('diseaseHeading').textContent=category.value || 'Sëmundjet';
+    $('count').textContent=items.length+' nga '+data.catalog.length+' diagnoza';
+    $('clearSearch').hidden=!search.value;
+    for (const b of $('chapters').children) {
+      const current=b.dataset.category===category.value;
+      b.setAttribute('aria-pressed',String(current));
+      b.classList.toggle('is-selected',current);
+    }
+    for (const b of $('filters').children) {
+      b.setAttribute('aria-pressed',String(filter===b.dataset.show));
+      b.classList.toggle('is-selected',filter===b.dataset.show);
+    }
+    const results=$('catalog');
+    results.replaceChildren();
+    if (!items.length) {
+      const empty=el('div','cp-no-results');
+      empty.append(icon('search'),el('strong','','Nuk u gjet asnjë sëmundje.'),
+        btn('pl-filter','Pastro filtrat',()=>{resetFilters();renderCatalog();search.focus();}));
+      results.append(empty);
+      return;
+    }
     for (const i of items) {
-      const b = btn('item','',() => select(i));
-      if (entry===i) b.setAttribute('aria-current','true');
-      b.append(el('strong','',i.title),el('small','',i.icd+' · '+(i.guides ? i.guides.some(id => core.approved(i,data.pathways[id])) ? 'Verifikuar' : 'Draft' : 'Në përgatitje')));
-      c.append(b);
+      const available=hasDiagram(i);
+      const row=el(available?'a':'div','pl-doc item');
+      row.dataset.disease=i.id;
+      const mark=el('span','pl-doc-mark');
+      mark.append(icon(available?'path':'file'));
+      const main=el('span','pl-doc-main'), labels=el('span','pl-doc-top');
+      labels.append(el('span','pl-tag is-protocol',i.icd),el('span','cp-specialty',i.category));
+      main.append(labels,el('strong','pl-doc-title',i.title));
+      row.append(mark,main);
+      if (available) {
+        const guides=i.guides.filter(loaded);
+        const approved=guides.every(id=>core.approved(i,data.pathways[id]));
+        row.href=locationFor(i,guides[0]);
+        row.addEventListener('click',e=>{
+          if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button!==0) return;
+          e.preventDefault();
+          openGuide(i);
+        });
+        main.append(el('span','pl-doc-meta',guides.map(id=>data.pathways[id].source.version).join('  ·  ')));
+        labels.append(el('span','cp-review'+(approved?' approved':''),approved?'Verifikuar':'Draft'));
+        const action=el('span','cp-read','Hap diagramin');
+        action.append(icon('next'));
+        row.append(action);
+      } else {
+        row.classList.add('cp-pending');
+        row.append(el('span','cp-progress',i.guides?.length?'Nuk u ngarkua':'Në përgatitje'));
+      }
+      results.append(row);
     }
   }
+  function resetFilters(value='') {
+    filter='all';
+    category.value=value;
+    search.value='';
+  }
+  function openLibrary(mode='restore',push=true) {
+    if (!verifiedSession) return;
+    if (push && (route().searchParams.has('icd') || route().searchParams.has('source'))) history.pushState(null,'',locationFor(null));
+    if (mode==='chapter') resetFilters(entry.category);
+    if (mode==='all' || (mode==='search' && library.hidden)) resetFilters();
+    observer?.disconnect();
+    hideTip();
+    if (dialog.open) dialog.close();
+    detail.replaceChildren();
+    detail.hidden=true;
+    library.hidden=false;
+    graph=nodes=entry=null;
+    $('routeTitle').textContent='Udhëzuesit klinikë';
+    document.title='DRx | Udhëzuesit klinikë · Clinical Pathways';
+    renderCatalog();
+    if (mode==='initial') return;
+    const previous=mode==='restore' && Array.from($('catalog').children).find(b=>b.dataset.disease===lastOpened && b.href);
+    if (previous) {
+      previous.focus({preventScroll:true});
+      previous.scrollIntoView({block:'nearest'});
+    } else {
+      window.scrollTo({top:0,behavior:'instant'});
+      (mode==='search'?search:$('catalog-title')).focus({preventScroll:true});
+    }
+  }
+  function readLocation(first=false) {
+    if (!verifiedSession) return;
+    const params=route().searchParams, code=params.get('icd')?.trim().toUpperCase();
+    const item=data.catalog.find(i=>i.icd===code);
+    if (!item?.guides?.length) {
+      if (code) {
+        resetFilters();
+        search.value=code;
+      }
+      openLibrary(first?'initial':'restore',false);
+      return;
+    }
+    const source=params.get('source');
+    select(item,item.guides.includes(source)?source:item.guides[0],!first);
+  }
+  function chooseChapter(value) {
+    category.value=value;
+    renderCatalog();
+    if ($('diseaseHeading').getBoundingClientRect().top<80) {
+      $('diseaseHeading').scrollIntoView({block:'start'});
+    }
+  }
+  function initDirectory() {
+    $('chapterTotal').textContent=categories.length;
+    $('diseaseTotal').textContent=data.catalog.length;
+    $('guideTotal').textContent=data.catalog.filter(hasDiagram).length;
+    for (const name of ['',...categories]) {
+      const title=name || 'Të gjithë kapitujt';
+      const count=data.catalog.filter(i=>!name || i.category===name).length;
+      category.add(new Option(title+' ('+count+')',name));
+      const b=btn('pl-system','',()=>chooseChapter(name));
+      b.dataset.category=name;
+      b.setAttribute('aria-controls','catalog');
+      const mark=el('span','pl-system-icon');
+      mark.append(icon(name?chapterIcons[name] || 'book':'grid'));
+      b.append(mark,el('span','pl-system-name',title),el('span','pl-system-count',count));
+      $('chapters').append(b);
+    }
+    document.querySelector('#directory .pl-searchbar').prepend(icon('search'));
+    category.onchange=()=>chooseChapter(category.value);
+    search.oninput=renderCatalog;
+    $('clearSearch').onclick=()=>{search.value='';renderCatalog();search.focus();};
+    for (const b of $('filters').children) b.onclick=()=>{filter=b.dataset.show;renderCatalog();};
+    $('toggleCatalog').prepend(icon('search'));
+    $('toggleCatalog').onclick=()=>openLibrary('search');
+    document.addEventListener('keydown',event=>{
+      if (dialog.open || !verifiedSession || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase()!=='k') return;
+      event.preventDefault();
+      openLibrary('search');
+      search.select();
+    });
+    window.addEventListener('popstate',()=>readLocation());
+  }
+
   function setTheme(dark) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     $('theme').setAttribute('aria-pressed',String(dark));
@@ -461,16 +673,7 @@
   setTheme(scheme.matches);
   $('theme').append(icon('moon'));
   $('theme').onclick = () => setTheme(document.documentElement.dataset.theme !== 'dark');
-  $('toggleCatalog').prepend(icon('search'));
-  $('toggleCatalog').onclick = () => {
-    $('search').value = '';
-    $('category').value = '';
-    list();
-    $('directory').showModal();
-    $('search').focus();
-  };
-  $('closeDirectory').append(icon('close'));
-  $('closeDirectory').onclick=()=>$('directory').close();
+  initDirectory();
   $('menuButton').onclick=()=>$('sidebar').classList.add('is-open');
   $('sidebarClose').onclick=$('sidebarBackdrop').onclick=()=>$('sidebar').classList.remove('is-open');
   $('logoutButton').onclick=async()=>{
@@ -494,8 +697,9 @@
       if (!response.ok || session.authenticated!==true) throw Error();
       verifiedSession = true;
       offline = session.offline===true || response.headers.get('X-MedIndex-Cache')==='auth-offline';
-      if (!nodes) select(entry,undefined,false);
-      else render();
+      $('toggleCatalog').disabled=false;
+      if (graph && nodes) render();
+      else readLocation(true);
       $('appShell').setAttribute('aria-busy','false');
       $('syncText').textContent = offline ? 'Pa lidhje' : 'Sesioni aktiv';
       if (!document.querySelector('[data-cp-profile]')) {
@@ -510,14 +714,15 @@
       }
     } catch {
       verifiedSession = false;
+      $('toggleCatalog').disabled=true;
+      library.hidden=true;
+      detail.hidden=false;
+      observer?.disconnect();
       if (dialog.open) dialog.close();
       detail.textContent = 'Sesioni nuk u verifikua. Rilidhu dhe rifresko faqen.';
     }
   }
-  for (const category of [...new Set(data.catalog.map(i => i.category))].sort()) $('category').add(new Option(category,category));
-  $('search').oninput = list;
-  $('category').onchange = list;
-  window.addEventListener('offline',() => { offline=true; render(); });
+  window.addEventListener('offline',() => { offline=true; if (graph && nodes) render(); });
   window.addEventListener('online',load);
   load();
 })();

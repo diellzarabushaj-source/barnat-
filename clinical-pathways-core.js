@@ -21,6 +21,12 @@
     const name = normalize([item.title, item.icd, item.category, item.id, item.aliases].join(' '));
     return (!category || item.category === category) && normalize(query).split(/\s+/).every(part => name.includes(part));
   }
+  function directory(catalog, query='', category='', filter='all', available=i=>!!i.guides?.length) {
+    const items=catalog.filter(i=>match(i,query,category) &&
+      (filter==='all' || (filter==='diagram')===available(i)));
+    return items.sort((a,b)=>Number(available(b))-Number(available(a)) ||
+      a.title.localeCompare(b.title,'sq'));
+  }
   function term(data,graph,key) {
     // A pathway with its own formulary never inherits classes from hypertension.
     return (graph.classes || data.classes)[key] || (graph.id === 'nice' ? data.terms : graph.terms)?.[key];
@@ -88,5 +94,5 @@
     const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
     return stamp[1] === hex ? stamp[0] : null;
   }
-  return {tokens, approved, match, term, reference, compile, verifiedRow};
+  return {tokens, approved, match, directory, term, reference, compile, verifiedRow};
 });

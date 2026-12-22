@@ -1,6 +1,16 @@
 # Clinical Pathways · hipertensioni arterial I10 dhe diabeti mellitus tip 1 E10
 
-Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Për shqyrtim ka dy diagrame për hipertensionin dhe një për diabetin tip 1. Të tria janë draft, pa miratim klinik ose signaturë. Kërko diagnozën ose përdor /clinical-pathways.html?icd=E10 për ta hapur direkt. Çdo burim shfaqet në një infografikë të vetme në panelin e DRx. Koka e faqes përdor të njëjtin stil si Protokollet. Diagrami dhe shembujt e barnave janë në të njëjtën fletë, pa skeda ose hapa të fshehur. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
+Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në `/clinical-pathways.html`. Katalogu përmban 27 diagnoza në 10 kapituj. Për shqyrtim ka dy diagrame për hipertensionin dhe një për diabetin tip 1. Të tria janë draft, pa miratim klinik ose signaturë.
+
+## Zgjedhja e kapitullit dhe e sëmundjes
+
+- Në kompjuter zgjidh kapitullin majtas. Në telefon përdor listën mbi rezultatet. Çdo kapitull tregon numrin e diagnozave që përmban.
+- Kërko sipas emrit, sinonimit, kodit ICD-10 ose kapitullit. Ctrl+K ose Cmd+K hap kërkimin edhe nga diagrami. Teksti i kërkimit dhe filtrat qëndrojnë në kujtesën e faqes.
+- Filtri **Me diagram** shfaq 2 diagnozat që kanë fletë për shqyrtim. 25 të tjerat shënohen **Në përgatitje** dhe nuk hapin fletë bosh. Filtri tregon disponueshmërinë e diagramit. Miratimi klinik kontrollohet veçmas.
+- Lidhjet direkte janë `?icd=E10` për diabetin tip 1, `?icd=I10` për hipertensionin sipas ESC dhe `?icd=I10&source=nice` për NICE. Një kod pa diagram hap kërkimin për atë kod. Kthimi me butonin e shfletuesit nga fleta te katalogu ruan filtrat e zgjedhur.
+- Brenda fletës, emri i kapitullit të kthen te sëmundjet e tij. **Kapitujt** kthehet te katalogu i plotë. Menyja pranë **Burimi** shkon te pjesa e zgjedhur ose te **Barnat dhe dozat** pa fshehur pjesët e tjera.
+
+Çdo burim shfaqet në një infografikë të vetme në panelin e DRx. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin.
 
 ## Diabeti mellitus tip 1 · E10
 
@@ -29,4 +39,4 @@ Katalogu përcakton guides për çdo diagnozë. Grafi ruan burimin, kapitujt, po
 
 Për përdorim offline nevojitet sesion i vlefshëm dhe miratim i dokumentuar si te diagnoza ashtu edhe te grafi, me reviewedAt, reviewedBy, reviewedVersion dhe reviewUntil sipas kontrollit në clinical-pathways-core.js. Ndryshimet klinike kërkojnë rikthim në draft dhe version të ri të aseteve, përfshirë kontrollin në sw.js. Kontrolli teknik i burimeve më 22.12.2026 nuk përbën verifikim klinik.
 
-Kontrollet ekzekutohen me `node --test tests/clinical-pathways-test.js` dhe `pnpm exec playwright test tests/clinical-pathways-browser.spec.js`. Testi i shfletuesit përdor sesion dhe regjistër të simuluar.
+Kontrollet ekzekutohen me `node --test tests/clinical-pathways-test.js` dhe `pnpm exec playwright test tests/clinical-pathways-browser.spec.js`. Testi i shfletuesit përdor sesion dhe regjistër të simuluar. Testet e katalogut mbulojnë renditjen, filtrat, lidhjet direkte, kthimin te lista dhe navigimin brenda fletës në gjerësi 320, 390, 1024 dhe 1366 px.
