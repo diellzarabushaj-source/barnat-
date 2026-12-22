@@ -53,7 +53,10 @@
     detail.textContent = 'Algoritmet nuk u ngarkuan plotësisht. Rifresko me internet.';
     return;
   }
-  let entry = data.catalog[0], graph = data.pathways.esc, nodes, offline = false;
+  const requested = new URLSearchParams(location.search).get('icd')?.toUpperCase();
+  let entry = data.catalog.find(i=>i.guides && i.icd===requested) || data.catalog[0];
+  let graph = data.pathways[entry.guides[0]], nodes, offline = false;
+  const formulary = () => graph.meds || data.meds;
   let readController, verifiedSession = false;
   const active = () => !!graph && core.approved(entry, graph);
   const blocked = () => !verifiedSession || ((offline || !navigator.onLine) && !active());
@@ -86,10 +89,10 @@
     panel.scrollTop = 0;
     $('close').focus({preventScroll:true});
   }
-  function sources(n) {
+  function sources() {
     const s = graph.source;
     const refs = el('div','refs');
-    for (const r of n?.refs || []) refs.append(link(r,core.reference(graph,r)));
+    for (const [title,url] of Object.entries(graph.links || {})) refs.append(link(title,url));
     openPanel('Burimi dhe verifikimi', link(s.title,s.url), refs,
       field('Popullata',graph.population), field('Seksionet',s.sections),
       field('Publikimi',date(s.published)+(s.updated ? ' · Përditësuar më '+date(s.updated) : '')),
@@ -97,6 +100,10 @@
       field('Verifikimi klinik',date(graph.reviewedAt)),field('Kosovë',graph.localAlignment));
   }
   async function products(m, box) {
+    if (!data.ks.index[m.atc]) {
+      box.textContent = 'Disponueshmëria në Kosovë nuk u konfirmua nga lista e çmimeve.';
+      return;
+    }
     const controller = new AbortController();
     readController = controller;
     box.textContent = 'Po krahasohen produktet me regjistrin e DRx…';
@@ -132,11 +139,13 @@
     const child = el('details');
     child.append(el('summary','','Pediatria · jashtë algoritmit'),el('p','',m.pediatric));
     openPanel(m.name+' · '+m.atc,
-      ...(m.indication ? [el('strong','',m.indication),link('EMA · Entresto',m.ema)] : []),
+      ...(m.indication ? [el('strong','',m.indication)] : []),
+      ...(m.ema ? [link('EMA · Entresto',m.ema)] : []),
       ...(m.study ? [sample(m)] : []),
       el('h3','',m.form),link(m.source+' · '+date(m.date),m.url),
       el('p','warning','Vetëm për formulimin e cituar. Doza nuk transferohet te produktet vendore. Signatura është e bllokuar në draft.'),
-      field(m.indication ? 'Fillimi për HFrEF' : 'Fillimi për hipertension te të rriturit',m.start),field(m.indication ? 'Objektivi' : 'Maksimumi',m.max),
+      field(m.ema ? 'Fillimi për HFrEF' : m.indication ? 'Doza për të rritur' : 'Fillimi për hipertension te të rriturit',m.start),
+      field(m.atc==='H04AA01' ? 'Në mungesë përgjigjeje' : m.ema ? 'Objektivi' : 'Maksimumi',m.max),
       field('Shpeshtësia',m.frequency),field('Kohëzgjatja',m.duration),
       field('Funksioni renal',m.renal),field('Funksioni hepatik',m.hepatic),
       field('Kundërindikacionet kryesore',m.contra),field('Ndërveprimet',m.interactions),
@@ -151,7 +160,7 @@
   }
   function termButton(key,label) {
     const t = core.term(data,graph,key);
-    const m = data.meds[t.atc];
+    const m = formulary()[t.atc];
     const b = btn('term',label,() => {
       const children = [];
       if (m) {
@@ -178,7 +187,7 @@
       for (const word of t.label.split(/\b(ACEi|ARB|CCB|MRA|TZD|ARNI|beta-bllokues(?:i|in)?)\b/g)) {
         if (!word) continue;
         const key = word.startsWith('beta-bllokues') ? 'beta' : word;
-        p.append(Object.hasOwn(data.classes,key) ? termButton(key,word) : word);
+        p.append(Object.hasOwn(graph.classes || data.classes,key) ? termButton(key,word) : word);
       }
     }
     return p;
@@ -188,7 +197,7 @@
   const classNames = {thiazide:'Si tiazidet',TZD:'Si tiazidet',alpha:'Alfa-bllokues',beta:'Beta-bllokues'};
   function exampleText(m) {
     const ex = m.example || m.study;
-    return m.name+' · '+ex.amount+' · '+ex.times+' herë në ditë';
+    return m.name+' · '+ex.amount+' · '+(ex.schedule || ex.times+' herë në ditë');
   }
   function sample(m) {
     const ex = m.example || m.study;
@@ -201,16 +210,17 @@
     const group = el('section','examples');
     group.id = 'doses';
     group.tabIndex = -1;
-    group.append(el('h2','','Barnat për hipertensionin'),
-      el('p','muted','Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
+    group.append(el('h2','',layout.title || 'Barnat për hipertensionin'),
+      el('p','muted',layout.intro || 'Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
     const rows = el('div','matrix');
     for (const k of layout.examples) {
-      const m = data.meds[data.classes[k].atc], ex = m.example || m.study;
+      const cls = core.term(data,graph,k);
+      const m = formulary()[cls.atc], ex = m.example || m.study;
       const row = el('div','med-row');
       row.dataset.atc = m.atc;
-      row.append(termButton(k,classNames[k] || k));
+      row.append(termButton(k,cls.label || classNames[k] || k));
       const b = btn('open-drug','',()=>drug(m));
-      b.append(el('strong','',m.name),el('b','',ex.amount),el('span','',ex.times+' herë/ditë'),icon('next'));
+      b.append(el('strong','',m.name),el('b','',ex.amount),el('span','',ex.schedule || ex.times+' herë/ditë'),icon('next'));
       const note = el('small','',ex.note);
       if (m.study) {
         note.prepend(link('Doza e studiuar · PATHWAY-2',m.study.url),' ');
@@ -221,6 +231,12 @@
       rows.append(row);
     }
     group.append(rows);
+    if (layout.note) {
+      const note = el('aside','warning',layout.note);
+      note.append(link(layout.noteSource,core.reference(graph,layout.noteSource)));
+      group.append(note);
+    }
+    if (entry.id!=='htn') return group;
     // Different indication. Never add this example to a hypertension decision.
     const aside = el('aside','hf');
     const m = data.meds.C09DX04;
@@ -364,7 +380,8 @@
     banner.append(head);
     detail.append(banner);
     if (!graph) {
-      detail.append(el('p','empty','Ky udhëzues është në përgatitje.'),btn('primary','Kthehu te hipertensioni',()=>select(data.catalog[0])));
+      detail.append(el('p','empty',entry.guides ? 'Udhëzuesi nuk u ngarkua. Rifresko faqen.' : 'Ky udhëzues është në përgatitje.'),
+        btn('primary','Zgjidh udhëzuesin',()=>$('toggleCatalog').click()));
       return;
     }
     const source = el('select');
@@ -375,6 +392,11 @@
     copy.append(el('p','population',graph.population));
     const right = el('div','guide-actions');
     right.append(source);
+    if (entry.guides.length===1) {
+      const badge=btn('meds',graph.source.version,()=>sources());
+      badge.prepend(icon('book'));
+      right.replaceChildren(badge);
+    }
     head.append(right);
     const bar = el('div','notice');
     const ref = btn('source','Burimi',()=>sources());
@@ -401,9 +423,15 @@
     entry = item;
     graph = data.pathways[id];
     $('directory').close();
+    if (focus) {
+      const url = new URL(location.href);
+      if (entry.guides && entry!==data.catalog[0]) url.searchParams.set('icd',entry.icd);
+      else url.searchParams.delete('icd');
+      history.replaceState(history.state,'',url);
+    }
     list();
     try {
-      if (graph) nodes = core.compile(data,graph);
+      nodes = graph ? core.compile(data,graph) : null;
       render(focus);
     } catch (error) {
       graph = null;
@@ -412,7 +440,8 @@
     }
   }
   function list() {
-    const items = data.catalog.filter(i => core.match(i,$('search').value,$('category').value));
+    const items = data.catalog.filter(i => core.match(i,$('search').value,$('category').value))
+      .sort((a,b)=>Number(!!b.guides)-Number(!!a.guides));
     $('count').textContent = items.length+' diagnoza';
     const c = $('catalog');
     c.replaceChildren();
@@ -434,6 +463,9 @@
   $('theme').onclick = () => setTheme(document.documentElement.dataset.theme !== 'dark');
   $('toggleCatalog').prepend(icon('search'));
   $('toggleCatalog').onclick = () => {
+    $('search').value = '';
+    $('category').value = '';
+    list();
     $('directory').showModal();
     $('search').focus();
   };
@@ -457,7 +489,7 @@
   async function load() {
     try {
       const response = await fetch('/api/auth',{credentials:'same-origin',cache:'no-store'});
-      if ([401,403].includes(response.status)) return location.replace('/login-v2.html?return=%2Fclinical-pathways.html');
+      if ([401,403].includes(response.status)) return location.replace('/login-v2.html?return='+encodeURIComponent(location.pathname+location.search));
       const session = await response.json();
       if (!response.ok || session.authenticated!==true) throw Error();
       verifiedSession = true;

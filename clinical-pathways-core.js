@@ -18,14 +18,18 @@
       date(graph.reviewUntil) && graph.reviewUntil >= now;
   }
   function match(item, query, category) {
-    const name = normalize([item.title, item.icd, item.category, item.id].join(' '));
+    const name = normalize([item.title, item.icd, item.category, item.id, item.aliases].join(' '));
     return (!category || item.category === category) && normalize(query).split(/\s+/).every(part => name.includes(part));
   }
   function term(data,graph,key) {
-    // The two guidelines define different measurement protocols. Never inherit across guidelines.
-    return data.classes[key] || (graph.id === 'nice' ? data.terms : graph.terms)?.[key];
+    // A pathway with its own formulary never inherits classes from hypertension.
+    return (graph.classes || data.classes)[key] || (graph.id === 'nice' ? data.terms : graph.terms)?.[key];
   }
   function reference(graph, ref) {
+    if (graph.id === 'ng17') {
+      if (Object.hasOwn(graph.links,ref)) return graph.links[ref];
+      return /^1\.\d+\.\d+$/.test(ref) ? graph.source.url+'#ng17-'+ref.replaceAll('.','_') : null;
+    }
     return graph.id === 'nice' ? graph.source.url + '#ng136-' + ref.replaceAll('.','_') : graph.source.url;
   }
   const urlOK = value => /^https:\/\/[a-z0-9.-]+\//i.test(value || '');
@@ -39,11 +43,11 @@
     for (const n of graph.nodes) {
       if (!n.id || nodes.has(n.id) || !n.title || !n.body || !chapters.has(n.chapter) ||
         !['urgent','caution','action','decision','therapy','end'].includes(n.kind)) fail(n.id);
-      if (!n.refs?.length || n.refs.some(r => !r || (graph.id === 'nice' && !/^1\.[1-5]\.\d+$/.test(r)))) fail('source '+n.id);
+      if (!n.refs?.length || n.refs.some(r => !r || !urlOK(reference(graph,r)) || (graph.id === 'nice' && !/^1\.[1-5]\.\d+$/.test(r)))) fail('source '+n.id);
       for (const t of tokens(n.body + (n.details || ''))) {
         if (!t.key) { if (/[{}]/.test(t.label)) fail(n.id); continue; }
         const def = term(data,graph,t.key);
-        if (!def?.title || !def.body || !urlOK(def.url) || (def.atc && !data.meds[def.atc])) fail(t.key);
+        if (!def?.title || !def.body || !urlOK(def.url) || (def.atc && !(graph.meds || data.meds)[def.atc])) fail(t.key);
       }
       nodes.set(n.id, {...n, next:[]});
     }
@@ -71,6 +75,8 @@
   // Compare to official price-list evidence without shipping a second drug register.
   async function verifiedRow(data, atc, row, subtle = globalThis.crypto?.subtle) {
     const stamp = data.ks.index[atc]?.[row.pdid];
+    const insulin = {A10AB05:'insulin aspart',A10AE04:'insulin glargine'}[atc];
+    if (insulin && normalize(row.activeSubstance)!==insulin) return null;
     if (!subtle || !stamp || row.atc !== atc || row.qualityStatus !== 'published' ||
         !row.tradeName || !row.form || !row.strength || !row.activeSubstance ||
         (atc === 'C09DX04'

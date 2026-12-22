@@ -1,8 +1,17 @@
-# Clinical Pathways · hipertensioni arterial I10
+# Clinical Pathways · hipertensioni arterial I10 dhe diabeti mellitus tip 1 E10
 
-Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Vetëm hipertensioni ka diagrame për shqyrtim. Të dyja janë draft, pa miratim klinik ose signaturë. Çdo burim shfaqet në një infografikë të vetme në panelin e DRx. Koka e faqes përdor të njëjtin stil si Protokollet. Diagrami dhe shembujt e barnave janë në të njëjtën fletë, pa skeda ose hapa të fshehur. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
+Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Për shqyrtim ka dy diagrame për hipertensionin dhe një për diabetin tip 1. Të tria janë draft, pa miratim klinik ose signaturë. Kërko diagnozën ose përdor /clinical-pathways.html?icd=E10 për ta hapur direkt. Çdo burim shfaqet në një infografikë të vetme në panelin e DRx. Koka e faqes përdor të njëjtin stil si Protokollet. Diagrami dhe shembujt e barnave janë në të njëjtën fletë, pa skeda ose hapa të fshehur. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
 
-## Burimet dhe kufijtë
+## Diabeti mellitus tip 1 · E10
+
+- [NICE NG17](https://www.nice.org.uk/guidance/ng17/chapter/Recommendations) u botua më 26.08.2015 dhe shënon përditësimin e fundit më 17.08.2022. [Ndryshimi i dhjetorit 2026](https://www.nice.org.uk/guidance/ng17/chapter/update-information) hoqi rekomandimet për zgjedhjen e insulinës bazale. Shembulli i glarginës nuk përfaqëson renditje terapeutike.
+- Fleta mbulon të rritur ≥18 vjeç jashtë shtatzënisë. Ka 28 nyje dhe 34 lidhje të dukshme në një faqe. Urgjencat mbarojnë me ndërhyrjen ose referimin. Trajtimi spitalor i ketoacidozës, pediatria, shtatzënia, titrimi automatik dhe receta janë jashtë fushës së saj.
+- Hollësitë e triazhit përdorin NHS për [dyshimin e ri](https://www.nhs.uk/conditions/type-1-diabetes/symptoms/), [hipoglikeminë](https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/) dhe [ketoacidozën](https://www.nhs.uk/conditions/diabetic-ketoacidosis/). Pragjet e ketoneve orientohen nga NHS dhe nuk vendosin diagnozën. Për këmbën diabetike përdoret [NICE NG19](https://www.nice.org.uk/guidance/ng19/chapter/Recommendations) 1.3.3 dhe 1.4.1–2. Kriteret britanike për pajisjet kërkojnë verifikim vendor.
+- Monografitë britanike [Semglee](https://www.medicines.org.uk/emc/product/100785/smpc), [NovoRapid FlexPen](https://www.medicines.org.uk/emc/product/7920/smpc) dhe [GlucaGen HypoKit](https://www.medicines.org.uk/emc/product/1289/smpc) kanë secila formulimin, datën dhe burimin përkatës. Doza e insulinës është individuale. Vlera sipas peshës në §4.2 të NovoRapid përfshin të gjitha insulinat gjatë ditës. Glukagoni paraqitet vetëm për hipoglikemi të rëndë.
+- Dy rreshta shtesë nga lista e çmimeve e MSh-së, 2510 për aspart dhe 3733 për glarginë, kontrollohen edhe sipas substancës. Nuk u gjet dëshmi për glukagon në këtë listë. Asnjë përputhje nuk vërteton stokun ose autorizimin aktual.
+- Moduli `clinical-pathways-ng17.js` ruan grafikun, rendin, fjalorin, monografitë dhe lidhjet e E10 së bashku. Teksti i nyjes ripërdoret në fletë. Kontrollo lidhjet numerike kundrejt identifikuesve të seksioneve të NG17 dhe burimet plotësuese sipas etiketës.
+
+## Hipertensioni · burimet dhe kufijtë
 
 - [ESC 2024](https://doi.org/10.1093/eurheartj/ehae178) për të rritur jashtë shtatzënisë dhe periudhës pas lindjes. Korrigjimet [ehaf031](https://doi.org/10.1093/eurheartj/ehaf031) dhe [ehaf659](https://doi.org/10.1093/eurheartj/ehaf659) prekin materiale shtesë jashtë këtij diagrami ambulator.
 - [NICE NG136](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations), përditësuar më 26.02.2026. Përkufizimet e matjeve jashtë ordinancës, pragjet, trajtimi dhe objektivat janë të ndara nga ESC.
@@ -14,7 +23,7 @@ Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencav
 
 ## Mirëmbajtja
 
-Skedari `clinical-pathways-sheet.js` përcakton rendin, titrat e shkurtër dhe çelësat e klasave. Mbaj çdo nyje vetëm një herë dhe lidhi termat me fjalorin e burimit përkatës. Dozat dhe frekuenca lexohen nga monografitë. Lidhjet e diagramit lexohen nga grafi, përfshirë kalimet e gjata me numër. Testet kontrollojnë 32 nyje me 38 lidhje ESC dhe 40 nyje me 64 lidhje NICE.
+Për hipertensionin, skedari `clinical-pathways-sheet.js` përcakton rendin, titrat e shkurtër dhe çelësat e klasave. Mbaj çdo nyje vetëm një herë dhe lidhi termat me fjalorin e burimit përkatës. Dozat dhe frekuenca lexohen nga monografitë. Lidhjet e diagramit lexohen nga grafi, përfshirë kalimet e gjata me numër. Testet kontrollojnë 32 nyje me 38 lidhje ESC dhe 40 nyje me 64 lidhje NICE.
 
 Katalogu përcakton guides për çdo diagnozë. Grafi ruan burimin, kapitujt, popullatën, nyjet, kushtet e shfaqura në lidhje dhe fjalorin. Çdo referencë NICE lidhet me pikën konkrete. Për ESC jepen seksioni, figura ose tabela pranë lidhjes së artikullit. Validimi refuzon ciklet, termat pa burim dhe nyjet e paarritshme.
 

@@ -102,3 +102,60 @@ test('direct, unique guides link in the clinical sidebar before scripts run',()=
     assert.ok(html.lastIndexOf('/protokollet.html',i)>=0 && html.indexOf('/urgjencat.html',i)>i,page);
   }
 });
+
+const ng17 = require('../clinical-pathways-ng17');
+const dm1 = data.catalog.find(x=>x.id==='dm1');
+test('E10 is a separate draft with a complete, connected and referenced sheet',()=>{
+  assert.equal(dm1.guides[0],ng17.id);
+  for (const q of ['E10','type 1 diabetes','diabeti tip 1','T1DM']) assert.equal(core.match(dm1,q,'Endokrinologji'),true);
+  assert.equal(core.match(dm1,'E11',''),false);
+  assert.equal(core.approved(dm1,ng17),false);
+  const nodes=core.compile(data,ng17);
+  const ids=[...nodes.keys()].sort();
+  assert.deepEqual(ng17.sheet.rows.flat().sort(),ids);
+  assert.deepEqual(Object.keys(ng17.sheet.caption).sort(),ids);
+  for(const n of nodes.values()){
+    assert.ok(ng17.sheet.caption[n.id]);
+    for(const ref of n.refs) assert.match(core.reference(ng17,ref),/^https:\/\/www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk)\//);
+    if (n.kind==='urgent') assert.equal(n.next.length,0);
+    if (n.kind==='decision') assert.ok(n.next.length>=2);
+  }
+  assert.throws(()=>core.compile(data,{...ng17,links:{}}));
+  assert.equal(core.reference(ng17,'1.9.11'),ng17.source.url+'#ng17-1_9_11');
+  assert.equal(core.term(data,ng17,'ACEi'),undefined);
+  assert.equal(core.term(data,nice,'basal'),undefined);
+  assert.doesNotMatch(JSON.stringify(ng17),/Entresto|ARNI|HFrEF|ng136|hipertension/i);
+});
+test('acute E10 branches never advance to routine insulin dosing',()=>{
+  const nodes=core.compile(data,ng17);
+  const go=(id,label)=>nodes.get(id).next.find(e=>e.label===label).to;
+  assert.equal(go('triage','Dyshim për DKA'),'hospital');
+  assert.equal(go('swallow','Jo'),'rescue');
+  assert.equal(go('swallow','Po'),'oral');
+  assert.equal(go('risk','Po'),'contact');
+  for (const key of ['hospital','contact','rescue','oral']) assert.equal(nodes.get(key).next.length,0);
+  assert.match(nodes.get('rescue').body,/Asgjë nga goja.*1 mg në muskul.*10 minutash/);
+  assert.match(nodes.get('oral').body,/10–15/);
+  assert.match(nodes.get('goals').body,/5–7.*4–7.*90.*5–9/);
+  assert.match(ng17.sheet.note,/totale.*0,5–1,0.*të gjitha insulinat.*nuk është dozë fillestare/);
+  assert.match(nodes.get('regimen').body,/\{basal.*\+.*\{bolus/);
+  assert.deepEqual(ng17.sheet.examples,['basal','bolus','glucagon']);
+  for (const k of ng17.sheet.examples){
+    const m=ng17.meds[core.term(data,ng17,k).atc];
+    for(const field of ['form','indication','start','max','duration','frequency','renal','hepatic','pediatric','contra','interactions','monitor','date','url']) assert.ok(m[field]?.trim());
+    assert.ok(m.example.schedule);
+    if (k!=='glucagon') assert.doesNotMatch(m.example.amount,/\d/);
+  }
+});
+test('E10 checks local evidence for the exact substance, product, strength and form',async()=>{
+  for (const [atc,activeSubstance,pdid,tradeName,strength,index] of [
+    ['A10AE04','Insulin Glargine','7020','Semglee','100 Units/ml',3733],
+    ['A10AB05','Insulin aspart','844','NovoRapid Flex Pen','100 U/1 ml',2510]
+  ]) {
+    const row={atc,activeSubstance,pdid,tradeName,strength,form:'Solution for injection',qualityStatus:'published'};
+    assert.equal(await core.verifiedRow(data,atc,row),index);
+    for(const patch of [{strength:'300 Units/ml'},{activeSubstance:'Insulin lispro'},{qualityStatus:'draft'},{tradeName:'Other'},{form:'Solution for infusion'}])
+      assert.equal(await core.verifiedRow(data,atc,{...row,...patch}),null);
+  }
+  assert.equal(data.ks.index.H04AA01,undefined);
+});
