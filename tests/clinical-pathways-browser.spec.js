@@ -99,3 +99,30 @@ test('draft unavailable offline, including an open monograph',async({page,contex
   await expect(page.locator('.flow')).toHaveCount(0);
   await expect(page.locator('.empty')).toContainText('Pa internet');
 });
+test('all drug class cards show the example, amount and frequency in place',async({page})=>{
+  await visit(page);
+  const names = new Set();
+  for (const guide of ['esc','nice']) {
+    await page.selectOption('#guideline',guide);
+    for (const button of await page.locator('#doses .term').all()) {
+      const key=await button.getAttribute('data-term');
+      names.add(key);
+      const expected=await button.evaluate(el=>{
+        const d=window.DRxPathwayData;
+        const m=d.meds[d.classes[el.dataset.term].atc], ex=m.example || m.study;
+        return m.name+' · '+ex.amount+' · '+ex.times+' herë në ditë';
+      });
+      await button.click();
+      await expect(page.locator('#term-dialog .sample strong')).toHaveText(expected);
+      await page.keyboard.press('Escape');
+      await expect(button).toBeFocused();
+    }
+  }
+  expect([...names].sort()).toEqual(['ACEi','ARB','ARNI','CCB','MRA','TZD','alpha','beta','thiazide']);
+  await expect(page.locator('#cp-addRas [data-term=ACEi]')).toHaveCount(1);
+  await expect(page.locator('#cp-addCcb [data-term=CCB]')).toHaveCount(2);
+  await page.locator('#cp-ras [data-term=ARB]').last().click();
+  await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
+  await expect(page.locator('#term-dialog')).toContainText('Mos kombino ACEi me ARB');
+  await expect(page).toHaveURL('http://localhost/clinical-pathways.html');
+});

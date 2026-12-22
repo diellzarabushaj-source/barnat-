@@ -143,27 +143,44 @@
       field('Monitorimi',m.monitor),child,local);
     products(m,box);
   }
+  function exampleScope(key,m) {
+    if (m.indication) return m.indication;
+    if (m.study) return 'Dozë e studiuar në hipertension rezistent. Kërkohet vlerësim specialistik.';
+    const avoid = key==='ACEi' || key==='ARB' ? 'Shmang në shtatzëni. Mos kombino ACEi me ARB. ' : '';
+    return avoid+'Shembull i dozës fillestare individuale për hipertension te të rriturit. Doza në kombinim mund të ndryshojë.';
+  }
   function termButton(key,label) {
     const t = core.term(data,graph,key);
+    const m = data.meds[t.atc];
     const b = btn('term',label,() => {
-      const children = [el('p','',t.body)];
-      if (t.atc) {
-        const m = data.meds[t.atc];
+      const children = [];
+      if (m) {
         const open = btn('primary',m.name+' · SmPC dhe produktet',() => drug(m));
         open.append(icon('next'));
-        children.push(field('Përdorimi',m.indication || (key==='MRA' ? 'Hipertension rezistent me vlerësim specialistik. Jashtë indikacionit të SmPC-së së cituar.' : 'Hipertension te të rriturit. Shembulli i klasës është '+m.name+'.')), sample(m),
-          open,field('Kufizimet për '+m.name,m.contra),field('Monitorimi',m.monitor));
-      }
+        children.push(el('p','',exampleScope(key,m)),sample(m),open,field('Si vepron',t.body),
+          field('Kufizimet për '+m.name,m.contra),field('Monitorimi',m.monitor));
+      } else children.push(el('p','',t.body));
       children.push(link(t.atc ? 'Burimi · SmPC' : 'Burimi zyrtar',t.url));
       openPanel(t.title,...children);
     });
     b.dataset.term = key;
-    const m = data.meds[t.atc];
-    return annotate(b, m ? {title:t.title,body:(m.indication || '')+' '+exampleText(m)+' · '+(m.example || m.study).note} : t);
+    return annotate(b, m ? {title:t.title,body:exampleScope(key,m)+' '+exampleText(m)+' · '+(m.example || m.study).note} : t);
   }
-  function rich(text) {
-    const p = el('p');
-    for (const t of core.tokens(text)) p.append(t.key ? termButton(t.key,t.label) : t.label);
+  // Abbreviations can recur in a heading, caption or expanded note. Preserve
+  // the source wording and reuse the same class card at every occurrence.
+  function rich(text,tag='p') {
+    const p = el(tag);
+    for (const t of core.tokens(text)) {
+      if (t.key) {
+        p.append(termButton(t.key,t.label));
+        continue;
+      }
+      for (const word of t.label.split(/\b(ACEi|ARB|CCB|MRA|TZD|ARNI|beta-bllokues(?:i|in)?)\b/g)) {
+        if (!word) continue;
+        const key = word.startsWith('beta-bllokues') ? 'beta' : word;
+        p.append(Object.hasOwn(data.classes,key) ? termButton(key,word) : word);
+      }
+    }
     return p;
   }
   // Each stage has one permanent place on the sheet. A branch scrolls to it.
@@ -291,8 +308,8 @@
         more.setAttribute('aria-label','Detajet · '+n.title);
         const plain = core.tokens(n.details || n.body).map(t=>t.label).join('');
         annotate(more,{title:n.title,body:plain});
-        const h=el('h3','',n.title);
-        h.prepend(icon(n.kind));
+        const h=el('h3');
+        h.append(icon(n.kind),rich(n.title,'span'));
         heading.append(seq,h,more);
         card.append(heading,rich(layout.caption[id]));
         const exits = el('div','exits');
