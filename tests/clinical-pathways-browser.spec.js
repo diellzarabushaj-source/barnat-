@@ -22,7 +22,7 @@ test.beforeEach(async ({page}) => {
   });
 });
 const visit = async page => {
-  await page.goto('http://localhost/clinical-pathways.html');
+  await page.goto('http://localhost/clinical-pathways.html?icd=I10');
   await expect(page.locator('#path-title')).toHaveText('Hipertensioni arterial');
 };
 for (const width of [320,390,841,1280]) test('single sheet, glossary and source isolation at '+width,async ({page})=>{
@@ -60,7 +60,7 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await expect(page.locator('#cp-office .info')).toBeFocused();
   await click('.meds');
   await expect(page.locator('#doses')).toBeFocused();
-  await expect(page).toHaveURL('http://localhost/clinical-pathways.html');
+  await expect(page).toHaveURL('http://localhost/clinical-pathways.html?icd=I10');
   await click('#doses [data-term=TZD]');
   await click('dialog .primary');
   await expect(page.locator('.products .link')).toHaveCount(1);
@@ -88,9 +88,8 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await page.fill('#search','I10');
   await expect(page.locator('.item')).toHaveCount(1);
   await page.fill('#search','astma');
-  await click('.item');
-  await expect(page.locator('.node')).toHaveCount(0);
-  await expect(page.locator('.empty')).toBeVisible();
+  await expect(page.locator('.item')).toContainText('Në përgatitje');
+  await expect(page.locator('a.item,.node')).toHaveCount(0);
 });
 test('draft unavailable offline, including an open monograph',async({page,context})=>{
   await visit(page);
@@ -126,7 +125,7 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   await page.locator('#cp-ras [data-term=ARB]').last().click();
   await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
   await expect(page.locator('#term-dialog')).toContainText('Mos kombino ACEi me ARB');
-  await expect(page).toHaveURL('http://localhost/clinical-pathways.html');
+  await expect(page).toHaveURL('http://localhost/clinical-pathways.html?icd=I10&source=nice');
 });
 for (const width of [320,1280]) test('adult E10 sheet, emergency branches and isolated formulary at '+width,async({page,context})=>{
   await page.setViewportSize({width,height:820});
@@ -168,4 +167,82 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await context.setOffline(true);
   await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
   await expect(page.locator('.empty')).toContainText('Pa internet');
+});
+
+const libraryUrl='http://localhost/clinical-pathways.html';
+for (const width of [320,390,1024,1366]) test('chapter picker and continuous reader at '+width,async({page})=>{
+  await page.setViewportSize({width,height:850});
+  await page.goto(libraryUrl);
+  await expect(page.locator('#directory')).toBeVisible();
+  await expect(page.locator('#detail')).toBeHidden();
+  await expect(page.locator('#chapterTotal')).toHaveText('10');
+  await expect(page.locator('#catalog .item')).toHaveCount(27);
+  await expect(page.locator('#catalog a')).toHaveCount(2);
+  const category='Endokrinologji';
+  if (width>980) {
+    await page.locator('#chapters [data-category="'+category+'"]').click();
+    await expect(page.locator('#chapters [aria-pressed=true]')).toContainText(category);
+  } else await page.selectOption('#category',category);
+  await expect(page.locator('#catalog .item')).toHaveCount(4);
+  await expect(page.locator('#diseaseHeading')).toHaveText(category);
+  await page.locator('[data-show=diagram]').click();
+  await expect(page.locator('.item')).toHaveCount(1);
+  await page.locator('a[data-disease=dm1]').click();
+  await expect(page).toHaveURL(libraryUrl+'?icd=E10');
+  await expect(page.locator('#directory')).toBeHidden();
+  await expect(page.locator('#routeTitle')).toHaveText('Diabeti mellitus tip 1');
+  await expect(page.locator('.chapter-button')).toHaveText(category);
+  await page.selectOption('#sectionPicker','cp-regimen');
+  await expect(page.locator('#cp-regimen')).toBeFocused();
+  await expect(page.locator('#cp-regimen')).toBeInViewport();
+  await expect(page.locator('#sectionPicker')).toHaveValue('cp-regimen');
+  await expect(page.locator('.node')).toHaveCount(28);
+  await page.selectOption('#sectionPicker','doses');
+  await expect(page.locator('#doses')).toBeFocused();
+  await expect(page.locator('#sectionPicker')).toHaveValue('doses');
+  await page.goBack();
+  await expect(page.locator('#directory')).toBeVisible();
+  await expect(page.locator('#category')).toHaveValue(category);
+  await expect(page.locator('.item')).toHaveCount(1);
+  await page.goForward();
+  await expect(page.locator('#path-title')).toHaveText('Diabeti mellitus tip 1');
+  await page.locator('.chapter-button').click();
+  await expect(page.locator('.item')).toHaveCount(4);
+  await page.locator('[data-show=pending]').click();
+  await expect(page.locator('.item')).toHaveCount(3);
+  await expect(page.locator('#catalog a,.flow')).toHaveCount(0);
+  await page.fill('#search','I10');
+  await page.locator('.cp-no-results button').click();
+  await expect(page.locator('#catalog .item')).toHaveCount(27);
+  await page.fill('#search','hipertension');
+  await page.locator('a.item').click();
+  await expect(page.locator('#sectionPicker')).toHaveValue('cp-start');
+  await expect(page.locator('.node')).toHaveCount(32);
+  await page.selectOption('#guideline','nice');
+  await page.reload();
+  await expect(page.locator('#guideline')).toHaveValue('nice');
+  await expect(page.locator('#sectionPicker')).toHaveValue('cp-triage');
+  await expect(page.locator('.node')).toHaveCount(40);
+  await page.locator('.library-button').click();
+  await expect(page.locator('#category')).toHaveValue('');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('unsupported or missing diagnosis never displays a different clinical diagram',async({page})=>{
+  await page.goto(libraryUrl+'?icd=E11');
+  await expect(page.locator('.item')).toHaveCount(1);
+  await expect(page.locator('.item')).toContainText('Në përgatitje');
+  await expect(page.locator('.flow,a.item')).toHaveCount(0);
+  await page.goto(libraryUrl+'?icd=XYZ');
+  await expect(page.locator('.cp-no-results')).toBeVisible();
+  await expect(page.locator('.flow')).toHaveCount(0);
+  await page.locator('#clearSearch').click();
+  await page.locator('#theme').click();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#search')).toBeFocused();
+  await page.fill('#search','T1DM');
+  await page.locator('a.item').click();
+  await expect(page.locator('#path-title')).toHaveText('Diabeti mellitus tip 1');
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#search')).toBeFocused();
+  await expect(page.locator('#search')).toHaveValue('');
 });

@@ -159,3 +159,19 @@ test('E10 checks local evidence for the exact substance, product, strength and f
   }
   assert.equal(data.ks.index.H04AA01,undefined);
 });
+test('directory covers each specialty and diagnosis once and keeps the source order intact',()=>{
+  const ids=data.catalog.map(i=>i.id);
+  const all=core.directory(data.catalog);
+  assert.equal(all.length,ids.length);
+  assert.equal(new Set(all.map(i=>i.icd)).size,ids.length);
+  const chapters=[...new Set(all.map(i=>i.category))];
+  assert.equal(chapters.length,10);
+  assert.deepEqual(chapters.flatMap(c=>Array.from(core.directory(data.catalog,'',c),i=>i.id)).sort(),Array.from(ids).sort());
+  assert.deepEqual(Array.from(core.directory(data.catalog,'','','diagram'),i=>i.icd),['E10','I10']);
+  assert.equal(core.directory(data.catalog,'tip 2','Endokrinologji','pending').length,1);
+  assert.equal(core.directory(data.catalog,'E10','Kardiologji').length,0);
+  assert.equal(core.directory(data.catalog,'urgjence').length,4);
+  assert.equal(core.directory(data.catalog,'e panjohur').length,0);
+  assert.equal(core.directory(data.catalog,'','','diagram',()=>false).length,0);
+  assert.deepEqual(data.catalog.map(i=>i.id),ids);
+});

@@ -13,16 +13,16 @@
   <link rel="stylesheet" href="/drx-dashboard-stripe.css?v=drx-dashboard-stripe-v8-device-status-20261206">
   <script type="module" src="/drx-runtime-telemetry.js?v=20261009-rum-v1"></script>
   <script src="/sidebar-taxonomy-v3.js?v=sidebar-taxonomy-v10-device-status-20261206" data-drx-sidebar-taxonomy="1" defer></script>
-  <link rel="stylesheet" href="/clinical-pathways.css?v=e10v1">
-  <script defer src="/clinical-pathways-data.js?v=e10v1"></script>
-  <script defer src="/clinical-pathways-ng136.js?v=e10v1"></script>
-  <script defer src="/clinical-pathways-core.js?v=e10v1"></script>
-  <script defer src="/clinical-pathways-sheet.js?v=e10v1"></script>
-  <script defer src="/clinical-pathways-ng17.js?v=e10v1"></script>
-  <script defer src="/clinical-pathways.js?v=e10v1"></script>
+  <link rel="stylesheet" href="/clinical-pathways.css?v=catalog1">
+  <script defer src="/clinical-pathways-data.js?v=catalog1"></script>
+  <script defer src="/clinical-pathways-ng136.js?v=catalog1"></script>
+  <script defer src="/clinical-pathways-core.js?v=catalog1"></script>
+  <script defer src="/clinical-pathways-sheet.js?v=catalog1"></script>
+  <script defer src="/clinical-pathways-ng17.js?v=catalog1"></script>
+  <script defer src="/clinical-pathways.js?v=catalog1"></script>
 </head>
 <body>
-  <a class="sr-only" href="#detail">Kalo te udhëzuesi</a>
+  <a class="sr-only" href="#workspace">Kalo te përmbajtja</a>
   <div class="app-shell" id="appShell" aria-busy="true">
     <aside class="sidebar" id="sidebar" aria-label="Navigimi kryesor">
       <div class="sidebar-head">
@@ -89,14 +89,14 @@
 
     <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-    <main class="main-shell">
+    <main class="main-shell" id="workspace" tabindex="-1">
       <header class="topbar">
         <button class="icon-button menu-button" id="menuButton" type="button" aria-label="Hap menynë">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <div class="breadcrumbs" aria-label="Pozicioni aktual"><span>DRx</span><span class="crumb-sep">/</span><strong>Udhëzuesit klinikë</strong></div>
+        <div class="breadcrumbs" aria-label="Pozicioni aktual"><span>DRx</span><span class="crumb-sep">/</span><strong id="routeTitle">Udhëzuesit klinikë</strong></div>
         <div class="topbar-actions">
-          <button type="button" class="cp-action" id="toggleCatalog" aria-label="Kërko udhëzues" aria-haspopup="dialog"><span>Kërko</span></button>
+          <button type="button" class="cp-action" id="toggleCatalog" aria-label="Kërko udhëzues" aria-keyshortcuts="Control+k Meta+k" disabled><span>Kërko</span></button>
           <button id="theme" class="cp-action" type="button" aria-label="Ndrysho temën"></button>
           <span class="sync-pill"><span class="sync-dot"></span><span id="syncText">Duke u lidhur…</span></span>
           <button class="drx-profile-chip mi-profile-chip" id="profileButton" type="button" data-mi-profile-trigger aria-label="Hap profilin">
@@ -106,19 +106,51 @@
         </div>
       </header>
 
+      <section id="directory" aria-labelledby="catalog-title" hidden>
+        <header class="pl-feature">
+          <div class="pl-feature-content">
+            <div>
+              <h1 id="catalog-title" tabindex="-1">Udhëzuesit klinikë</h1>
+              <p>Zgjidh kapitullin dhe sëmundjen për të hapur diagramin klinik.</p>
+            </div>
+            <div class="pl-stats">
+              <div class="pl-stat"><strong id="chapterTotal"></strong><span>Kapituj</span></div>
+              <div class="pl-stat"><strong id="diseaseTotal"></strong><span>Diagnoza</span></div>
+              <div class="pl-stat"><strong id="guideTotal"></strong><span>Me diagram</span></div>
+            </div>
+          </div>
+        </header>
+        <div class="pl-searchbar" role="search">
+          <input id="search" type="search" placeholder="Kërko sëmundje ose ICD-10…" aria-label="Kërko sëmundje, kod ICD-10 ose kapitull" autocomplete="off" spellcheck="false" aria-controls="catalog">
+          <span class="pl-shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>K</kbd></span>
+          <button id="clearSearch" class="pl-clear-search" type="button" hidden>Pastro</button>
+        </div>
+        <div class="pl-layout">
+          <aside class="pl-side">
+            <h2 id="chapterHeading">Kapitujt klinikë</h2>
+            <nav id="chapters" class="pl-systems" aria-labelledby="chapterHeading"></nav>
+            <select id="category" aria-label="Kapitulli klinik" aria-controls="catalog"></select>
+          </aside>
+          <section class="pl-content" aria-labelledby="diseaseHeading">
+            <div class="pl-heading">
+              <div>
+                <h2 id="diseaseHeading">Sëmundjet</h2>
+                <p id="count" role="status" aria-live="polite"></p>
+              </div>
+              <div id="filters" class="pl-filters" role="group" aria-label="Filtro sipas përmbajtjes">
+                <button type="button" class="pl-filter" data-show="all">Të gjitha</button>
+                <button type="button" class="pl-filter" data-show="diagram">Me diagram</button>
+                <button type="button" class="pl-filter" data-show="pending">Në përgatitje</button>
+              </div>
+            </div>
+            <div id="catalog" class="pl-list"></div>
+          </section>
+        </div>
+      </section>
       <section id="detail" class="cp" tabindex="-1" aria-label="Udhëzuesi klinik"><p role="status">Po hapet udhëzuesi…</p></section>
       <noscript>Aktivizo JavaScript për diagramin.</noscript>
     </main>
   </div>
-  <dialog id="directory" class="cp" aria-labelledby="catalog-title">
-    <div class="dialog-head"><h2 id="catalog-title">Udhëzuesit klinikë</h2><button id="closeDirectory" aria-label="Mbyll kërkimin" type="button"></button></div>
-    <div id="filters">
-      <input id="search" type="search" placeholder="Diagnoza ose ICD-10" aria-label="Kërko diagnozë, ICD-10 ose kategori" autocomplete="off" autofocus>
-      <select id="category" aria-label="Specialiteti"><option value="">Të gjitha specialitetet</option></select>
-      <p id="count" role="status"></p>
-    </div>
-    <div id="catalog"></div>
-  </dialog>
   <dialog id="term-dialog" class="cp" aria-labelledby="term-title">
     <div class="dialog-head"><h2 id="term-title"></h2><button type="button" id="close" aria-label="Mbyll"></button></div>
     <div id="term-content"></div>
