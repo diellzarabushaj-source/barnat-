@@ -130,7 +130,7 @@
 
     /* Pikat janë pjesë e gjerësisë/lartësisë së heroit. */
     const WIDE = [[1.06, -.08], [.93, .05], [.80, .13], [.70, .15], [.605, .19], [.53, .31], [.475, .48], [.43, .66], [.375, .80], [.29, .885], [.17, .925], [.04, .915], [-.08, .87]];
-    const TALL = [[1.12, .56], [.95, .59], [.76, .60], [.55, .60], [.36, .60], [.19, .62], [.08, .665], [.03, .74], [-.03, .82], [-.16, .90]];
+    const TALL = [[1.12, .62], [.95, .645], [.76, .65], [.55, .65], [.36, .65], [.19, .665], [.08, .70], [.03, .76], [-.03, .83], [-.16, .90]];
 
     function along(t) {
       const f = clamp(t, 0, .9999) * (path.length - 3);
@@ -520,7 +520,13 @@
       enter.unobserve(entry.target);
       requestAnimationFrame(() => requestAnimationFrame(() => entry.target.classList.add('in')));
     }), { rootMargin:'0px 0px -24% 0px', threshold:.12 });
-    $$('.stage').forEach(stage => { close.observe(stage); if (still.matches) stage.classList.add('near', 'in'); else enter.observe(stage); });
+    $$('.stage').forEach(stage => {
+      close.observe(stage);
+      if (still.matches) stage.classList.add('near', 'in');
+      /* Heroi hyn menjëherë: në telefona të vegjël vetëm maja e laptopit është në ekran dhe vendi dukej bosh. */
+      else if (stage.dataset.stage === 'hero') { stage.classList.add('near'); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('in'))); }
+      else enter.observe(stage);
+    });
 
     const read = new IntersectionObserver(entries => entries.forEach(entry => {
       if (!entry.isIntersecting) return;
