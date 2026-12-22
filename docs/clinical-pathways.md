@@ -4,7 +4,9 @@ Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencav
 
 ## Zgjedhja e kapitullit dhe e sëmundjes
 
+- Faqja hapet me temën e çelët, pavarësisht nga cilësimi i pajisjes. Butoni me hënën në krye aktivizon temën e errët. Shtyp diellin për t’u kthyer te tema e çelët.
 - Në kompjuter zgjidh kapitullin majtas. Në telefon përdor listën mbi rezultatet. Çdo kapitull tregon numrin e diagnozave që përmban.
+- Shtyp shigjetën te **Kapitujt klinikë** për të minimizuar ose rihapur listën. Kërkimi, kapitulli i zgjedhur dhe filtrat mbeten aktivë kur e minimizon. Shfletuesi mban mend nëse paneli është i hapur apo i mbyllur gjatë përdorimit të së njëjtës skedë.
 - Kërko sipas emrit, sinonimit, kodit ICD-10 ose kapitullit. Ctrl+K ose Cmd+K hap kërkimin edhe nga diagrami. Teksti i kërkimit dhe filtrat qëndrojnë në kujtesën e faqes.
 - Filtri **Me diagram** shfaq 2 diagnozat që kanë fletë për shqyrtim. 25 të tjerat shënohen **Në përgatitje** dhe nuk hapin fletë bosh. Filtri tregon disponueshmërinë e diagramit. Miratimi klinik kontrollohet veçmas.
 - Lidhjet direkte janë `?icd=E10` për diabetin tip 1, `?icd=I10` për hipertensionin sipas ESC dhe `?icd=I10&source=nice` për NICE. Një kod pa diagram hap kërkimin për atë kod. Kthimi me butonin e shfletuesit nga fleta te katalogu ruan filtrat e zgjedhur.

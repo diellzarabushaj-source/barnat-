@@ -35,6 +35,7 @@
     file:'M6 2h8l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM14 2v6h5M8 13h8M8 17h6',
     search:'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
     moon:'M21 13a9 9 0 0 1-10-10 9.5 9.5 0 1 0 10 10Z',
+    sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
     close:'M6 6l12 12M18 6 6 18', next:'M4 12h16m-6-6 6 6-6 6',
     back:'M20 12H4m6-6-6 6 6 6', reset:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
     decision:'M12 2 22 12 12 22 2 12Z M10 10a2 2 0 1 1 3 1.7L12 13m0 2.8v.2',
@@ -634,6 +635,21 @@
     }
   }
   function initDirectory() {
+    const toggle=$('toggleChapters');
+    const key='drx.pathways.chaptersCollapsed';
+    function foldChapters(collapsed) {
+      $('chapters').hidden=category.hidden=collapsed;
+      toggle.setAttribute('aria-expanded',String(!collapsed));
+      toggle.title=collapsed?'Shfaq kapitujt klinikë':'Minimizo kapitujt klinikë';
+    }
+    let folded=false;
+    try { folded=sessionStorage.getItem(key)==='true'; } catch {}
+    foldChapters(folded);
+    toggle.onclick=()=>{
+      const collapsed=!category.hidden;
+      foldChapters(collapsed);
+      try { sessionStorage.setItem(key,String(collapsed)); } catch {}
+    };
     $('chapterTotal').textContent=categories.length;
     $('diseaseTotal').textContent=data.catalog.length;
     $('guideTotal').textContent=data.catalog.filter(hasDiagram).length;
@@ -668,10 +684,10 @@
   function setTheme(dark) {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     $('theme').setAttribute('aria-pressed',String(dark));
+    $('theme').title=dark?'Aktivizo temën e çelët':'Aktivizo temën e errët';
+    $('theme').replaceChildren(icon(dark?'sun':'moon'));
   }
-  const scheme = matchMedia('(prefers-color-scheme: dark)');
-  setTheme(scheme.matches);
-  $('theme').append(icon('moon'));
+  setTheme(false);
   $('theme').onclick = () => setTheme(document.documentElement.dataset.theme !== 'dark');
   initDirectory();
   $('menuButton').onclick=()=>$('sidebar').classList.add('is-open');

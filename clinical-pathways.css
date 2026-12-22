@@ -2,7 +2,8 @@
 :root{--cp-paper:#fff;--cp-bg:#f7f9fe;--cp-ink:#172448;--cp-sub:#52617c;--cp-rule:#dbe2f1;--cp-indigo:#4637ce;--cp-tint:#f0efff;--cp-red:#b62242;--cp-teal:#006f5f;--cp-gold:#91500b;--cp-dot:#dce2ee;--cp-wire:#8799bc}
 :root[data-theme=dark]{--cp-paper:#18233b;--cp-bg:#10192b;--cp-ink:#f3f6ff;--cp-sub:#c0cadf;--cp-rule:#394660;--cp-indigo:#bab3ff;--cp-tint:#2b2e54;--cp-red:#ffa3b5;--cp-teal:#71e4c8;--cp-gold:#ffbf77;--cp-dot:#2a3950;--cp-wire:#8497bb;--drx-shell-canvas:#18233b}
 html[data-theme=dark].drx-unified-sidebar .main-shell{background:var(--cp-paper)!important}
-html[data-theme=dark] .cp{color-scheme:dark}
+html[data-theme=light]{color-scheme:light}
+html[data-theme=dark] :is(.cp,#directory){color-scheme:dark}
 .cp{color:var(--cp-ink);font-size:14px;line-height:1.48;overflow-wrap:anywhere}
 .cp :is(h1,h2,h3,p){margin:0}.cp :is(h1,h2,h3){line-height:1.25;letter-spacing:-.025em}
 .cp button,.cp-action{color:inherit;border:none;cursor:pointer;background:none;padding:0;font:inherit}
@@ -132,7 +133,18 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 #directory .pl-searchbar:has(#clearSearch:not([hidden])) .pl-shortcut { display:none }
 #directory .pl-layout { grid-template-columns:minmax(205px,23%) minmax(0,1fr); gap:clamp(18px,2vw,32px); margin-top:24px }
 #directory .pl-side { top:78px; max-height:calc(100dvh - 95px); overflow:auto; scrollbar-width:thin; padding:3px }
-#chapterHeading { color:var(--cp-sub); font-size:11px }
+#chapterHeading { position:sticky; top:0; z-index:1; display:block; margin:0 0 5px; background:var(--cp-paper); color:var(--cp-sub); font-size:11px }
+#toggleChapters { display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%; min-height:38px; padding:0 9px; background:transparent; border:0; border-radius:10px; font:inherit; text-transform:inherit; letter-spacing:inherit; color:inherit; cursor:pointer }
+#toggleChapters svg { color:var(--cp-indigo) }
+#toggleChapters:hover,#toggleChapters[aria-expanded=false] { color:var(--cp-indigo); background:var(--cp-tint) }
+#toggleChapters:focus-visible { outline:2px solid var(--cp-indigo); outline-offset:-2px }
+#directory #chapters[hidden],#directory #category[hidden] { display:none }
+@media(min-width:981px) {
+  #directory .pl-layout:has(#chapters[hidden]) { grid-template-columns:44px minmax(0,1fr); gap:12px }
+  #toggleChapters[aria-expanded=false] { justify-content:center; padding:0 }
+  #toggleChapters[aria-expanded=false] span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #toggleChapters[aria-expanded=false] svg { transform:rotate(180deg) }
+}
 #chapters .pl-system { color:var(--cp-sub); padding:7px 9px; gap:9px; grid-template-columns:33px minmax(0,1fr) auto }
 #chapters .pl-system-icon { width:33px; height:33px; color:var(--cp-indigo); background:var(--cp-paper); border-color:var(--cp-rule) }
 #chapters .pl-system-name { font-size:13px; overflow-wrap:anywhere }
@@ -172,7 +184,10 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 @media (max-width:980px) {
   #directory .pl-layout { display:block; margin-top:16px }
   #directory .pl-side { max-height:none; position:static; display:flex; align-items:center; gap:12px; overflow:visible; margin:0 0 19px; padding:0 }
-  #chapterHeading { margin:0; flex:none }
+  #chapterHeading { position:static; margin:0; flex:none }
+  #toggleChapters { min-height:42px }
+  #toggleChapters svg { transform:rotate(90deg) }
+  #toggleChapters[aria-expanded=false] svg { transform:rotate(-90deg) }
   #directory #category { width:100%; min-width:0; border:1px solid var(--cp-rule); background:var(--cp-paper); color:var(--cp-ink); flex:1; display:block; font:inherit; font-size:15px; padding:11px 9px; border-radius:10px }
   #chapters { display:none }
 }
@@ -201,7 +216,7 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 }
 @media(max-width:600px){
   #directory .pl-side { display:block; margin-bottom:14px }
-  #directory #chapterHeading { display:block; margin:0 0 7px 2px }
+  #directory #chapterHeading { margin:0 }
   #directory .pl-heading { margin-bottom:12px; gap:10px }
   #directory .pl-heading>div:first-child { display:flex; width:100%; justify-content:space-between; align-items:center; gap:6px }
   #directory .pl-heading h2 { font-size:18px }
