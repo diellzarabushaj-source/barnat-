@@ -455,54 +455,73 @@ window.DRxPathwayData = {
   },
   "classes": {
     "ACEi": {
+      "eg": "enalapril",
+      "group": "Enalapril, ramipril, lisinopril, perindopril",
       "title": "Frenuesit e enzimës konvertuese të angiotenzinës",
       "body": "Ulin formimin e angiotenzinës II dhe çlirimin e aldosteronit. Mos i kombino me ARB.",
-      "atc": "C09AA05",
-      "url": "https://www.medicines.org.uk/emc/product/8065/smpc"
+      "atc": "C09AA02",
+      "also": "C09AA05",
+      "url": "https://www.medicines.org.uk/emc/product/2671/smpc"
     },
     "ARB": {
+      "eg": "losartan",
+      "group": "Losartan, valsartan, telmisartan, kandesartan",
       "title": "Bllokuesit e receptorëve të angiotenzinës II",
       "body": "Bllokojnë receptorin AT₁, duke ulur ngushtimin e enëve të gjakut. Mos i kombino me ACEi.",
       "atc": "C09CA01",
       "url": "https://www.medicines.org.uk/emc/product/7799/smpc"
     },
     "CCB": {
+      "eg": "amlodipinë",
+      "group": "Amlodipinë, lerkanidipinë",
       "title": "Bllokuesit e kanaleve të kalciumit",
       "body": "Amlodipina, një dihidropiridinë, ul hyrjen e kalciumit në muskulaturën e lëmuar të arterieve dhe i zgjeron ato.",
       "atc": "C08CA01",
       "url": "https://www.medicines.org.uk/emc/product/4717/smpc"
     },
     "thiazide": {
+      "eg": "indapamid",
+      "group": "Indapamid",
       "title": "Diuretikët e ngjashëm me tiazidet",
       "body": "Indapamidi ul ripërthithjen e natriumit në veshka dhe rrit nxjerrjen e tij me urinën.",
       "atc": "C03BA11",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
     },
     "TZD": {
+      "eg": "indapamid",
+      "group": "Hidroklorotiazid, indapamid",
       "title": "Diuretikë tiazidikë ose të ngjashëm me tiazidet",
       "body": "Rrisin nxjerrjen e natriumit në urinë. Indapamidi është diuretik i ngjashëm me tiazidet.",
       "atc": "C03BA11",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
     },
     "MRA": {
+      "eg": "spironolakton",
+      "group": "Spironolakton, eplerenon",
       "title": "Antagonistët e receptorit mineralokortikoid",
       "body": "Spironolaktoni bllokon veprimin e aldosteronit dhe ul humbjen e kaliumit. Rreziku i hiperkalemisë rritet në dëmtim renal.",
       "atc": "C03DA01",
       "url": "https://www.medicines.org.uk/emc/product/12015/smpc"
     },
     "alpha": {
+      "eg": "doksazosin",
+      "group": "Doksazosin",
       "title": "Alfa-bllokuesit",
       "body": "Bllokon në mënyrë selektive receptorët α1 adrenergjikë, zgjeron enët e gjakut dhe ul presionin arterial.",
       "atc": "C02CA04",
       "url": "https://www.medicines.org.uk/emc/product/4076/smpc"
     },
     "beta": {
+      "eg": "bisoprolol",
+      "group": "Bisoprolol, metoprolol, nebivolol",
       "title": "Beta-bllokuesit",
       "body": "Bllokon në mënyrë selektive receptorët β1, ngadalëson ritmin e zemrës dhe ul aktivitetin e reninës plazmatike. Mekanizmi i plotë antihipertensiv mbetet i paqartë.",
       "atc": "C07AB07",
       "url": "https://www.medicines.org.uk/emc/product/14905/smpc"
     },
     "ARNI": {
+      "eg": "sakubitril/valsartan",
+      "group": "Sakubitril/valsartan",
       "title": "Frenues i neprilizinës dhe bllokues i receptorit të angiotenzinës II",
       "body": "Sakubitrili pengon zbërthimin e peptideve natriuretike. Valsartani bllokon receptorin AT₁. Kjo kartelë vlen vetëm për insuficiencë kardiake simptomatike kronike me fraksion ejeksioni të reduktuar te të rriturit.",
       "atc": "C09DX04",
@@ -510,6 +529,29 @@ window.DRxPathwayData = {
     }
   },
   "meds": {
+    "C09AA02": {
+      "atc": "C09AA02",
+      "name": "Enalapril",
+      "form": "Tabletë orale 5 mg",
+      "start": "Në hipertension të lehtë 5–10 mg/ditë. Sipas shkallës së hipertensionit deri në 20 mg/ditë. Me diuretik në dozë të lartë, mungesë kripe ose lëngjesh, hipertension renovaskular ose të rëndë, 5 mg/ditë ose më pak nën mbikëqyrje.",
+      "max": "Doza e zakonshme e mbajtjes është 20 mg/ditë. Maksimumi 40 mg/ditë.",
+      "frequency": "Një herë në ditë, me ose pa ushqim.",
+      "duration": "Trajtim mirëmbajtjeje pa afat të përcaktuar në SmPC.",
+      "pediatric": "SmPC-ja jep dozë sipas peshës për fëmijët që gëlltisin tableta. Kërkohet protokoll pediatrik.",
+      "renal": "Sipas klirensit të kreatininës në mL/min. Mbi 30 deri nën 80, fillo me 5–10 mg/ditë. Mbi 10 deri në 30, fillo me 2,5 mg/ditë. Në 10 ose më pak, 2,5 mg në ditët e dializës.",
+      "hepatic": "SmPC-ja nuk jep dozë të veçantë. Ndërprite në verdhëz ose rritje të theksuar të enzimave të mëlçisë.",
+      "contra": "Alergji ndaj ACEi, histori angioedeme nga ACEi, angioedemë e trashëguar ose idiopatike. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III. Kujdes i veçantë në stenozë të arterieve renale.",
+      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe antiinflamatorët josteroidë.",
+      "monitor": "Presioni arterial, kaliumi dhe funksioni renal para fillimit dhe gjatë trajtimit, sidomos pas rritjes së dozës.",
+      "source": "SmPC UK · Enalapril Maleate Tablets 5 mg · Dexcel · §§4.1–4.6",
+      "url": "https://www.medicines.org.uk/emc/product/2671/smpc",
+      "date": "2026-01-27",
+      "example": {
+        "amount": "5 mg",
+        "times": 1,
+        "note": "Fillimi në hipertension të lehtë, 5–10 mg. Doza e mbajtjes zakonisht 20 mg."
+      }
+    },
     "C09AA05": {
       "atc": "C09AA05",
       "name": "Ramipril",
@@ -988,6 +1030,54 @@ window.DRxPathwayData = {
         "7128": [
           3660,
           "b1c5beb7a7184a78caf81f323698095f122ba99964aa12dc4b5d42241164ca92"
+        ]
+      },
+      "C09AA02": {
+        "1264": [
+          3168,
+          "b9fc12c187556e90f7d4136288e3e338a659f18ee7421eafcdfd541fd92a4328"
+        ],
+        "1324": [
+          2192,
+          "9d1ca012145251a3bcac79e1ff8bcd5ea0925a23135fb39ed3aca8e9aebd3416"
+        ],
+        "2750": [
+          2167,
+          "ce624b16756812ada9878b5da39325886d4062937ecb8631eb8f3f31216e9d3e"
+        ],
+        "3866": [
+          2747,
+          "7ea2f09a941eb75efdf21cbc2b318ee62e180d606a24e3d861a66f3ffb15823d"
+        ],
+        "4286": [
+          2863,
+          "b85af70b20efebbe4c26d51e19cbb6101a9fe40f2bf2f665a1806da227c4f69f"
+        ],
+        "4288": [
+          2862,
+          "4ffabcc8e1042d97110cb1fbbfc402781825e67aa5f4029d080a07ad6b2d7d16"
+        ],
+        "4291": [
+          2861,
+          "603b041d851ee9200f2ca1db09a5d1735b3c0f7e2f93a20d71ed0e91269fa153"
+        ],
+        "4332": [
+          1946,
+          "ea19aeef3e327ff9b902e56336b97024037ae68c962c715e53ba6b610e52d976"
+        ],
+        "4336": [
+          1945,
+          "01dab65d4b88f1ce4f6e1ad57e3350e253f1c8325ea0d7ed12138e60db927ef7"
+        ],
+        "4339": [
+          1944,
+          "4daa2f69ca746327f9171c240adfd3e70917d231c8d382a544b1083a82eede99"
+        ]
+      },
+      "A10AE06": {
+        "878": [
+          2514,
+          "260ca047bef50bf5262e4f936b4d7ff2885f9a29f610ccc06bd371c2705b756e"
         ]
       },
       "C09AA05": {

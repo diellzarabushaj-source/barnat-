@@ -53,7 +53,7 @@ test('no approval inherited by a draft or stale version',()=>{
   assert.ok(!core.approved(stamp,{...g,reviewedVersion:'old'},'2026-12-24'));
 });
 test('drug references and exact formulation evidence',async()=>{
-  assert.equal(Object.keys(data.meds).length,8);
+  assert.equal(Object.keys(data.meds).length,9);
   for (const m of Object.values(data.meds)) {
     assert.match(m.url,/^https:\/\/www\.medicines\.org\.uk\/emc\/product\/\d+\/smpc$/);
     for (const k of ['start','max','contra','interactions','frequency','duration','monitor','renal','hepatic','pediatric','form','date']) assert.ok(m[k]?.trim());
@@ -80,7 +80,7 @@ for (const g of [esc,nice]) test(g.id+' one caption per node and only hypertensi
 test('dose, frequency, indication boundaries and exact combination evidence',async()=>{
   const samples=Object.values(data.meds).map(m=>[m.atc,(m.example||m.study).amount,(m.example||m.study).times]);
   assert.deepEqual(samples,[
-    ['C09AA05','2,5 mg',1],['C09CA01','50 mg',1],['C08CA01','5 mg',1],['C03BA11','1,5 mg',1],
+    ['C09AA02','5 mg',1],['C09AA05','2,5 mg',1],['C09CA01','50 mg',1],['C08CA01','5 mg',1],['C03BA11','1,5 mg',1],
     ['C03DA01','25–50 mg',1],['C02CA04','1 mg',1],['C07AB07','5 mg',1],['C09DX04','49/51 mg',2]
   ]);
   assert.match(data.meds.C03DA01.study.url,/00257-3$/);
@@ -139,7 +139,7 @@ test('acute E10 branches never advance to routine insulin dosing',()=>{
   assert.match(nodes.get('goals').body,/5–7.*4–7.*90.*5–9/);
   assert.match(ng17.sheet.note,/totale.*0,5–1,0.*të gjitha insulinat.*nuk është dozë fillestare/);
   assert.match(nodes.get('regimen').body,/\{basal.*\+.*\{bolus/);
-  assert.deepEqual(ng17.sheet.examples,['basal','bolus','glucagon']);
+  assert.deepEqual(ng17.sheet.examples,['basal','ultra','bolus','glucagon']);
   for (const k of ng17.sheet.examples){
     const m=ng17.meds[core.term(data,ng17,k).atc];
     for(const field of ['form','indication','start','max','duration','frequency','renal','hepatic','pediatric','contra','interactions','monitor','date','url']) assert.ok(m[field]?.trim());
@@ -150,7 +150,8 @@ test('acute E10 branches never advance to routine insulin dosing',()=>{
 test('E10 checks local evidence for the exact substance, product, strength and form',async()=>{
   for (const [atc,activeSubstance,pdid,tradeName,strength,index] of [
     ['A10AE04','Insulin Glargine','7020','Semglee','100 Units/ml',3733],
-    ['A10AB05','Insulin aspart','844','NovoRapid Flex Pen','100 U/1 ml',2510]
+    ['A10AB05','Insulin aspart','844','NovoRapid Flex Pen','100 U/1 ml',2510],
+    ['A10AE06','Insulin degludec','878','Tresiba','100 U/ml',2514]
   ]) {
     const row={atc,activeSubstance,pdid,tradeName,strength,form:'Solution for injection',qualityStatus:'published'};
     assert.equal(await core.verifiedRow(data,atc,row),index);
@@ -174,4 +175,105 @@ test('directory covers each specialty and diagnosis once and keeps the source or
   assert.equal(core.directory(data.catalog,'e panjohur').length,0);
   assert.equal(core.directory(data.catalog,'','','diagram',()=>false).length,0);
   assert.deepEqual(data.catalog.map(i=>i.id),ids);
+});
+
+const map = require('../clinical-pathways-map');
+const sheetOf = context.window.DRxSheets;
+const layouts = [[esc,sheetOf.esc],[nice,sheetOf.nice],[ng17,ng17.sheet]];
+for (const [g,layout] of layouts) test(g.id+' mind map keeps every step and link, without overlaps',()=>{
+  const ids=layout.branches.flatMap(b=>b.nodes);
+  assert.deepEqual(Array.from(ids).sort(),Array.from(g.nodes,n=>n.id).sort());
+  const parts=layout.branches.map(b=>map.structure(b,g.edges));
+  const inner=parts.flatMap(p=>p.inner);
+  for (const part of parts) {
+    assert.deepEqual([...part.order].sort(),Array.from(part.branch.nodes).sort());
+    part.order.forEach((id,i)=>{ if (part.parent[id]) assert.ok(part.order.indexOf(part.parent[id])<i); });
+  }
+  // Closed cards, open cards and one very tall card.
+  const title=new Map(g.nodes.map(n=>[n.id,n.title.length]));
+  for (const size of [id=>({w:204,h:50+22*Math.ceil(title.get(id)/20)}),()=>({w:312,h:280}),id=>({w:312,h:id===ids[2]?900:90})]) {
+    const plan=map.arrange(parts,{w:220,h:110},(id,pill)=>pill?{w:130,h:46}:size(id),{w:1200,h:900});
+    const boxes=[...Object.entries(plan.boxes),...Object.entries(plan.pills),['hub',plan.hub]];
+    assert.equal(Object.keys(plan.boxes).length,g.nodes.length);
+    boxes.forEach(([a,p],i)=>{
+      assert.ok(p.x+plan.dx>=0 && p.y+plan.dy>=0 && p.x+plan.dx+p.w<=plan.w+1 && p.y+plan.dy+p.h<=plan.h+1,a);
+      for (const [b,q] of boxes.slice(i+1)) assert.ok(p.x>=q.x+q.w || q.x>=p.x+p.w || p.y>=q.y+q.h || q.y>=p.y+p.h,a+' × '+b);
+    });
+    const drawn=plan.wires.filter(w=>w.from).map(w=>w.from+'>'+w.to);
+    assert.deepEqual(drawn.sort(),Array.from(inner,e=>e.from+'>'+e.to).sort());
+    assert.equal(plan.wires.filter(w=>w.trunk).length,parts.length);
+    assert.ok(plan.wires.every(w=>!/NaN|undefined/.test(w.d)));
+    const known=map.arrange(parts,{w:220,h:110},(id,pill)=>pill?{w:130,h:46}:size(id),{w:1200,h:900},2);
+    assert.equal(known.right,2);
+  }
+  assert.ok(g.edges.length>inner.length);
+});
+test('E10 short text keeps every number of the full text and adds none',()=>{
+  const numbers=text=>[...new Set(core.tokens(text).map(t=>t.label).join('').match(/\d+(?:,\d+)?/g) || [])].sort();
+  for (const n of ng17.nodes) {
+    const full=numbers(n.body+' '+(n.details || '')+' '+n.title), short=numbers(ng17.sheet.caption[n.id]);
+    assert.deepEqual(short.filter(x=>!full.includes(x)),[],n.id);
+    assert.deepEqual(numbers(n.body).filter(x=>!short.includes(x) && !numbers(n.title).includes(x)),[],n.id);
+  }
+});
+test('hypertension short text adds no number and keeps those of the full text',()=>{
+  const numbers=text=>[...new Set(core.tokens(text).map(t=>t.label).join('').match(/\d+(?:,\d+)?/g) || [])];
+  // Written out as words in the full text, or repeated from the question that leads to the step.
+  const known={esc:{severe:['1'],prompt:['1'],outside:['140','90']},nice:{}};
+  for (const [g,layout] of layouts.slice(0,2)) for (const n of g.nodes) {
+    const full=numbers(n.body+' '+(n.details || '')+' '+n.title), short=numbers(layout.caption[n.id]);
+    const differs=[...short.filter(x=>!full.includes(x)),...numbers(n.body).filter(x=>!short.includes(x) && !numbers(n.title).includes(x))];
+    assert.deepEqual(differs,known[g.id][n.id] || [],g.id+' '+n.id);
+  }
+});
+test('every medicine group names one example from its own formulary',async()=>{
+  for (const [classes,meds] of [[data.classes,data.meds],[ng17.classes,ng17.meds]]) for (const [key,c] of Object.entries(classes)) {
+    assert.ok(c.eg,key);
+    const m=meds[c.atc];
+    // The example beside the name is the medicine whose dose opens. The Albanian spelling differs in c and x.
+    const plain=text=>text.toLowerCase().replaceAll('x','ks').replaceAll('c','k');
+    assert.ok(plain([m.name,m.source].join(' ')).includes(plain(c.eg).slice(0,6)),key);
+    if (c.also) assert.ok(meds[c.also]);
+  }
+  assert.equal(data.classes.ACEi.eg,'enalapril');
+  assert.equal(data.classes.ARB.eg,'losartan');
+  assert.equal(core.same('Spironolaktoni','spironolakton'),true);
+  assert.equal(core.same('ARB','losartan'),false);
+  const row={atc:'C09AA02',activeSubstance:'Enalapril maleate',pdid:'4286',tradeName:'ENALAPRIL',strength:'5 mg',form:'Tablet',qualityStatus:'published'};
+  assert.equal(await core.verifiedRow(data,'C09AA02',row),2863);
+  assert.equal(await core.verifiedRow(data,'C09AA02',{...row,activeSubstance:'enalapril; hydrochlorothiazide'}),null);
+});
+test('insulin dosing: every row is explained, referenced and adds up',()=>{
+  const d=ng17.sheet.dosing;
+  const items=[...d.lines.items,...d.day.figures,d.meal.item,d.adjust.item,...d.cases.items];
+  assert.equal(new Set(items.map(i=>i.id)).size,items.length);
+  for (const i of items) {
+    assert.ok(i.title && i.more.length && i.refs.length,i.id);
+    for (const r of i.refs) assert.match(core.reference(ng17,r) || '',/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk)|pmc\.ncbi\.nlm\.nih\.gov|mydiabetesmyway\.scot\.nhs\.uk)\//,i.id+' '+r);
+    for (const [head,text] of i.more) {
+      assert.ok(head.trim() && text.trim());
+      for (const t of core.tokens(text)) if (t.key) assert.ok(core.term(data,ng17,t.key)?.url,t.key);
+    }
+    assert.ok((i.short || '').length<70,i.id);
+  }
+  assert.deepEqual(d.lines.items.map(i=>i.id),['first','second','third','emergency']);
+  const {basal,meal}=d.day.doses, total=70*0.5;
+  assert.equal(basal+3*meal,total);
+  assert.equal(basal,Math.floor(total/2));
+  const ratio=Math.round(500/total), factor=Math.round(100/total);
+  const [food,high,sum]=d.meal.item.sum.map(x=>Number(x[0]));
+  assert.deepEqual([ratio,factor,food,high,sum],[14,3,70/ratio,(13-7)/factor,food+high]);
+  const text=JSON.stringify(d);
+  assert.match(text,/Levemir \(detemir\): mos e fillo/);
+  assert.match(text,/nuk ka renditje zyrtare/);
+  assert.match(d.note,/Nuk janë dozë për një pacient/);
+  assert.doesNotMatch(text,/hipertension|ACEi/i);
+});
+test('text is split into one thought per line without losing a word',()=>{
+  const words=text=>text.replace(/[•\s]+/g,' ').trim();
+  for (const [,layout] of layouts) for (const text of Object.values(layout.caption)) {
+    const lines=core.lines(text);
+    assert.ok(lines.length);
+    assert.equal(words(lines.map(l=>l.text).join(' ')),words(text));
+  }
 });

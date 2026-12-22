@@ -25,6 +25,12 @@ const visit = async page => {
   await page.goto('http://localhost/clinical-pathways.html?icd=I10');
   await expect(page.locator('#path-title')).toHaveText('Hipertensioni arterial');
 };
+// The map shows titles; a click on a card opens its text.
+const open = async (page,id) => {
+  const face=page.locator('#cp-'+id+' .face');
+  if (await face.getAttribute('aria-expanded')==='false') await face.click({position:{x:30,y:24}});
+  await expect(page.locator('#cp-'+id+' .text')).toBeVisible();
+};
 for (const width of [320,390,841,1280]) test('single sheet, glossary and source isolation at '+width,async ({page})=>{
   await page.setViewportSize({width,height:855});
   await visit(page);
@@ -49,8 +55,12 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await expect(page.locator('.node')).toHaveCount(32);
   if (width>1000) {
     await expect(page.locator('.wires path').first()).toBeAttached();
-    await page.locator('#cp-office [data-term=measure]').hover();
-    await expect(page.locator('#tooltip')).toBeVisible();
+    // Any movement of the page closes the short explanation, so wait until the map stands still.
+    await expect(async()=>{
+      await page.mouse.move(2,2);
+      await page.locator('#cp-office [data-term=measure]').hover();
+      await expect(page.locator('#tooltip')).toBeVisible({timeout:400});
+    }).toPass({timeout:8000});
     await page.keyboard.press('Escape');
     await expect(page.locator('#tooltip')).toBeHidden();
   }
@@ -114,7 +124,8 @@ test('all drug class cards show the example, amount and frequency in place',asyn
         return m.name+' · '+ex.amount+' · '+ex.times+' herë në ditë';
       });
       await button.click();
-      await expect(page.locator('#term-dialog .sample strong')).toHaveText(expected);
+      await expect(page.locator('#term-dialog .sample strong').first()).toHaveText(expected);
+      await expect(page.locator('#term-dialog .sample')).toHaveCount(key==='ACEi' ? 2 : 1);
       await page.keyboard.press('Escape');
       await expect(button).toBeFocused();
     }
@@ -122,6 +133,7 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   expect([...names].sort()).toEqual(['ACEi','ARB','ARNI','CCB','MRA','TZD','alpha','beta','thiazide']);
   await expect(page.locator('#cp-addRas [data-term=ACEi]')).toHaveCount(1);
   await expect(page.locator('#cp-addCcb [data-term=CCB]')).toHaveCount(2);
+  await open(page,'ras');
   await page.locator('#cp-ras [data-term=ARB]').last().click();
   await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
   await expect(page.locator('#term-dialog')).toContainText('Mos kombino ACEi me ARB');
@@ -141,7 +153,7 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await expect(page.locator('.node')).toHaveCount(28);
   await expect(page.locator('[data-to]')).toHaveCount(34);
   await expect(page.locator('#detail')).not.toContainText(/hipertension|ARNI|HFrEF|Ramipril/i);
-  await expect(page.locator('.flow #doses .med-row')).toHaveCount(3);
+  await expect(page.locator('.flow #doses .med-row')).toHaveCount(4);
   await page.locator('[data-to=swallow]').click();
   await page.locator('[data-to=rescue]').click();
   await expect(page.locator('#cp-rescue')).toBeFocused();
@@ -151,6 +163,7 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await page.locator('#term-dialog .primary').click();
   await expect(page.locator('.products')).toContainText('nuk u konfirmua');
   await page.keyboard.press('Escape');
+  await open(page,'regimen');
   await page.locator('#cp-regimen [data-term=basal]').click();
   await expect(page.locator('.sample strong')).toHaveText('Insulinë glargine · Dozë individuale · 1 herë në ditë');
   await page.locator('#term-dialog .primary').click();
@@ -167,6 +180,46 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await context.setOffline(true);
   await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
   await expect(page.locator('.empty')).toContainText('Pa internet');
+});
+
+for (const width of [320,1280]) test('insulin dosing: short rows, full explanation on click at '+width,async({page})=>{
+  await page.setViewportSize({width,height:820});
+  await page.goto('http://localhost/clinical-pathways.html?icd=E10');
+  const rows=page.locator('#doses [data-dose]');
+  await expect(rows).toHaveCount(12);
+  await expect(page.locator('#doses [data-dose=first]')).toContainText('Semglee + NovoRapid');
+  await expect(page.locator('#doses .figures')).toContainText('35');
+  for (const row of await rows.all()) {
+    await row.click();
+    await expect(page.locator('#term-dialog .explain .text p').first()).toBeVisible();
+    await expect(page.locator('#term-dialog .refs a').first()).toHaveAttribute('href',/^https:/);
+    await expect(page.locator('#term-dialog')).toContainText('Draft');
+    await page.keyboard.press('Escape');
+    await expect(row).toBeFocused();
+  }
+  await page.locator('[data-dose=lunch]').click();
+  await expect(page.locator('#term-dialog')).toContainText('70 g ÷ 14 = 5 njësi');
+  await page.keyboard.press('Escape');
+  await open(page,'regimen');
+  await expect(page.locator('#cp-regimen .text')).toContainText('bazale (Semglee) + analog i shpejtë para vakteve (NovoRapid)');
+  await page.locator('#cp-regimen .dose-link').click();
+  await expect(page.locator('#doses')).toBeFocused();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+test('a medicine group is followed once by a known example',async({page})=>{
+  await visit(page);
+  await page.locator('#cp-dual .face').press('Enter');
+  await expect(page.locator('#cp-dual .text')).toContainText('ACEi (enalapril) ose ARB (losartan)');
+  await expect(page.locator('#cp-dual .text')).toContainText('CCB (amlodipinë) ose diuretik tiazidik a i ngjashëm (indapamid)');
+  await page.locator('#cp-dual [data-term=ACEi]').click();
+  await expect(page.locator('#term-dialog')).toContainText('Enalapril, ramipril, lisinopril, perindopril');
+  await page.locator('#term-dialog .substance').click();
+  await expect(page.locator('#term-dialog')).toContainText('Ramipril · C09AA05');
+  await page.keyboard.press('Escape');
+  await page.goto('http://localhost/clinical-pathways.html?icd=I10&source=nice');
+  await open(page,'ras');
+  // ACEi and ARB come twice in the text, the examples only once.
+  await expect(page.locator('#cp-ras .text .eg')).toHaveText([' (enalapril)',' (losartan)']);
 });
 
 const libraryUrl='http://localhost/clinical-pathways.html';
@@ -290,4 +343,87 @@ test('unsupported or missing diagnosis never displays a different clinical diagr
   await page.keyboard.press('Control+k');
   await expect(page.locator('#search')).toBeFocused();
   await expect(page.locator('#search')).toHaveValue('');
+});
+
+// Mind map: what is on screen, measured from the page itself.
+const overlaps = page => page.evaluate(()=>{
+  const parts=[...document.querySelectorAll('.flow :is(.node,.hub,.pill)')].map(el=>({id:el.id || el.className,r:el.getBoundingClientRect()}));
+  const hit=[];
+  parts.forEach((a,i)=>parts.slice(i+1).forEach(b=>{
+    if (a.r.left<b.r.right-1 && b.r.left<a.r.right-1 && a.r.top<b.r.bottom-1 && b.r.top<a.r.bottom-1) hit.push(a.id+' × '+b.id);
+  }));
+  return hit;
+});
+const maps={esc:'?icd=I10',nice:'?icd=I10&source=nice',e10:'?icd=E10'};
+for (const [name,query] of Object.entries(maps)) test('the whole '+name+' map is visible, balanced and free of overlaps',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(libraryUrl+query);
+  await expect(page.locator('.wires .trunk').first()).toBeAttached();
+  expect(await overlaps(page)).toEqual([]);
+  const seen=await page.evaluate(()=>{
+    const map=document.querySelector('.map').getBoundingClientRect(), hub=document.querySelector('.hub').getBoundingClientRect();
+    const cards=[...document.querySelectorAll('.node')].map(n=>n.getBoundingClientRect());
+    const box={left:Math.min(...cards.map(r=>r.left)),right:Math.max(...cards.map(r=>r.right)),top:Math.min(...cards.map(r=>r.top)),bottom:Math.max(...cards.map(r=>r.bottom))};
+    return {inside:cards.every(r=>r.left>=map.left && r.right<=map.right && r.top>=map.top && r.bottom<=map.bottom),
+      left:cards.filter(r=>r.right<hub.left).length,right:cards.filter(r=>r.left>hub.right).length,
+      ratio:(box.right-box.left)/(box.bottom-box.top),title:Math.min(...[...document.querySelectorAll('.node h3')].map(h=>parseFloat(getComputedStyle(h).fontSize)))*(cards[0].width/document.querySelector('.node').offsetWidth)};
+  });
+  expect(seen.inside).toBe(true);
+  expect(seen.left).toBeGreaterThan(6);
+  expect(seen.right).toBeGreaterThan(6);
+  expect(seen.ratio).toBeGreaterThan(1);
+  expect(seen.ratio).toBeLessThan(2.4);
+  expect(seen.title).toBeGreaterThan(9);
+  await page.locator('.tool.texts').click();
+  await expect(page.locator('.cell.open')).toHaveCount(await page.locator('.node').count());
+  expect(await overlaps(page)).toEqual([]);
+  await page.locator('.tool.whole').click();
+  await expect(page.locator('.cell.open')).toHaveCount(0);
+});
+test('a card opens with the steps that lead to it; drag, keys and full screen move the map only',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1440,height:800});
+  await page.goto(libraryUrl+'?icd=E10');
+  await page.locator('#cp-rescue .face').click();
+  await expect(page.locator('.cell.open')).toHaveCount(3);
+  for (const id of ['triage','swallow','rescue']) await expect(page.locator('#cp-'+id+' .text')).toBeInViewport({ratio:1});
+  await expect(page.locator('#sectionPicker')).toHaveValue('cp-triage');
+  expect(await overlaps(page)).toEqual([]);
+  const at=()=>page.locator('.map').evaluate(m=>[m.scrollLeft,m.scrollTop]);
+  const from=await at(), empty=await page.locator('.map').boundingBox();
+  const spot=await page.locator('#cp-hospital .face').boundingBox();
+  await page.mouse.move(spot.x+40,spot.y+20);
+  await page.mouse.down();
+  await page.mouse.move(spot.x+140,spot.y-30,{steps:5});
+  await page.mouse.up();
+  const to=await at();
+  expect(from[0]-to[0]).toBeGreaterThan(60);
+  await expect(page.locator('#cp-hospital .face')).toHaveAttribute('aria-expanded','false');
+  expect(empty.width).toBeGreaterThan(600);
+  await page.locator('.map').focus();
+  await page.keyboard.press('0');
+  await expect(page.locator('.cell.open')).toHaveCount(0);
+  const zoom=await page.locator('.percent').textContent();
+  await page.keyboard.press('+');
+  await expect(page.locator('.percent')).not.toHaveText(zoom);
+  await page.locator('.tool.wide').click();
+  await expect(page.locator('.flow')).toHaveClass(/full/);
+  expect((await page.locator('.flow').boundingBox()).width).toBe(1440);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.flow')).not.toHaveClass(/full/);
+  await expect(page.locator('.tool.wide')).toBeFocused();
+});
+test('links between branches are named on both cards and drawn on demand',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1440,height:800});
+  await page.goto(libraryUrl+'?icd=E10');
+  await expect(page.locator('.bridges path')).toHaveCount(0);
+  await page.locator('#cp-goals .face').click();
+  await expect(page.locator('.bridges path')).toHaveCount(1);
+  await page.locator('#cp-goals .cross').click();
+  await expect(page.locator('#cp-response')).toBeFocused();
+  await expect(page.locator('#cp-response .from')).toContainText('Vjen nga');
+  await page.locator('#cp-response .origin-link').click();
+  await expect(page.locator('#cp-goals')).toBeFocused();
 });
