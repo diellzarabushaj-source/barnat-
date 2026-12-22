@@ -9,616 +9,364 @@
 <link rel="icon" href="/brand/drx-mark-on-light.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin-variable-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="landing.css?v=premium-20260930">
+<link rel="stylesheet" href="landing-story.css?v=20261222">
 <link rel="stylesheet" href="/drx-auth.css?v=home-dialog-20261031b">
 <link rel="stylesheet" href="/homepage-auth.css?v=home-dialog-20261031b">
+<script src="landing-story.js?v=20261222"></script>
 <script src="/remembered-accounts.js?v=20261107" defer></script>
 <script src="/homepage-auth.js?v=home-dialog-20261108a" defer></script>
 <script src="/entry-resume.js?v=remembered-session-20261106-accounts" defer></script>
 <link rel="stylesheet" href="/remembered-accounts.css?v=20261107">
 </head>
-<body class="lp">
-<div class="lp-scrollbg" aria-hidden="true"></div>
-
+<body class="lp st">
 <a class="lp-skip" href="#permbajtja">Kalo te përmbajtja</a>
 
-<div class="lp-mesh" aria-hidden="true"></div>
-
-<nav class="lp-nav" aria-label="Navigimi kryesor">
-    <div class="lp-shell lp-nav__row">
-      <a class="lp-nav__brand" href="landing.html" aria-label="DRx — faqja hyrëse">
-        <img class="drx-logo__img" src="/brand/drx-horizontal-on-light.svg" alt="DRx" width="102" height="30" decoding="async"><span class="lp-sr">DRx</span>
-      </a>
-
-      <div class="lp-nav__links" id="menu">
-        <a class="lp-nav__close" href="#" aria-label="Mbyll menynë">×</a>
-        <a class="lp-nav__link" href="#regjistri">Regjistri</a>
-        <a class="lp-nav__link" href="#dozologjia">Dozologjia</a>
-        <a class="lp-nav__link" href="#icd">ICD-10</a>
-        <a class="lp-nav__link" href="#protokollet">Protokollet</a>
-        <a class="lp-nav__link" href="#siguria">Siguria</a>
-        <a class="lp-nav__link" href="#pyetjet">Pyetjet</a>
-        <div class="lp-nav__cta">
-          <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
-          <a class="lp-btn lp-btn--secondary" href="login.html">Hyr në llogari</a>
-        </div>
-      </div>
-
-      <div class="lp-nav__actions">
-        <a class="lp-nav__link" href="login.html">Hyr</a>
-        <a class="lp-btn lp-btn--primary lp-btn--sm" href="login.html">Hap regjistrin</a>
-        <a class="lp-nav__toggle" href="#menu" aria-label="Hap menynë">
-          <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true">
-            <path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-        </a>
+<nav class="lp-nav st-nav" aria-label="Navigimi kryesor">
+  <div class="lp-shell lp-nav__row">
+    <a class="lp-nav__brand" href="landing.html" aria-label="DRx, faqja hyrëse">
+      <img class="drx-logo__img" src="/brand/drx-horizontal-on-light.svg" alt="DRx" width="102" height="30" decoding="async">
+    </a>
+    <div class="lp-nav__links" id="menu">
+      <a class="lp-nav__close" href="#" aria-label="Mbyll menynë">×</a>
+      <a class="lp-nav__link" href="#klasifikimi">Klasifikimi</a>
+      <a class="lp-nav__link" href="#recetat">Recetat</a>
+      <a class="lp-nav__link" href="#dozologjia">Dozologjia</a>
+      <a class="lp-nav__link" href="#protokollet">Protokollet</a>
+      <a class="lp-nav__link" href="#urgjencat">Urgjencat</a>
+      <a class="lp-nav__link" href="#pyetjet">Pyetjet</a>
+      <div class="lp-nav__cta">
+        <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
+        <a class="lp-btn lp-btn--secondary" href="login.html">Hyr në llogari</a>
       </div>
     </div>
+    <div class="lp-nav__actions">
+      <a class="lp-nav__link" href="login.html">Hyr</a>
+      <a class="lp-btn lp-btn--primary lp-btn--sm" href="login.html">Hap regjistrin</a>
+      <a class="lp-nav__toggle" href="#menu" aria-label="Hap menynë">
+        <svg width="18" height="14" viewBox="0 0 18 14" fill="none" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </a>
+    </div>
+  </div>
 </nav>
 
-<header class="lp-hero">
-  <div class="lp-shell lp-hero__body">
-    <div class="lp-hero__grid">
-      <div>
-        <span class="lp-eyebrow">Mjete klinike për mjekët</span>
-        <h1 class="lp-display-xxl">Barnat dhe mjetet klinike, në një vend.</h1>
-        <p class="lp-hero__lead">
-          Kërko barna sipas emrit ose substancës aktive, konsulto dozat dhe kodet ICD-10
-          dhe përgatit receta. DRx i bashkon këto mjete në një hapësirë të organizuar
-          për punën e përditshme të mjekut.
-        </p>
-        <div data-remembered-accounts></div>
-        <div class="lp-hero__cta">
-          <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
-          <a class="lp-btn lp-btn--secondary" href="#regjistri">Shiko funksionet</a>
-        </div>
-        <p class="lp-hero__note">
-          <span>Regjistri i barnave</span>
-          <span>Llogaritës dozash</span>
-          <span>Receta dhe analiza</span>
-          <span>Kërkim në shqip</span>
-        </p>
-      </div>
+<header class="st-hero" id="barnat">
+  <div class="st-mesh" aria-hidden="true"><canvas data-mesh></canvas></div>
+  <canvas class="st-wave" data-wave aria-hidden="true"></canvas>
+  <div class="lp-shell st-hero__copy">
+    <h1 data-fx="rise">Mbi 4 mijë barna, një kërkim.</h1>
+    <p class="st-lead" data-sweep>Shkruaj emrin, substancën ose kodin ATC dhe gjeje menjëherë mes 4.017 barnave. Dozat, diagnozat, recetat dhe protokollet janë në të njëjtin vend.</p>
+    <div data-remembered-accounts></div>
+    <div class="lp-hero__cta">
+      <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
+      <a class="lp-btn lp-btn--secondary" href="#klasifikimi">Shiko si punon</a>
     </div>
-
   </div>
-
-  <!-- Vija ECG: buza e poshtme e heroit, aty ku mesh-i dorëzohet te përmbajtja -->
-  <div class="lp-ecg" role="img" aria-label="Vijë elektrokardiografike që pulson">
-      <svg class="lp-ecg__svg" viewBox="0 0 1200 132" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <line class="lp-ecg__baseline" x1="0" y1="66" x2="1200" y2="66"/>
-        <path class="lp-ecg__trace" d="M0 66 H92 l14 0 l9 -7 l8 14 l7 -7 H196 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H360 l18 0 l9 -7 l8 14 l7 -7 H470 l24 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H640 l18 0 l9 -7 l8 14 l7 -7 H752 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H920 l18 0 l9 -7 l8 14 l7 -7 H1032 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H1200"/>
-        <path class="lp-ecg__glow"  d="M0 66 H92 l14 0 l9 -7 l8 14 l7 -7 H196 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H360 l18 0 l9 -7 l8 14 l7 -7 H470 l24 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H640 l18 0 l9 -7 l8 14 l7 -7 H752 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H920 l18 0 l9 -7 l8 14 l7 -7 H1032 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H1200"/>
-        <path class="lp-ecg__pulse" d="M0 66 H92 l14 0 l9 -7 l8 14 l7 -7 H196 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H360 l18 0 l9 -7 l8 14 l7 -7 H470 l24 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H640 l18 0 l9 -7 l8 14 l7 -7 H752 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H920 l18 0 l9 -7 l8 14 l7 -7 H1032 l22 0 l7 4 l6 -30 l9 62 l8 -40 l7 11 H1200"/>
-        <circle class="lp-ecg__beat" cx="230" cy="66" r="4" fill="#1f7779"/>
-      </svg>
-  </div>
-
-  <!-- Mockup i produktit: regjistri + kartela e dozës -->
-  <div class="lp-shell">
-    <div class="lp-mock">
-      <section class="lp-panel" aria-label="Pamje e regjistrit të barnave">
-        <div class="lp-panel__bar">
-          <span class="lp-panel__dot"></span>
-          <span class="lp-panel__title">Regjistri i barnave</span>
-          <span class="lp-panel__spacer"></span>
-          <span class="lp-panel__title lp-num">4.017 barna</span>
-        </div>
-        <div class="lp-panel__body">
-          <div class="lp-mockbar">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-              <circle cx="6" cy="6" r="4.6" stroke="#64748d" stroke-width="1.4"/>
-              <path d="M9.6 9.6 13 13" stroke="#64748d" stroke-width="1.4" stroke-linecap="round"/>
-            </svg>
-            <span>paracetamol</span>
-            <span class="lp-mockbar__hint">⌘K</span>
-          </div>
-
-          <div class="lp-mock-scroll">
-            <table class="lp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Bari</th>
-                  <th scope="col">ATC</th>
-                  <th scope="col">Forma</th>
-                  <th scope="col">Të rritur</th>
-                  <th scope="col">Fëmijë</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr class="is-selected">
-                  <td>
-                    <span class="lp-table__name">Paracetamol</span>
-                    <span class="lp-table__sub">paracetamolum · 500 mg</span>
-                  </td>
-                  <td class="lp-code lp-num">N02BE01</td>
-                  <td>Tabletë</td>
-                  <td><span class="lp-badge lp-badge--ok">Po</span></td>
-                  <td><span class="lp-badge lp-badge--ok">Po</span></td>
-                </tr>
-                <tr>
-                  <td>
-                    <span class="lp-table__name">Ibuprofen</span>
-                    <span class="lp-table__sub">ibuprofenum · 400 mg</span>
-                  </td>
-                  <td class="lp-code lp-num">M01AE01</td>
-                  <td>Tabletë</td>
-                  <td><span class="lp-badge lp-badge--ok">Po</span></td>
-                  <td><span class="lp-badge lp-badge--warn">Me kufizim</span></td>
-                </tr>
-                <tr>
-                  <td>
-                    <span class="lp-table__name">Amoksicilinë</span>
-                    <span class="lp-table__sub">amoxicillinum · 500 mg</span>
-                  </td>
-                  <td class="lp-code lp-num">J01CA04</td>
-                  <td>Kapsulë</td>
-                  <td><span class="lp-badge lp-badge--ok">Po</span></td>
-                  <td><span class="lp-badge lp-badge--ok">Po</span></td>
-                </tr>
-                <tr>
-                  <td>
-                    <span class="lp-table__name">Preparat pa dozë të publikuar</span>
-                    <span class="lp-table__sub">dozimi nuk është i disponueshëm</span>
-                  </td>
-                  <td class="lp-code lp-num">—</td>
-                  <td>Tretësirë</td>
-                  <td><span class="lp-badge lp-badge--none">Pa të dhëna</span></td>
-                  <td><span class="lp-badge lp-badge--none">Pa të dhëna</span></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <div class="lp-side">
-        <section class="lp-panel" aria-label="Kartela e dozës">
-          <div class="lp-panel__bar">
-            <span class="lp-panel__dot"></span>
-            <span class="lp-panel__title">Dozë pediatrike</span>
-          </div>
-          <div class="lp-panel__body">
-            <div class="lp-dose__row">
-              <span class="lp-dose__value lp-num">Doza</span>
-              <span class="lp-dose__unit">sipas skemës</span>
-            </div>
-            <div class="lp-dose__meta">
-              <div><span>Pesha</span><span>Në kilogramë</span></div>
-              <div><span>Forma</span><span>Sipas produktit</span></div>
-              <div><span>Sasia</span><span>Për një marrje</span></div>
-              <div><span>Intervali</span><span>Sipas skemës</span></div>
-            </div>
-            <p class="lp-dose__source">
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                <path d="M6 1 10.5 3v3.2c0 2.4-1.9 4.2-4.5 4.8-2.6-.6-4.5-2.4-4.5-4.8V3L6 1Z" stroke="#12b76a" stroke-width="1.2" stroke-linejoin="round"/>
-              </svg>
-              Burimet dhe shënimet e përdorimit
-            </p>
-          </div>
-        </section>
-
-        <section class="lp-panel" aria-label="Kodi ICD-10">
-          <div class="lp-panel__bar">
-            <span class="lp-panel__dot"></span>
-            <span class="lp-panel__title">ICD-10 · shqip</span>
-          </div>
-          <div class="lp-panel__body">
-            <div class="lp-dose__meta">
-              <div><span class="lp-code lp-num">J06.9</span><span>Infeksion akut i rrugëve të sipërme</span></div>
-              <div><span class="lp-code lp-num">J03.0</span><span>Tonsilit akut streptokoksik</span></div>
-              <div><span class="lp-code lp-num">R50.9</span><span>Temperaturë e paspecifikuar</span></div>
-            </div>
-          </div>
-        </section>
-      </div>
+  <div class="stage stage--hero" data-stage="hero" style="--atlas:url(images/landing/hero-pjese.a35d7186.webp)">
+    <div class="dev dev--laptop" style="left:11.15%;top:11.92%;width:64.3%;height:71.84%;--z:1">
+      <img class="dev__sh" src="images/landing/hero-laptop-hije.37d30dde.webp" alt="" style="left:-3.966%;top:60.022%;width:117.885%;height:42.539%" decoding="async">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Laptopi me regjistrin e barnave, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/hero-laptop.b6809e85.webp" alt="" width="1286" height="898" decoding="async" fetchpriority="high">
+          <img class="dev__scr is-on" src="images/landing/hero-laptop-barnat.195d6617.webp" srcset="images/landing/hero-laptop-barnat-s.e2b4d686.webp 560w, images/landing/hero-laptop-barnat.195d6617.webp 1100w" sizes="(max-width:999px) 58.4vw, 38.1vw" alt="" width="1100" height="691" style="left:18.066%;top:1.745%;width:76.983%;height:69.265%" decoding="async" fetchpriority="high">
+          <img class="dev__scr" data-src="images/landing/hero-laptop-atc.13939b52.webp" data-srcset="images/landing/hero-laptop-atc-s.94818dbc.webp 560w, images/landing/hero-laptop-atc.13939b52.webp 1100w" sizes="(max-width:999px) 58.4vw, 38.1vw" alt="" width="1100" height="691" style="left:18.066%;top:1.745%;width:76.983%;height:69.265%" decoding="async">
+          <img class="dev__scr" data-src="images/landing/hero-laptop-icd.53a05145.webp" data-srcset="images/landing/hero-laptop-icd-s.40693241.webp 560w, images/landing/hero-laptop-icd.53a05145.webp 1100w" sizes="(max-width:999px) 58.4vw, 38.1vw" alt="" width="1100" height="691" style="left:18.066%;top:1.745%;width:76.983%;height:69.265%" decoding="async">
+          <img class="dev__scr" data-src="images/landing/hero-laptop-protokollet.9cddb370.webp" data-srcset="images/landing/hero-laptop-protokollet-s.d93186e0.webp 560w, images/landing/hero-laptop-protokollet.9cddb370.webp 1100w" sizes="(max-width:999px) 58.4vw, 38.1vw" alt="" width="1100" height="691" style="left:18.066%;top:1.745%;width:76.983%;height:69.265%" decoding="async">
+        </span>
+      </button>
     </div>
+    <div class="dev dev--phone" style="left:76.8%;top:33.12%;width:14.4%;height:44.88%;--z:3">
+      <img class="dev__sh" src="images/landing/hero-phone-hije.5f65e817.webp" alt="" style="left:-76.389%;top:63.636%;width:225%;height:49.554%" decoding="async">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me regjistrin e barnave, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/hero-phone.8c816d8f.webp" alt="" width="288" height="561" decoding="async" fetchpriority="high">
+          <img class="dev__scr is-on" src="images/landing/hero-phone-barnat_m.62986437.webp" srcset="images/landing/hero-phone-barnat_m-s.34eb4583.webp 300w, images/landing/hero-phone-barnat_m.62986437.webp 555w" sizes="(max-width:999px) 16.4vw, 10.7vw" alt="" width="555" height="1101" style="left:1.736%;top:1.248%;width:96.354%;height:98.128%" decoding="async" fetchpriority="high">
+          <img class="dev__scr" data-src="images/landing/hero-phone-doza.3bd44a76.webp" data-srcset="images/landing/hero-phone-doza-s.d5865879.webp 300w, images/landing/hero-phone-doza.3bd44a76.webp 555w" sizes="(max-width:999px) 16.4vw, 10.7vw" alt="" width="555" height="1101" style="left:1.736%;top:1.248%;width:96.354%;height:98.128%" decoding="async">
+          <img class="dev__scr" data-src="images/landing/hero-phone-recetat_m.eb22bf63.webp" data-srcset="images/landing/hero-phone-recetat_m-s.2bbeb266.webp 300w, images/landing/hero-phone-recetat_m.eb22bf63.webp 555w" sizes="(max-width:999px) 16.4vw, 10.7vw" alt="" width="555" height="1101" style="left:1.736%;top:1.248%;width:96.354%;height:98.128%" decoding="async">
+          <img class="dev__scr" data-src="images/landing/hero-phone-urgjencat_m.673559af.webp" data-srcset="images/landing/hero-phone-urgjencat_m-s.630afcd2.webp 300w, images/landing/hero-phone-urgjencat_m.673559af.webp 555w" sizes="(max-width:999px) 16.4vw, 10.7vw" alt="" width="555" height="1101" style="left:1.736%;top:1.248%;width:96.354%;height:98.128%" decoding="async">
+        </span>
+      </button>
+    </div>
+    <span class="el el--cap" data-el="cap0" style="left:1.45%;top:84.08%;width:4.2%;height:3.36%;--z:5;--i:0"><i class="sh" style="left:80.952%;top:30.952%;width:35.714%;height:59.524%;background-size:3941.667% 4700%;background-position:19.74% 92.826%"></i><i class="ob" style="background-size:563.095% 1119.048%;background-position:83.033% 66.589%"></i></span>
+    <span class="el el--cap" data-el="cap1" style="left:7.1%;top:80.32%;width:5.65%;height:4.4%;--z:5;--i:1"><i class="sh" style="left:-5.31%;top:-45.455%;width:139.823%;height:160%;background-size:750.794% 1342.857%;background-position:58.293% 82.069%"></i><i class="ob" style="background-size:418.584% 854.545%;background-position:43.056% 48.434%"></i></span>
+    <span class="el el--cap" data-el="cap2" style="left:14.8%;top:82.88%;width:4.3%;height:5.04%;--z:5;--i:2"><i class="sh" style="left:-43.023%;top:-82.54%;width:180.233%;height:192.063%;background-size:762.903% 979.167%;background-position:72.019% 47.63%"></i><i class="ob" style="background-size:550% 746.032%;background-position:61.499% 3.44%"></i></span>
+    <span class="el el--cap" data-el="cap3" style="left:24.4%;top:84.24%;width:4.15%;height:5.52%;--z:5;--i:3"><i class="sh" style="left:-62.651%;top:-40.58%;width:202.41%;height:156.522%;background-size:705.97% 1093.023%;background-position:56.158% 66.745%"></i><i class="ob" style="background-size:569.88% 681.159%;background-position:3.59% 3.491%"></i></span>
+    <span class="el el--cap" data-el="cap4" style="left:34.85%;top:82.4%;width:5.65%;height:4.48%;--z:5;--i:4"><i class="sh" style="left:-38.053%;top:-71.429%;width:162.832%;height:196.429%;background-size:639.189% 1068.182%;background-position:3.509% 66.901%"></i><i class="ob" style="background-size:418.584% 839.286%;background-position:3.889% 48.551%"></i></span>
+    <span class="el el--cap" data-el="cap5" style="left:40.85%;top:87.52%;width:4.2%;height:3.52%;--z:5;--i:5"><i class="sh" style="left:-23.81%;top:-63.636%;width:146.429%;height:165.909%;background-size:965.306% 1620.69%;background-position:3.302% 96.825%"></i><i class="ob" style="background-size:563.095% 1068.182%;background-position:29.82% 66.901%"></i></span>
+    <span class="el el--cap" data-el="cap6" style="left:46.05%;top:84%;width:5.65%;height:4.56%;--z:5;--i:6"><i class="sh" style="left:-20.354%;top:-38.596%;width:171.681%;height:147.368%;background-size:606.41% 1382.353%;background-position:83.544% 81.881%"></i><i class="ob" style="background-size:418.584% 824.561%;background-position:32.5% 26.877%"></i></span>
+    <span class="el el--cap" data-el="cap7" style="left:56.6%;top:81.52%;width:4.55%;height:5.04%;--z:5;--i:7"><i class="sh" style="left:-59.341%;top:-34.921%;width:239.56%;height:146.032%;background-size:543.678% 1270.27%;background-position:32.124% 82.448%"></i><i class="ob" style="background-size:519.78% 746.032%;background-position:92.147% 3.44%"></i></span>
+    <span class="el el--cap" data-el="cap8" style="left:67.7%;top:82.48%;width:4.25%;height:5.36%;--z:5;--i:8"><i class="sh" style="left:-80%;top:-37.313%;width:242.353%;height:156.716%;background-size:576.829% 1119.048%;background-position:3.581% 83.411%"></i><i class="ob" style="background-size:556.471% 701.493%;background-position:32.216% 3.474%"></i></span>
+    <span class="el el--cap" data-el="cap9" style="left:75.85%;top:80.72%;width:4.95%;height:4.56%;--z:5;--i:9"><i class="sh" style="left:-59.596%;top:-128.07%;width:189.899%;height:271.93%;background-size:630.667% 758.065%;background-position:3.518% 27.206%"></i><i class="ob" style="background-size:477.778% 824.561%;background-position:68.984% 26.877%"></i></span>
+    <div class="st-views" role="group" aria-label="Pamja në laptop"><button type="button" data-view="0" aria-pressed="true">Barnat</button><button type="button" data-view="1" aria-pressed="false">Klasifikimi ATC</button><button type="button" data-view="2" aria-pressed="false">ICD-10</button><button type="button" data-view="3" aria-pressed="false">Protokollet</button></div>
   </div>
 </header>
 
 <main id="permbajtja">
-
-  <!-- Burimet -->
-  <section class="lp-band lp-band--tight lp-band--flushBottom" aria-label="Burimet e të dhënave">
+  <section class="st-sources" aria-label="Burimet e të dhënave">
     <div class="lp-shell">
-      <div class="lp-sources">
-        <span class="lp-sources__label">Burime dhe klasifikime</span>
-        <span class="lp-sources__item">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5 14 4.4v4.3c0 3.2-2.5 5.6-6 6.4-3.5-.8-6-3.2-6-6.4V4.4L8 1.5Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
-          Ministria e Shëndetësisë, Prishtinë
+      <p>Burime dhe klasifikime</p>
+      <ul>
+        <li>Regjistri i barnave i Kosovës</li>
+        <li>Ministria e Shëndetësisë, Prishtinë</li>
+        <li>Klasifikimi ATC</li>
+        <li>ICD-10 në shqip</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="st-atc" id="klasifikimi" aria-labelledby="t-atc">
+    <div class="lp-shell st-center">
+      <h2 id="t-atc" data-fx="sort">Çdo bar në rreshtin e vet.</h2>
+      <p class="st-lead" data-sweep>Klasifikimi ATC i ndan barnat në 14 grupe. Prek një shkronjë dhe rreshti i saj ngrihet.</p>
+    </div>
+    <div class="st-atc__scene">
+      <div class="stage stage--atc" data-stage="atc" style="--atlas:url(images/landing/atc-pjese.5b61ba18.webp)">
+    <div class="dev dev--laptop" style="left:27.625%;top:3.3%;width:44.75%;height:62.9%;--z:1">
+      <img class="dev__sh" src="images/landing/atc-laptop-hije.de6bd561.webp" alt="" style="left:-3.212%;top:61.526%;width:107.402%;height:39.746%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Laptopi me klasifikimin ATC, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/atc-laptop.5bbe76ba.webp" alt="" width="716" height="629" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/atc-laptop-atc.1314b138.webp" srcset="images/landing/atc-laptop-atc-s.f4aade40.webp 560w, images/landing/atc-laptop-atc.1314b138.webp 870w" sizes="(max-width:999px) 46.4vw, 29vw" alt="" width="870" height="564" style="left:9.497%;top:1.749%;width:81.006%;height:59.777%" decoding="async" loading="lazy">
         </span>
-        <span class="lp-sources__item">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M2 6h12" stroke="currentColor" stroke-width="1.3"/></svg>
-          Regjistri i barnave i Kosovës
+      </button>
+    </div>
+    <span class="el el--tray" data-el="tray" style="left:14.063%;top:68.3%;width:71.875%;height:23.6%;--z:3"><i class="sh" style="left:19.565%;top:-18.22%;width:81.826%;height:119.915%;background-size:249.734% 814.159%;background-position:2.487% 84.387%"></i><i class="ob" style="background-size:116.646% 557.576%;background-position:10.448% 64.636%"></i></span>
+    <span class="el el--col" data-el="col0" style="left:17.688%;top:67.5%;width:6.125%;height:20.9%;--z:5;--i:0"><i class="sh" style="left:8.163%;top:4.306%;width:107.143%;height:100%;background-size:2235.714% 1095.238%;background-position:64.66% 81.459%"></i><i class="ob" style="background-size:958.163% 440.191%;background-position:1.665% 1.969%"></i></span>
+    <span class="el el--col" data-el="col1" style="left:22.5%;top:67.5%;width:5.5%;height:20.9%;--z:5;--i:1"><i class="sh" style="left:-25%;top:4.306%;width:144.318%;height:100.957%;background-size:1841.176% 1095.238%;background-position:73.198% 81.459%"></i><i class="ob" style="background-size:1067.045% 440.191%;background-position:16.451% 1.969%"></i></span>
+    <span class="el el--col" data-el="col2" style="left:26.875%;top:68.5%;width:5.813%;height:20.1%;--z:5;--i:2"><i class="sh" style="left:-30.108%;top:0.995%;width:149.462%;height:100.498%;background-size:1676.786% 1135.802%;background-position:54.7% 97.974%"></i><i class="ob" style="background-size:1009.677% 457.711%;background-position:16.548% 34.91%"></i></span>
+    <span class="el el--col" data-el="col3" style="left:32.125%;top:67.5%;width:4.188%;height:20.9%;--z:5;--i:3"><i class="sh" style="left:-31.343%;top:3.828%;width:168.657%;height:101.435%;background-size:2086.667% 1082.353%;background-position:56.711% 81.557%"></i><i class="ob" style="background-size:1401.493% 440.191%;background-position:29.358% 1.969%"></i></span>
+    <span class="el el--col" data-el="col4" style="left:36.938%;top:67.5%;width:3.562%;height:20.9%;--z:5;--i:4"><i class="sh" style="left:-52.632%;top:4.306%;width:194.737%;height:100.478%;background-size:2134.091% 1095.238%;background-position:81.453% 81.459%"></i><i class="ob" style="background-size:1647.368% 440.191%;background-position:39.796% 1.969%"></i></span>
+    <span class="el el--col" data-el="col5" style="left:41.188%;top:68.5%;width:4%;height:20.1%;--z:5;--i:5"><i class="sh" style="left:-43.75%;top:-0.498%;width:178.125%;height:103.483%;background-size:2041.304% 1108.434%;background-position:37.514% 98.208%"></i><i class="ob" style="background-size:1467.188% 457.711%;background-position:29.829% 34.91%"></i></span>
+    <span class="el el--col" data-el="col6" style="left:46.5%;top:67.5%;width:2.375%;height:20.9%;--z:5;--i:6"><i class="sh" style="left:-71.053%;top:3.828%;width:242.105%;height:100.957%;background-size:2537.838% 1095.238%;background-position:88.803% 81.459%"></i><i class="ob" style="background-size:2471.053% 440.191%;background-position:48.391% 1.969%"></i></span>
+    <span class="el el--col" data-el="col7" style="left:51.125%;top:67.5%;width:2.375%;height:20.9%;--z:5;--i:7"><i class="sh" style="left:-76.316%;top:3.828%;width:244.737%;height:100.478%;background-size:2537.838% 1095.238%;background-position:96.009% 81.459%"></i><i class="ob" style="background-size:2471.053% 440.191%;background-position:55.716% 1.969%"></i></span>
+    <span class="el el--col" data-el="col8" style="left:54.813%;top:68.5%;width:4%;height:20.1%;--z:5;--i:8"><i class="sh" style="left:-39.063%;top:-0.498%;width:178.125%;height:101.493%;background-size:2041.304% 1121.951%;background-position:45.801% 98.091%"></i><i class="ob" style="background-size:1467.188% 457.711%;background-position:40.343% 34.91%"></i></span>
+    <span class="el el--col" data-el="col9" style="left:59.5%;top:67.5%;width:3.562%;height:20.9%;--z:5;--i:9"><i class="sh" style="left:-45.614%;top:4.306%;width:200%;height:100%;background-size:2041.304% 1095.238%;background-position:1.568% 98.325%"></i><i class="ob" style="background-size:1647.368% 440.191%;background-position:64.399% 1.969%"></i></span>
+    <span class="el el--col" data-el="col10" style="left:63.688%;top:67.5%;width:4.188%;height:20.9%;--z:5;--i:10"><i class="sh" style="left:-41.791%;top:4.306%;width:179.104%;height:100%;background-size:1956.25% 1095.238%;background-position:9.877% 98.325%"></i><i class="ob" style="background-size:1401.493% 440.191%;background-position:74.885% 1.969%"></i></span>
+    <span class="el el--col" data-el="col11" style="left:67.313%;top:68.5%;width:5.813%;height:20.1%;--z:5;--i:11"><i class="sh" style="left:-24.731%;top:-1.493%;width:153.763%;height:104.478%;background-size:1647.368% 1095.238%;background-position:18.594% 98.325%"></i><i class="ob" style="background-size:1009.677% 457.711%;background-position:52.6% 34.91%"></i></span>
+    <span class="el el--col" data-el="col12" style="left:72%;top:67.5%;width:5.5%;height:20.9%;--z:5;--i:12"><i class="sh" style="left:-29.545%;top:3.828%;width:164.773%;height:100.478%;background-size:1618.966% 1095.238%;background-position:28.263% 98.325%"></i><i class="ob" style="background-size:1067.045% 440.191%;background-position:87.897% 1.969%"></i></span>
+    <span class="el el--col" data-el="col13" style="left:76.188%;top:67.5%;width:6.125%;height:20.9%;--z:5;--i:13"><i class="sh" style="left:-27.551%;top:4.306%;width:155.102%;height:102.392%;background-size:1539.344% 1069.767%;background-position:47.608% 81.655%"></i><i class="ob" style="background-size:958.163% 440.191%;background-position:1.665% 35.302%"></i></span>
+  </div>
+      <div class="st-letters" role="group" aria-label="Grupet kryesore ATC">
+        <button type="button" data-col="0" aria-pressed="true" aria-label="A, Tretja dhe metabolizmi" style="--c:#17134a">A</button>
+        <button type="button" data-col="1" aria-pressed="false" aria-label="B, Gjaku dhe organet gjakformuese" style="--c:#4b36d6">B</button>
+        <button type="button" data-col="2" aria-pressed="false" aria-label="C, Sistemi kardiovaskular" style="--c:#654fe0">C</button>
+        <button type="button" data-col="3" aria-pressed="false" aria-label="D, Barna dermatologjike" style="--c:#1866b8">D</button>
+        <button type="button" data-col="4" aria-pressed="false" aria-label="G, Sistemi gjenitourinar dhe hormonet seksuale" style="--c:#0f63c9">G</button>
+        <button type="button" data-col="5" aria-pressed="false" aria-label="H, Hormonet sistemike" style="--c:#0a6f6b">H</button>
+        <button type="button" data-col="6" aria-pressed="false" aria-label="J, Antiinfektivë për përdorim sistemik" style="--c:#14723f">J</button>
+        <button type="button" data-col="7" aria-pressed="false" aria-label="L, Antineoplastikë dhe imunomodulues" style="--c:#5a6a08">L</button>
+        <button type="button" data-col="8" aria-pressed="false" aria-label="M, Sistemi muskuloskeletal" style="--c:#7a5a00">M</button>
+        <button type="button" data-col="9" aria-pressed="false" aria-label="N, Sistemi nervor" style="--c:#9c4b00">N</button>
+        <button type="button" data-col="10" aria-pressed="false" aria-label="P, Barna antiparazitare" style="--c:#bf2c1d">P</button>
+        <button type="button" data-col="11" aria-pressed="false" aria-label="R, Sistemi respirator" style="--c:#b8246b">R</button>
+        <button type="button" data-col="12" aria-pressed="false" aria-label="S, Organet shqisore" style="--c:#9a2fbd">S</button>
+        <button type="button" data-col="13" aria-pressed="false" aria-label="V, Produkte të ndryshme" style="--c:#7d1f4d">V</button>
+      </div>
+      <p class="st-group" aria-live="polite"><b data-atc-code>A</b> <span data-atc-name>Tretja dhe metabolizmi</span></p>
+    </div>
+  </section>
+
+  <section class="st-rx" id="recetat" aria-labelledby="t-rx" data-steps>
+    <div class="st-rx__pin">
+      <div class="lp-shell st-rx__grid">
+        <div class="st-rx__copy">
+          <h2 id="t-rx" data-fx="type">Nga kodi te receta.</h2>
+          <ol class="st-steps">
+            <li class="is-on"><h3>Gjej kodin</h3><p>Kërko diagnozën në ICD-10 sipas emrit, kodit ose simptomës.</p></li>
+            <li><h3>Hap skemën</h3><p>Zgjidh mes 574 skemave klinike, drejt nga telefoni.</p></li>
+            <li><h3>Përgatit recetën</h3><p>Shto barin dhe diagnozën. Receta merr formë përpara teje.</p></li>
+          </ol>
+          <a class="st-link" href="login.html?return=%2Ficd.html">Hap ICD-10</a>
+        </div>
+        <div class="stage stage--recetat" data-stage="recetat" style="--atlas:url(images/landing/recetat-pjese.57c255d0.webp)">
+    <div class="dev dev--laptop" style="left:8.063%;top:13.5%;width:58.875%;height:70.1%;--z:1">
+      <img class="dev__sh" src="images/landing/recetat-laptop-hije.2d549e11.webp" alt="" style="left:-11.04%;top:27.247%;width:115.287%;height:74.18%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Laptopi me kodet ICD-10, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/recetat-laptop.2e0f6d15.webp" alt="" width="942" height="701" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/recetat-laptop-icd.921688a1.webp" srcset="images/landing/recetat-laptop-icd-s.4bd8e2b6.webp 560w, images/landing/recetat-laptop-icd.921688a1.webp 1100w" sizes="(max-width:999px) 53.1vw, 34.5vw" alt="" width="1100" height="703" style="left:1.451%;top:1.664%;width:79.122%;height:67.998%" decoding="async" loading="lazy">
         </span>
-        <span class="lp-sources__item">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M2.5 8h11" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          Klasifikimi ATC
+      </button>
+    </div>
+    <div class="dev dev--phone" style="left:68.063%;top:30.8%;width:15.375%;height:48.3%;--z:3">
+      <img class="dev__sh" src="images/landing/recetat-phone-hije.1418943a.webp" alt="" style="left:-27.236%;top:81.366%;width:195.122%;height:19.669%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me skemat e recetave, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/recetat-phone.fb627ec9.webp" alt="" width="246" height="483" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/recetat-phone-recetat_m.17fe9ff3.webp" srcset="images/landing/recetat-phone-recetat_m-s.9adce91e.webp 300w, images/landing/recetat-phone-recetat_m.17fe9ff3.webp 591w" sizes="(max-width:999px) 16.8vw, 10.9vw" alt="" width="591" height="1181" style="left:1.545%;top:1.408%;width:96.098%;height:97.805%" decoding="async" loading="lazy">
         </span>
-        <span class="lp-sources__item">
-          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/><path d="M8 5v3.4l2.2 1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          ICD-10, terminologji shqipe
+      </button>
+    </div>
+    <span class="el el--p" data-el="p0" style="left:5.25%;top:80.4%;width:4.438%;height:3.9%;--z:5;--i:0"><i class="sh" style="left:85.915%;top:58.974%;width:35.211%;height:41.026%;background-size:4820% 10433.333%;background-position:88.347% 91.452%"></i><i class="ob" style="background-size:678.873% 1605.128%;background-position:26.521% 96.593%"></i></span>
+    <span class="el el--p" data-el="p1" style="left:10.313%;top:82.2%;width:2.625%;height:4.9%;--z:5;--i:1"><i class="sh" style="left:-33.333%;top:-38.776%;width:171.429%;height:148.98%;background-size:1662.069% 2158.621%;background-position:45.916% 94.975%"></i><i class="ob" style="background-size:1147.619% 1277.551%;background-position:31.591% 75.563%"></i></span>
+    <span class="el el--p" data-el="p2" style="left:38%;top:80%;width:25.688%;height:10.4%;--z:5;--i:2"><i class="sh" style="left:3.65%;top:-33.654%;width:99.513%;height:110.577%;background-size:293.902% 1360.87%;background-position:95.597% 75.172%"></i><i class="ob" style="background-size:117.275% 601.923%;background-position:19.718% 58.238%"></i></span>
+    <span class="el el--p" data-el="p3" style="left:65.188%;top:83.8%;width:4.188%;height:4.5%;--z:5;--i:3"><i class="sh" style="left:-38.806%;top:35.556%;width:167.164%;height:82.222%;background-size:1071.111% 4173.333%;background-position:78.719% 92.799%"></i><i class="ob" style="background-size:719.403% 1391.111%;background-position:3.373% 97.59%"></i></span>
+    <span class="el el--p" data-el="p4" style="left:71.063%;top:85.2%;width:4.188%;height:4.9%;--z:5;--i:4"><i class="sh" style="left:-44.776%;top:20.408%;width:189.552%;height:116.327%;background-size:945.098% 2721.739%;background-position:61.485% 94.03%"></i><i class="ob" style="background-size:719.403% 1277.551%;background-position:50.361% 75.563%"></i></span>
+    <span class="el el--p" data-el="p5" style="left:84.438%;top:48.3%;width:8.75%;height:26.2%;--z:5;--i:5"><i class="sh" style="left:-27.857%;top:19.847%;width:172.857%;height:98.092%;background-size:496.907% 607.767%;background-position:3.636% 83.365%"></i><i class="ob" style="background-size:344.286% 238.931%;background-position:4.094% 3.846%"></i></span>
+    <span class="st-code" aria-hidden="true">J06.9</span>
+  </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="st-pair lp-shell">
+    <section class="st-card st-card--doza" id="dozologjia" aria-labelledby="t-doza">
+      <div class="st-card__copy">
+        <h2 id="t-doza" data-fx="grow">Doza rritet bashkë me fëmijën.</h2>
+        <p data-sweep>Zgjidh barin, shkruaj peshën dhe moshën. Llogaritësi mbulon 977 produkte pediatrike.</p>
+        <a class="st-link" href="login.html?return=%2Fdozologjia.html">Hap dozologjinë</a>
+      </div>
+      <div class="stage stage--doza" data-stage="doza" style="--atlas:url(images/landing/doza-pjese.663a0b22.webp)">
+    <span class="el el--bottle" data-el="bottle" style="left:9.563%;top:37.8%;width:12.313%;height:39.6%;--z:1"><i class="sh" style="left:-51.777%;top:84.596%;width:125.381%;height:17.424%;background-size:710.101% 2700%;background-position:55.629% 90.522%"></i><i class="ob" style="background-size:356.853% 190.909%;background-position:2.767% 3.889%"></i></span>
+    <span class="el el--cup" data-el="cup" style="left:20.563%;top:69.5%;width:7%;height:11.1%;--z:1"><i class="sh" style="left:39.286%;top:-12.613%;width:215.179%;height:110.811%;background-size:732.292% 1542.857%;background-position:2.306% 93.211%"></i><i class="ob" style="background-size:627.679% 681.081%;background-position:59.898% 67.907%"></i></span>
+    <span class="el el--b" data-el="b0" style="left:54.5%;top:68.9%;width:7.062%;height:8.8%;--z:1;--i:0"><i class="sh" style="left:-41.593%;top:53.409%;width:146.903%;height:45.455%;background-size:1065.152% 4725%;background-position:72.684% 89.054%"></i><i class="ob" style="background-size:622.124% 859.091%;background-position:83.729% 65.569%"></i></span>
+    <span class="el el--b" data-el="b1" style="left:61.063%;top:63.7%;width:8.188%;height:14.1%;--z:1;--i:1"><i class="sh" style="left:3.817%;top:90.78%;width:102.29%;height:9.929%;background-size:1301.852% 12600%;background-position:2.157% 98.133%"></i><i class="ob" style="background-size:536.641% 536.17%;background-position:34.091% 71.22%"></i></span>
+    <span class="el el--b" data-el="b2" style="left:68.375%;top:58.5%;width:9.563%;height:19.3%;--z:1;--i:2"><i class="sh" style="left:5.882%;top:91.71%;width:98.039%;height:9.845%;background-size:1171.667% 9450%;background-position:86.625% 88.102%"></i><i class="ob" style="background-size:459.477% 391.71%;background-position:2.545% 77.798%"></i></span>
+    <span class="el el--b" data-el="b3" style="left:76.5%;top:53.1%;width:11.125%;height:24.8%;--z:1;--i:3"><i class="sh" style="left:8.427%;top:67.742%;width:94.382%;height:37.903%;background-size:1049.254% 1989.474%;background-position:37.893% 91.783%"></i><i class="ob" style="background-size:394.944% 304.839%;background-position:90.667% 2.756%"></i></span>
+    <span class="el el--b" data-el="b4" style="left:85.438%;top:47.7%;width:13.063%;height:30.2%;--z:1;--i:4"><i class="sh" style="left:11.483%;top:71.854%;width:89.952%;height:34.437%;background-size:937.333% 1800%;background-position:21.975% 92.297%"></i><i class="ob" style="background-size:336.364% 250.331%;background-position:48.381% 3.084%"></i></span>
+    <div class="dev dev--phone" style="left:31.313%;top:19.5%;width:16.938%;height:56%;--z:3">
+      <img class="dev__sh" src="images/landing/doza-phone-hije.c2420a69.webp" alt="" style="left:-67.528%;top:61.429%;width:236.531%;height:39.107%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me llogaritësin pediatrik, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/doza-phone.637deaa0.webp" alt="" width="271" height="560" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/doza-phone-doza.a8242c7b.webp" srcset="images/landing/doza-phone-doza-s.fcfc3479.webp 300w, images/landing/doza-phone-doza.a8242c7b.webp 620w" sizes="(max-width:999px) 16.2vw, 8.7vw" alt="" width="620" height="1319" style="left:2.731%;top:0.964%;width:95.498%;height:98.286%" decoding="async" loading="lazy">
         </span>
+      </button>
+    </div>
+  </div>
+    </section>
+    <section class="st-card st-card--anti" id="antibiotiket" aria-labelledby="t-anti">
+      <div class="st-card__copy">
+        <h2 id="t-anti" data-fx="clear">Cili antibiotik vepron këtu?</h2>
+        <p data-sweep>Rrethi i pastër tregon ku bakteri nuk rritet. Në DRx zgjedh mes 135 substancave, sipas indikacionit dhe pacientit.</p>
+        <a class="st-link" href="login.html?return=%2Fantibiotiket.html">Hap antibiotikët</a>
+      </div>
+      <div class="stage stage--antibiotiket" data-stage="antibiotiket" style="--atlas:url(images/landing/antibiotiket-pjese.dbe18332.webp)">
+    <span class="el el--dishA" data-el="dishA" style="left:26.687%;top:22%;width:24.25%;height:36.3%;--z:1"><i class="sh" style="left:-13.66%;top:-1.377%;width:122.938%;height:109.366%;background-size:521.466% 615.094%;background-position:85.714% 49.451%"></i><i class="ob" style="background-size:256.701% 269.421%;background-position:2.303% 2.276%"></i><i class="ob zone" style="left:0%;top:0%;width:100%;height:100%;--zones:radial-gradient(14.798% 14.014% at 35.011% 35.71%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(10.033% 9.469% at 67.383% 36.709%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(17.067% 16.51% at 68.337% 64.473%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(6.048% 5.821% at 34.342% 65.092%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(11.582% 11.057% at 50.62% 50.342%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%));background-size:256.701% 269.421%;background-position:70.724% 2.276%"></i></span>
+    <span class="el el--dishB" data-el="dishB" style="left:10.438%;top:53.7%;width:19.375%;height:29.9%;--z:1"><i class="sh" style="left:-17.419%;top:-4.013%;width:127.097%;height:118.06%;background-size:630.38% 693.617%;background-position:1.671% 87.455%"></i><i class="ob" style="background-size:321.29% 327.09%;background-position:2.041% 59.647%"></i><i class="ob zone" style="left:0%;top:0%;width:100%;height:100%;--zones:radial-gradient(16.472% 16.103% at 38.564% 36.587%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(11.427% 11.146% at 67.699% 40.053%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%)),radial-gradient(20.625% 20.537% at 50.459% 66.645%,#000 calc(var(--g)*88%),transparent calc(var(--g)*100%));background-size:321.29% 327.09%;background-position:51.312% 59.647%"></i></span>
+    <span class="el el--cap" data-el="cap0" style="left:17.688%;top:30.8%;width:6.125%;height:6.3%;--z:1;--i:0"><i class="sh" style="left:-33.673%;top:-14.286%;width:155.102%;height:152.381%;background-size:1632.787% 2573.684%;background-position:50.802% 95.851%"></i><i class="ob" style="background-size:1016.327% 1552.381%;background-position:1.559% 98.47%"></i></span>
+    <span class="el el--cap" data-el="cap1" style="left:23%;top:23.9%;width:3.688%;height:8.9%;--z:1;--i:1"><i class="sh" style="left:-57.627%;top:-6.742%;width:215.254%;height:149.438%;background-size:1952.941% 1845.283%;background-position:23.704% 97.405%"></i><i class="ob" style="background-size:1688.136% 1098.876%;background-position:43.436% 82.34%"></i></span>
+    <span class="el el--cap" data-el="cap2" style="left:33.5%;top:75.9%;width:4.563%;height:10.3%;--z:1;--i:2"><i class="sh" style="left:-57.534%;top:-55.34%;width:186.301%;height:186.408%;background-size:1844.444% 1270.13%;background-position:52.442% 81.243%"></i><i class="ob" style="background-size:1364.384% 949.515%;background-position:21.668% 83.657%"></i></span>
+    <span class="el el--cap" data-el="cap3" style="left:39.063%;top:71.1%;width:6.313%;height:7.6%;--z:1;--i:3"><i class="sh" style="left:-26.733%;top:-26.316%;width:145.545%;height:167.105%;background-size:1688.136% 1917.647%;background-position:32.337% 97.195%"></i><i class="ob" style="background-size:986.139% 1286.842%;background-position:64.358% 81.153%"></i></span>
+    <span class="el el--cap" data-el="cap4" style="left:46.125%;top:74.2%;width:4.875%;height:9.8%;--z:1;--i:4"><i class="sh" style="left:-44.872%;top:-5.102%;width:178.205%;height:138.776%;background-size:1778.571% 1811.111%;background-position:14.894% 97.511%"></i><i class="ob" style="background-size:1276.923% 997.959%;background-position:32.789% 83.182%"></i></span>
+    <span class="el el--cap" data-el="cap5" style="left:49.188%;top:13.2%;width:5%;height:7.6%;--z:1;--i:5"><i class="sh" style="left:-56.25%;top:-27.632%;width:178.75%;height:155.263%;background-size:1747.368% 2080.851%;background-position:41.534% 96.778%"></i><i class="ob" style="background-size:1245% 1286.842%;background-position:76.965% 81.153%"></i></span>
+    <span class="el el--cap" data-el="cap6" style="left:54.75%;top:11.7%;width:5.188%;height:7.4%;--z:1;--i:6"><i class="sh" style="left:-22.892%;top:-1.351%;width:151.807%;height:128.378%;background-size:1992% 2573.684%;background-position:59.619% 95.851%"></i><i class="ob" style="background-size:1200% 1321.622%;background-position:89.047% 80.973%"></i></span>
+    <div class="dev dev--phone" style="left:60.625%;top:18.1%;width:30.813%;height:68.4%;--z:3">
+      <img class="dev__sh" src="images/landing/antibiotiket-phone-hije.de6e2790.webp" alt="" style="left:-26.978%;top:-4.971%;width:138.742%;height:115.205%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me udhëzuesin e antibiotikëve, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/antibiotiket-phone.af2655d5.webp" alt="" width="493" height="684" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/antibiotiket-phone-antibiotiket_m.1f047c07.webp" srcset="images/landing/antibiotiket-phone-antibiotiket_m-s.f15c4361.webp 300w, images/landing/antibiotiket-phone-antibiotiket_m.1f047c07.webp 620w" sizes="(max-width:999px) 32.4vw, 14.4vw" alt="" width="620" height="859" style="left:1.623%;top:0.439%;width:97.282%;height:97.193%" decoding="async" loading="lazy">
+        </span>
+      </button>
+    </div>
+  </div>
+    </section>
+  </div>
+
+  <section class="st-lex" id="medlex" aria-labelledby="t-lex">
+    <div class="lp-shell st-center">
+      <h2 id="t-lex" data-fx="deal">Termat mjekësorë, si letra në dorë.</h2>
+      <p class="st-lead" data-sweep>513 kartela në 20 kapituj, me përkufizim në shqip, ilustrim dhe shembull.</p>
+      <a class="st-link" href="login.html?return=%2Fmedlex.html">Hap MedLex</a>
+    </div>
+    <div class="stage stage--medlex" data-stage="medlex" style="--atlas:url(images/landing/medlex-pjese.b995bca0.webp)">
+    <img class="stage__plate" src="images/landing/medlex-sfond.87ad30a4.webp" alt="" loading="lazy" decoding="async">
+    <span class="el el--glow" data-el="glow" style="left:0%;top:20.1%;width:100%;height:79.9%;--z:1"><i class="sh" style="left:0%;top:0%;width:100%;height:100%;background-size:276.25% 558.333%;background-position:49.882% 86%"></i></span>
+    <span class="el el--c" data-el="c0" style="left:5%;top:37.9%;width:27%;height:43.2%;--z:15;--i:0;--a:-1.05rad;transform-origin:166.667% 116.265%;--ox:166.667%;--oy:116.265%"><i class="ob" style="background-size:306.944% 310.185%;background-position:1.566% 53.524%"></i></span>
+    <span class="el el--c" data-el="c1" style="left:14.688%;top:19.2%;width:27.75%;height:44.4%;--z:13;--i:1;--a:-0.63rad;transform-origin:127.252% 154.844%;--ox:127.252%;--oy:154.844%"><i class="ob" style="background-size:298.649% 301.802%;background-position:1.587% 1.563%"></i></span>
+    <span class="el el--c" data-el="c2" style="left:30.5%;top:12.5%;width:23.813%;height:38.1%;--z:11;--i:2;--a:-0.21rad;transform-origin:81.89% 197.576%;--ox:81.89%;--oy:197.576%"><i class="ob" style="background-size:348.031% 351.706%;background-position:98.095% 50.678%"></i></span>
+    <span class="el el--c" data-el="c3" style="left:45.688%;top:12.5%;width:23.75%;height:38%;--z:9;--i:3;--a:0.21rad;transform-origin:18.158% 197.639%;--ox:18.158%;--oy:197.639%"><i class="ob" style="background-size:348.947% 352.632%;background-position:1.48% 98.542%"></i></span>
+    <span class="el el--c" data-el="c4" style="left:57.5%;top:19.4%;width:27.5%;height:43.9%;--z:7;--i:4;--a:0.63rad;transform-origin:-27.273% 154.967%;--ox:-27.273%;--oy:154.967%"><i class="ob" style="background-size:301.364% 305.239%;background-position:54.853% 1.554%"></i></span>
+    <span class="el el--c" data-el="c5" style="left:67.688%;top:37.8%;width:26.563%;height:42.5%;--z:5;--i:5;--a:1.05rad;transform-origin:-66.588% 116.374%;--ox:-66.588%;--oy:116.374%"><i class="ob" style="background-size:312% 315.294%;background-position:52.608% 53.115%"></i></span>
+    <div class="dev dev--phone" style="left:40.938%;top:20.4%;width:18.125%;height:60.3%;--z:17">
+      <img class="dev__sh" src="images/landing/medlex-phone-hije.ccc9352e.webp" alt="" style="left:-145.172%;top:-11.277%;width:382.069%;height:143.284%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me fjalorin MedLex, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/medlex-phone.006b5a2f.webp" alt="" width="290" height="603" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/medlex-phone-medlex_m.1cbd4c7d.webp" srcset="images/landing/medlex-phone-medlex_m-s.1b9f8722.webp 300w, images/landing/medlex-phone-medlex_m.1cbd4c7d.webp 620w" sizes="(max-width:999px) 21.1vw, 14.7vw" alt="" width="620" height="1328" style="left:1.862%;top:0.862%;width:95.448%;height:98.308%" decoding="async" loading="lazy">
+        </span>
+      </button>
+    </div>
+  </div>
+  </section>
+
+  <section class="st-proto" id="protokollet" aria-labelledby="t-proto">
+    <div class="lp-shell st-proto__grid">
+      <div class="stage stage--protokollet" data-stage="protokollet" style="--atlas:url(images/landing/protokollet-pjese.cff55abf.webp)">
+    <span class="el el--stack" data-el="stack" style="left:15.188%;top:51%;width:68.75%;height:37.2%;--z:1"><i class="sh" style="left:-12%;top:40.054%;width:125.182%;height:75%;background-size:204.719% 482.143%;background-position:2.426% 96.729%"></i><i class="ob" style="background-size:102.545% 145.161%;background-position:50% 8.333%"></i></span>
+    <span class="el el--pen" data-el="pen" style="left:70.75%;top:85%;width:16.813%;height:9.4%;--z:1"><i class="sh" style="left:-21.19%;top:-89.362%;width:161.71%;height:200%;background-size:648.276% 720%;background-position:93.291% 89.032%"></i><i class="ob" style="background-size:419.331% 574.468%;background-position:69.034% 92.825%"></i></span>
+    <div class="dev dev--laptop" style="left:19.563%;top:4%;width:62.563%;height:67%;--z:3">
+      <img class="dev__sh" src="images/landing/protokollet-laptop-hije.bf544a47.webp" alt="" style="left:-3.497%;top:89.701%;width:103.097%;height:36.418%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Laptopi me bibliotekën e protokolleve, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/protokollet-laptop.b20de31a.webp" alt="" width="1001" height="670" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/protokollet-laptop-protokollet.6526a26b.webp" srcset="images/landing/protokollet-laptop-protokollet-s.6ab6c648.webp 560w, images/landing/protokollet-laptop-protokollet.6526a26b.webp 1100w" sizes="(max-width:999px) 52.3vw, 25.7vw" alt="" width="1100" height="701" style="left:1.365%;top:1.891%;width:73.26%;height:69.751%" decoding="async" loading="lazy">
+        </span>
+      </button>
+    </div>
+  </div>
+      <div class="st-proto__copy">
+        <h2 id="t-proto" data-fx="stack">Nga stiva e letrave në një ekran.</h2>
+        <p class="st-lead" data-sweep>61 dokumente klinike, mes tyre 13 protokolle, të renditura sipas 14 sistemeve. Dokumentin origjinal e hap nga e njëjta faqe.</p>
+        <a class="st-link" href="login.html?return=%2Fprotokollet.html">Hap protokollet</a>
       </div>
     </div>
   </section>
 
-  <!-- Statistikat -->
-  <section class="lp-band lp-band--tight lp-band--flushTop" aria-labelledby="shifrat">
-    <div class="lp-shell">
-      <div class="lp-band__head">
-        <span class="lp-eyebrow">Shifrat</span>
-        <h2 class="lp-display-lg" id="shifrat">Përmbledhje e regjistrit.</h2>
-      </div>
-      <div class="lp-stats">
-        <div class="lp-stat">
-          <div class="lp-stat__value lp-num">4.017</div>
-          <div class="lp-stat__label">barna në versionin e regjistrit</div>
-          <div class="lp-stat__note">gjendja e 17 shtatorit 2026</div>
-        </div>
-        <div class="lp-stat">
-          <div class="lp-stat__value lp-num">14</div>
-          <div class="lp-stat__label">grupe kryesore ATC</div>
-          <div class="lp-stat__note">niveli i parë i klasifikimit anatomik-terapeutik-kimik</div>
-        </div>
-        <div class="lp-stat">
-          <div class="lp-stat__value lp-num">16</div>
-          <div class="lp-stat__label">kolona në regjistrin e barnave</div>
-          <div class="lp-stat__note">identitet, substancë, dozë, recetë, status dhe më shumë</div>
-        </div>
-        <div class="lp-stat">
-          <div class="lp-stat__value lp-num">55</div>
-          <div class="lp-stat__label">protokolle klinike zyrtare</div>
-          <div class="lp-stat__note">në 12 fusha · sinkronizuar më 24 korrik 2026</div>
-        </div>
-      </div>
-      <p class="lp-caption" style="margin-top:16px;">
-        Shifrat i përkasin versioneve dhe datave të shënuara më sipër.
-        Informacionin e përditësuar e gjen brenda regjistrit.
-      </p>
+  <section class="st-night" id="urgjencat" aria-labelledby="t-night">
+    <div class="stage stage--urgjencat" data-stage="urgjencat" style="--atlas:url(images/landing/urgjencat-pjese.c65073e3.webp)">
+    <img class="stage__plate" src="images/landing/urgjencat-dritat.f9a0251b.webp" alt="" loading="lazy" decoding="async">
+    <div class="dev dev--phone" style="left:49.188%;top:26.7%;width:21.688%;height:61.1%;--z:1">
+      <img class="dev__sh" src="images/landing/urgjencat-phone-hije.d0b8e769.webp" alt="" style="left:-226.801%;top:-43.699%;width:461.095%;height:163.666%" decoding="async" loading="lazy">
+      <button class="dev__hit" type="button" aria-pressed="false" aria-label="Telefoni me mësimet e urgjencës, shiko nga afër">
+        <span class="dev__tilt">
+          <img class="dev__body" src="images/landing/urgjencat-phone.92ec69dc.webp" alt="" width="347" height="611" decoding="async" loading="lazy">
+          <img class="dev__scr is-on" src="images/landing/urgjencat-phone-urgjencat_m.0310dbdc.webp" srcset="images/landing/urgjencat-phone-urgjencat_m-s.859bf826.webp 300w, images/landing/urgjencat-phone-urgjencat_m.0310dbdc.webp 620w" sizes="(max-width:999px) 41.1vw, 20.6vw" alt="" width="620" height="1126" style="left:4.323%;top:0.687%;width:94.755%;height:97.741%" decoding="async" loading="lazy">
+        </span>
+      </button>
+    </div>
+    <span class="el el--steth" data-el="steth" style="left:1.438%;top:75.9%;width:98.563%;height:17%;--z:3"><i class="sh" style="left:-1.458%;top:-446.471%;width:101.458%;height:588.235%;background-size:250.781% 156.5%;background-position:1.451% 6.195%"></i><i class="ob" style="background-size:101.776% 368.235%;background-position:50% 96.93%"></i></span>
+  </div>
+    <div class="lp-shell st-night__copy">
+      <h2 id="t-night" data-fx="glow">Kur nata është e gjatë, përgjigjja është afër.</h2>
+      <p class="st-lead" data-sweep>189 mësime të mjekësisë urgjente në 23 kapituj, gati në telefon gjatë kujdestarisë.</p>
+      <a class="st-link" href="login.html?return=%2Furgjencat.html">Hap urgjencat</a>
     </div>
   </section>
 
-  <!-- Regjistri -->
-  <section class="lp-band lp-band--flushTop" id="regjistri" aria-labelledby="regjistri-titull">
-    <div class="lp-shell">
-      <div class="lp-split">
-        <div class="lp-split__copy">
-          <span class="lp-eyebrow">Regjistri</span>
-          <h3 class="lp-display-xl" id="regjistri-titull">Kërko dhe filtro barnat.</h3>
-          <p class="lp-lead">
-            Gjej emrin tregtar, substancën aktive, formën farmaceutike dhe fortësinë e produktit.
-            Përdor filtrat për të ngushtuar rezultatet dhe hap detajet e barit nga e njëjta faqe.
-          </p>
-          <ul class="lp-card__list" style="margin-top:20px;">
-            <li>Kërkim sipas emrit, substancës aktive ose kodit ATC</li>
-            <li>Filtrim sipas grupit ATC dhe formës farmaceutike</li>
-            <li>Zgjedhje e kolonave që dëshiron të shohësh</li>
-            <li>Kalimi i produktit të zgjedhur në recetë</li>
-          </ul>
-          <a class="lp-textlink" href="login.html">Hap regjistrin</a>
-        </div>
-        <div class="lp-split__media">
-          <div class="lp-panel">
-            <div class="lp-panel__bar">
-              <span class="lp-panel__dot"></span>
-              <span class="lp-panel__title">Klasifikimi ATC</span>
-              <span class="lp-panel__spacer"></span>
-              <span class="lp-panel__title lp-num">14 grupe</span>
-            </div>
-            <div class="lp-panel__body">
-              <table class="lp-table">
-                <tbody>
-                  <tr>
-                    <td class="lp-code lp-num">J</td>
-                    <td>Antiinfektivë për përdorim sistemik</td>
-                    <td class="lp-num" style="text-align:right;color:var(--lp-mute);">218</td>
-                  </tr>
-                  <tr class="is-selected">
-                    <td class="lp-code lp-num">N</td>
-                    <td>Sistemi nervor</td>
-                    <td class="lp-num" style="text-align:right;color:var(--lp-mute);">196</td>
-                  </tr>
-                  <tr>
-                    <td class="lp-code lp-num">C</td>
-                    <td>Sistemi kardiovaskular</td>
-                    <td class="lp-num" style="text-align:right;color:var(--lp-mute);">184</td>
-                  </tr>
-                  <tr>
-                    <td class="lp-code lp-num">A</td>
-                    <td>Trakti tretës dhe metabolizmi</td>
-                    <td class="lp-num" style="text-align:right;color:var(--lp-mute);">171</td>
-                  </tr>
-                </tbody>
-              </table>
-              <p class="lp-micro" style="margin-top:12px;">
-                Numërimet janë ilustruese për këtë pamje; në aplikacion ato vijnë nga regjistri i publikuar.
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="lp-split lp-split--flip" id="dozologjia">
-        <div class="lp-split__copy">
-          <span class="lp-eyebrow">Dozologjia</span>
-          <h3 class="lp-display-xl">Llogaritja e dozës sipas peshës.</h3>
-          <p class="lp-lead">
-            Zgjidh barin, formën dhe fortësinë e produktit. Vendos peshën dhe konfirmo moshën reale
-            për të parë llogaritjen sipas skemës së disponueshme, bashkë me burimin dhe shënimet.
-          </p>
-          <ul class="lp-card__list" style="margin-top:20px;">
-            <li>Substanca aktive, forma dhe fortësia e produktit</li>
-            <li>Doza për një marrje dhe doza ditore</li>
-            <li>Intervali dhe kufijtë e dozimit, kur janë të përcaktuar</li>
-            <li>Burimet dhe shënimet për secilën skemë</li>
-          </ul>
-          <a class="lp-textlink" href="login.html?return=%2Fdozologjia.html">Shiko dozologjinë</a>
-        </div>
-        <div class="lp-split__media">
-          <div class="lp-panel">
-            <div class="lp-panel__bar">
-              <span class="lp-panel__dot"></span>
-              <span class="lp-panel__title">Llogaritësi pediatrik</span>
-            </div>
-            <div class="lp-panel__body">
-              <div class="lp-dose__meta">
-                <div><span>Mosha</span><span>Mosha reale</span></div>
-                <div><span>Pesha</span><span>Në kilogramë</span></div>
-                <div><span>Forma</span><span>Sipas produktit</span></div>
-              </div>
-              <div class="lp-dose__row" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--lp-hairline);">
-                <span class="lp-dose__value lp-num">Doza</span>
-                <span class="lp-dose__unit">për një marrje</span>
-              </div>
-              <p class="lp-caption" style="margin-top:10px;">
-                Intervali dhe kufiri ditor shfaqen bashkë me rezultatin.
-              </p>
-              <p class="lp-dose__source">
-                <span class="lp-badge lp-badge--warn">Shënimet e përdorimit</span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+  <section class="st-trust" id="siguria" aria-labelledby="t-trust">
+    <div class="lp-shell st-trust__grid">
+      <h2 id="t-trust" data-fx="rise">Burimi qëndron pranë informacionit.</h2>
+      <dl>
+        <div><dt>Lidhje me burimin</dt><dd>Hap referencën dhe datën e dokumentit pranë informacionit që po lexon.</dd></div>
+        <div><dt>Shënime të dukshme</dt><dd>Kushtet dhe kufizimet qëndrojnë pranë dozës. Kur mungojnë provat, shkruan «Pa të dhëna».</dd></div>
+        <div><dt>Edhe kur bie lidhja</dt><dd>Informacioni i ruajtur më parë në pajisje mbetet i lexueshëm pa internet.</dd></div>
+        <div><dt>Hapësira jote</dt><dd>Recetat, shënimet dhe të preferuarat ruhen në llogarinë tënde.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <!-- ICD-10 -->
-  <section class="lp-band lp-band--soft" id="icd" aria-labelledby="icd-titull">
-    <div class="lp-shell">
-      <div class="lp-band__head">
-        <span class="lp-eyebrow">ICD-10</span>
-        <h2 class="lp-display-xl" id="icd-titull">Gjej diagnozën dhe kodin ICD-10.</h2>
-        <p class="lp-lead">
-          Kërko sipas emrit, kodit ose përshkrimit. Shfleto kapitujt dhe kategoritë,
-          konsulto detajet e kodit dhe shtoje diagnozën e zgjedhur në recetë.
-        </p>
-      </div>
-      <div class="lp-grid lp-grid--3">
-        <article class="lp-card">
-          <div class="lp-card__head">
-            <span class="lp-card__icon" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            </span>
-            <h3 class="lp-heading-lg">Shfletim sipas kategorive</h3>
-          </div>
-          <p>Kalo nga kapitulli te kategoria dhe nënkategoria për të parë kodet përkatëse.</p>
-        </article>
-        <article class="lp-card">
-          <div class="lp-card__head">
-            <span class="lp-card__icon" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            </span>
-            <h3 class="lp-heading-lg">Kërkim klinik</h3>
-          </div>
-          <p>Kërko terma në shqip, anglisht ose latinisht, si dhe përshkrime të simptomave.</p>
-        </article>
-        <article class="lp-card">
-          <div class="lp-card__head">
-            <span class="lp-card__icon" aria-hidden="true">
-              <svg width="19" height="19" viewBox="0 0 20 20" fill="none"><path d="M10 3l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7L3.2 8l4.7-.7L10 3Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
-            </span>
-            <h3 class="lp-heading-lg">Lista e problemeve</h3>
-          </div>
-          <p>Organizo diagnozat e zgjedhura dhe përdori gjatë përgatitjes së dokumentit.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Offline — banda krem -->
-  <section class="lp-band lp-band--cream" aria-labelledby="offline-titull">
-    <div class="lp-shell">
-      <div class="lp-split">
-        <div class="lp-split__copy">
-          <span class="lp-eyebrow" style="background:#fff;">Përdorimi</span>
-          <h2 class="lp-display-xl" id="offline-titull">Në kompjuter dhe telefon.</h2>
-          <p class="lp-lead">
-            Hape DRx në shfletues dhe përdor të njëjtat seksione në ekran të madh ose në telefon.
-            Informacioni i ruajtur në pajisje mund të përdoret edhe kur lidhja ndërpritet;
-            funksionet që kërkojnë internet shënohen veçmas.
-          </p>
-        </div>
-        <div class="lp-split__media">
-          <div class="lp-grid lp-grid--2" style="margin-top:0;">
-            <article class="lp-card lp-card--cream">
-              <h3 class="lp-heading-md">Navigim i qartë</h3>
-              <p>Seksionet kryesore të barnave, dozave, diagnozave dhe recetave janë lehtësisht të arritshme.</p>
-            </article>
-            <article class="lp-card lp-card--cream">
-              <h3 class="lp-heading-md">Kërkim dhe filtra</h3>
-              <p>Gjej informacionin sipas emrit dhe ngushto rezultatet me filtrat e secilit seksion.</p>
-            </article>
-            <article class="lp-card lp-card--cream">
-              <h3 class="lp-heading-md">Të dhëna të ruajtura</h3>
-              <p>Konsulto informacionin që është ruajtur më parë në pajisjen tënde.</p>
-            </article>
-            <article class="lp-card lp-card--cream">
-              <h3 class="lp-heading-md">Pamje e përshtatshme</h3>
-              <p>Përmbajtja dhe kontrollet përshtaten me përmasën e ekranit që përdor.</p>
-            </article>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Siguria dhe provenienca — banda e errët -->
-  <section class="lp-band lp-band--dark" id="siguria" aria-labelledby="siguria-titull">
-    <div class="lp-shell">
-      <div class="lp-split">
-        <div class="lp-split__copy">
-          <span class="lp-eyebrow lp-eyebrow--onDark">Burimet</span>
-          <h2 class="lp-display-xl" id="siguria-titull" style="color:#fff;">Referenca të qarta dhe të aksesueshme.</h2>
-          <p class="lp-lead" style="color:#b6c6d8;">
-            Konsulto burimin e informacionit, datën e dokumentit dhe shënimet përkatëse.
-            Nga seksioni i protokolleve mund të hapësh edhe dokumentin origjinal.
-          </p>
-          <ul class="lp-check">
-            <li>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span><strong>Lidhje me burimin</strong>Hap referencën për të konsultuar informacionin e plotë.</span>
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span><strong>Hyrje me llogari</strong>Përdor hapësirën tënde për recetat, shënimet dhe të preferuarat.</span>
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span><strong>Shënime të dukshme</strong>Lexo kushtet dhe kufizimet e shënuara pranë informacionit.</span>
-            </li>
-            <li>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.4 3 3 6-6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              <span><strong>Organizim personal</strong>Ruaj dhe gjej materialet që përdor shpesh në punën tënde.</span>
-            </li>
-          </ul>
-        </div>
-        <div class="lp-split__media">
-          <div class="lp-panel">
-            <div class="lp-panel__bar">
-              <span class="lp-panel__dot"></span>
-              <span class="lp-panel__title">Dokumentet dhe referencat</span>
-            </div>
-            <div class="lp-log">
-              <div class="lp-log__row">
-                <span class="lp-log__key">Dokumenti</span>
-                <span class="lp-log__val">Titulli i udhëzimit</span>
-                <span class="lp-badge lp-badge--ok">Referencë</span>
-              </div>
-              <div class="lp-log__row">
-                <span class="lp-log__key">Burimi</span>
-                <span class="lp-log__val">Faqja e institucionit</span>
-                <span class="lp-log__key">Lidhje</span>
-              </div>
-              <div class="lp-log__row">
-                <span class="lp-log__key">Data</span>
-                <span class="lp-log__val">Data e publikimit</span>
-                <span class="lp-log__key">Detaje</span>
-              </div>
-              <div class="lp-log__row">
-                <span class="lp-log__key">Seksioni</span>
-                <span class="lp-log__val">Kapitulli dhe faqja</span>
-                <span class="lp-badge lp-badge--ok">Orientim</span>
-              </div>
-              <div class="lp-log__row">
-                <span class="lp-log__key">Origjinali</span>
-                <span class="lp-log__val">Hap dokumentin e plotë</span>
-                <span class="lp-badge lp-badge--none">Lexo</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Protokollet -->
-  <section class="lp-band lp-band--flushBottom" id="protokollet" aria-labelledby="protokollet-titull">
-    <div class="lp-shell">
-      <div class="lp-band__head">
-        <span class="lp-eyebrow">Protokollet</span>
-        <h2 class="lp-display-xl" id="protokollet-titull">Protokollet, të organizuara sipas hapave.</h2>
-        <p class="lp-lead">
-          Shfleto protokollet sipas fushës dhe konsulto hapat e vlerësimit, trajtimit dhe ndjekjes,
-          bashkë me referencat dhe dokumentin origjinal.
-        </p>
-      </div>
-      <ol class="lp-steps">
-        <li class="lp-step">
-          <span class="lp-step__marker lp-num" aria-hidden="true">1</span>
-          <h3>Vlerëso gjendjen aktuale</h3>
-          <p>Konsulto kriteret dhe ekzaminimet e përshkruara në protokoll.</p>
-          <span class="lp-step__cite">Vlerësimi fillestar</span>
-        </li>
-        <li class="lp-step">
-          <span class="lp-step__marker lp-num" aria-hidden="true">2</span>
-          <h3>Zgjidh terapinë sipas protokollit</h3>
-          <p>Shiko opsionet e trajtimit dhe hap informacionin e barnave të përmendura.</p>
-          <span class="lp-step__cite">Trajtimi dhe administrimi</span>
-        </li>
-        <li class="lp-step">
-          <span class="lp-step__marker lp-num" aria-hidden="true">3</span>
-          <h3>Cakto ndjekjen</h3>
-          <p>Konsulto rekomandimet për rivlerësim, ndjekje dhe referim.</p>
-          <span class="lp-step__cite">Ndjekja dhe referimi</span>
-        </li>
-      </ol>
-      <p class="lp-caption" style="margin-top:28px;">
-        Dokumentin origjinal dhe referencat përkatëse i gjen pranë çdo protokolli.
-      </p>
-    </div>
-  </section>
-
-  <!-- Pyetjet -->
-  <section class="lp-band lp-band--soft" id="pyetjet" aria-labelledby="pyetjet-titull">
-    <div class="lp-shell">
-      <div class="lp-band__head">
-        <span class="lp-eyebrow">Pyetjet</span>
-        <h2 class="lp-display-xl" id="pyetjet-titull">Pyetje të shpeshta.</h2>
-      </div>
+  <section class="st-faq" id="pyetjet" aria-labelledby="t-faq">
+    <div class="lp-shell st-trust__grid">
+      <h2 id="t-faq" data-fx="rise">Pyetje të shpeshta.</h2>
       <div class="lp-faq">
-        <details open>
-          <summary>Çfarë mund të bëj me DRx?</summary>
-          <p>Mund të kërkosh barna, të konsultosh skemat e dozimit dhe kodet ICD-10, të përgatitësh receta dhe të shfletosh protokollet. Në llogarinë tënde mund të organizosh edhe shënimet dhe të preferuarat.</p>
-        </details>
-        <details>
-          <summary>Nga vijnë të dhënat?</summary>
-          <p>Regjistri mbështetet te lista e publikuar e barnave në Kosovë. Përmbajtja klinike shoqërohet me referencat përkatëse, përfshirë dokumentet e Ministrisë së Shëndetësisë dhe udhëzime të tjera të publikuara.</p>
-        </details>
-        <details>
-          <summary>Çfarë tregojnë shënimet e dozimit?</summary>
-          <p>Tregojnë skemën, intervalin, kufijtë dhe kushtet e përdorimit, kur këto të dhëna janë të disponueshme. Llogaritja lidhet me produktin e zgjedhur dhe të dhënat që vendos mjeku.</p>
-        </details>
-        <details>
-          <summary>A mund ta përdor në telefon?</summary>
-          <p>Po. DRx hapet në shfletues dhe përshtatet me ekranin e telefonit, tabletit ose kompjuterit.</p>
-        </details>
-        <details>
-          <summary>A mund ta përdor pa internet?</summary>
-          <p>Informacioni që është ruajtur më parë në pajisje mund të mbetet i disponueshëm pa lidhje. Hyrja në llogari, përditësimet dhe disa funksione kërkojnë internet.</p>
-        </details>
-        <details>
-          <summary>Si filloj ta përdor?</summary>
-          <p>Hyr me llogarinë tënde dhe hap regjistrin. Nga menyja mund të kalosh te dozat, diagnozat, recetat, analizat dhe protokollet.</p>
-        </details>
+        <details open><summary>Çfarë mund të bëj me DRx?</summary><p>Mund të kërkosh barna, të konsultosh skemat e dozimit dhe kodet ICD-10, të përgatitësh receta dhe të shfletosh protokollet. Në llogarinë tënde mund të organizosh edhe shënimet dhe të preferuarat.</p></details>
+        <details><summary>Nga vijnë të dhënat?</summary><p>Regjistri mbështetet te lista e publikuar e barnave në Kosovë. Përmbajtja klinike shoqërohet me referencat përkatëse, përfshirë dokumentet e Ministrisë së Shëndetësisë dhe udhëzime të tjera të publikuara.</p></details>
+        <details><summary>Çfarë tregojnë shënimet e dozimit?</summary><p>Tregojnë skemën, intervalin, kufijtë dhe kushtet e përdorimit, kur këto të dhëna janë të disponueshme. Llogaritja lidhet me produktin e zgjedhur dhe të dhënat që vendos mjeku.</p></details>
+        <details><summary>A mund ta përdor në telefon?</summary><p>Po. DRx hapet në shfletues dhe përshtatet me ekranin e telefonit, tabletit ose kompjuterit.</p></details>
+        <details><summary>A mund ta përdor pa internet?</summary><p>Informacioni që është ruajtur më parë në pajisje mund të mbetet i disponueshëm pa lidhje. Hyrja në llogari, përditësimet dhe disa funksione kërkojnë internet.</p></details>
+        <details><summary>Si filloj ta përdor?</summary><p>Hyr me llogarinë tënde dhe hap regjistrin. Nga menyja mund të kalosh te dozat, diagnozat, recetat, analizat dhe protokollet.</p></details>
       </div>
     </div>
   </section>
 
-  <!-- CTA përfundimtare -->
-  <section class="lp-band" aria-labelledby="cta-titull">
+  <section class="st-final" aria-labelledby="t-final">
+    <div class="st-mesh st-mesh--still" aria-hidden="true"></div>
     <div class="lp-shell">
-      <div class="lp-final">
-        <span class="lp-eyebrow">Fillo me DRx</span>
-        <h2 class="lp-display-xl" id="cta-titull">Hap mjetet e tua klinike.</h2>
-        <p class="lp-lead">
-          Hyr në llogarinë tënde për të kërkuar barna, konsultuar informacionin klinik
-          dhe organizuar recetat e materialet e punës.
-        </p>
-        <div class="lp-final__cta">
-          <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
-          <a class="lp-btn lp-btn--secondary" href="login.html">Hyr në llogari</a>
-        </div>
+      <h2 id="t-final" data-fx="rise">Hap mjetet e tua klinike.</h2>
+      <div class="st-final__cta">
+        <a class="lp-btn lp-btn--primary" href="login.html">Hap regjistrin</a>
+        <a class="lp-btn lp-btn--secondary" href="regjistrimi.html">Krijo llogari</a>
       </div>
     </div>
   </section>
@@ -628,58 +376,37 @@
   <div class="lp-shell">
     <div class="lp-footer__grid">
       <div class="lp-footer__brand">
-        <img class="drx-logo__img" src="/brand/drx-horizontal-on-light.svg" alt="DRx" width="102" height="30" loading="lazy" decoding="async"><span class="lp-sr">DRx</span>
-        <p class="lp-caption">
-          Barnat, dozat, diagnozat, recetat dhe protokollet në një hapësirë të organizuar
-          për mjekët.
-        </p>
+        <img class="drx-logo__img" src="/brand/drx-horizontal-on-light.svg" alt="DRx" width="102" height="30" loading="lazy" decoding="async">
+        <p class="lp-caption">Barnat, dozat, diagnozat, recetat dhe protokollet në një hapësirë të organizuar për mjekët.</p>
       </div>
-
-      <div>
-        <h3>Hapësira klinike</h3>
-        <ul>
-          <li><a href="login.html">Regjistri i barnave</a></li>
-          <li><a href="login.html?return=%2Fklasifikimi.html">Klasifikimi ATC</a></li>
-          <li><a href="login.html?return=%2Ficd.html">ICD-10</a></li>
-          <li><a href="login.html?return=%2Fanalizat.html">Analizat</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h3>Vendimmarrja</h3>
-        <ul>
-          <li><a href="login.html?return=%2Fdozologjia.html">Dozologjia</a></li>
-          <li><a href="login.html?return=%2Fprotokollet.html">Protokollet</a></li>
-          <li><a href="login.html?return=%2Frecetat.html">Recetat</a></li>
-          <li><a href="login.html?return=%2Furgjencat.html">Urgjencat</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h3>Projekti</h3>
-        <ul>
-          <li><a href="rreth-nesh.html">Rreth nesh</a></li>
-          <li><a href="blog.html">Journal</a></li>
-          <li><a href="kontakt.html">Kontakt</a></li>
-          <li><a href="login.html?return=%2Fsistemi.html">Sistemi</a></li>
-        </ul>
-      </div>
-
-      <div>
-        <h3>Llogaria</h3>
-        <ul>
-          <li><a href="login.html">Hyr</a></li>
-          <li><a href="regjistrimi.html">Regjistrohu</a></li>
-          <li><a href="recovery.html">Rikthim qasjeje</a></li>
-        </ul>
-      </div>
+      <div><h3>Hapësira klinike</h3><ul>
+        <li><a href="login.html">Regjistri i barnave</a></li>
+        <li><a href="login.html?return=%2Fklasifikimi.html">Klasifikimi ATC</a></li>
+        <li><a href="login.html?return=%2Ficd.html">ICD-10</a></li>
+        <li><a href="login.html?return=%2Fanalizat.html">Analizat</a></li>
+      </ul></div>
+      <div><h3>Vendimmarrja</h3><ul>
+        <li><a href="login.html?return=%2Fdozologjia.html">Dozologjia</a></li>
+        <li><a href="login.html?return=%2Fprotokollet.html">Protokollet</a></li>
+        <li><a href="login.html?return=%2Frecetat.html">Recetat</a></li>
+        <li><a href="login.html?return=%2Furgjencat.html">Urgjencat</a></li>
+      </ul></div>
+      <div><h3>Projekti</h3><ul>
+        <li><a href="rreth-nesh.html">Rreth nesh</a></li>
+        <li><a href="blog.html">Journal</a></li>
+        <li><a href="kontakt.html">Kontakt</a></li>
+        <li><a href="login.html?return=%2Fsistemi.html">Sistemi</a></li>
+      </ul></div>
+      <div><h3>Llogaria</h3><ul>
+        <li><a href="login.html">Hyr</a></li>
+        <li><a href="regjistrimi.html">Regjistrohu</a></li>
+        <li><a href="recovery.html">Rikthim qasjeje</a></li>
+      </ul></div>
     </div>
-
     <div class="lp-footer__legal">
-      <p class="lp-micro">© 2026 DRx · Dr. Diellza Rabushaj</p>
-      <p class="lp-micro">
-        DRx është mjet mbështetës për profesionistët shëndetësorë. Informacioni përdoret së bashku me vlerësimin klinik dhe udhëzimet përkatëse.
-      </p>
+      <p class="lp-micro">© 2026 DRx, Dr. Diellza Rabushaj</p>
+      <p class="lp-micro">DRx është mjet mbështetës për profesionistët shëndetësorë. Informacioni përdoret së bashku me vlerësimin klinik dhe udhëzimet përkatëse.</p>
+      <p class="lp-micro">Shifrat e kësaj faqeje janë nga aplikacioni, dhjetor 2026. Modelet 3D në foto: <a href="https://sketchfab.com/3d-models/macbook-pro-m3-16-inch-2024-8e34fc2b303144f78490007d91ff57c4" rel="noopener noreferrer">laptopi nga jackbaeten</a> dhe <a href="https://sketchfab.com/3d-models/iphone-17-pro-max-87fc1df741384124a8ce0226d2b2058d" rel="noopener noreferrer">telefoni nga MajdyModels</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.sq" rel="noopener noreferrer">CC BY</a>, me ngjyra dhe ekrane të përshtatura.</p>
     </div>
   </div>
 </footer>

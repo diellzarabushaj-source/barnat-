@@ -1,0 +1,474 @@
+/* ============================================================================
+   DRx — faqja hyrëse me skena (vetëm landing.html)
+
+   Mbështetet te landing.css dhe te design-md/stripe/DESIGN.md: titra Inter 300
+   me tracking negativ, butona pill, mesh gradient në krye, kanavacë e bardhë.
+   CTA-ja këtu është indigoja e aplikacionit (#533afd, .superdesign), sepse
+   ekranet dhe barnat në skena janë po ajo ngjyrë; faqet e tjera publike nuk
+   preken.
+
+   Fotot nuk janë drejtkëndësha: çdo pajisje, kapsulë, pjatë ose kartelë është
+   shtresë më vete me hijen e vet, prandaj sfondi është i faqes dhe teksti është
+   tekst. `transform` përdoret për hyrjen në skenë, `translate/rotate/scale` për
+   prekjen — kështu të dyja punojnë njëkohësisht pa e fshirë njëra-tjetrën.
+
+   Pa JavaScript faqja shfaqet e plotë: gjendjet e fshehura kërkojnë `html.js`.
+   ========================================================================= */
+
+@property --g{syntax:"<number>";inherits:true;initial-value:1;}
+@property --sweep{syntax:"<percentage>";inherits:false;initial-value:120%;}
+
+.st{
+  --lp-brand:#533afd;
+  --lp-brand-deep:#4434d4;
+  --lp-brand-press:#2e2b8c;
+  --lp-brand-soft:#665efd;
+  --lp-brand-subtle:#dedcff;
+  --lp-brand-wash:#f3f1ff;
+  --navy:#1c1e54;
+  --radius:28px;
+  --out:cubic-bezier(.16,1,.3,1);
+  --spring:cubic-bezier(.3,1.5,.5,1);
+  overflow-x:clip;
+}
+.st main{overflow-x:clip;}
+@supports (transition-timing-function:linear(0,1)){
+  .st{--spring:linear(0,.035 2.1%,.281 6.7%,.723 12.9%,.938 16.7%,1.077,1.149 24.3%,1.163 27%,1.129 32.8%,1.051 39.6%,.991 46%,.974 53.8%,.997 69.8%,1.004 83.8%,1);}
+}
+.st .lp-shell{max-width:1328px;}
+
+/* --- Navigimi ------------------------------------------------------------ */
+
+.st .st-nav{animation:none;backdrop-filter:none;position:sticky;top:0;z-index:50;box-sizing:border-box;height:76px;padding:0;display:flex;align-items:center;border-bottom-color:transparent;background:rgba(255,255,255,0);transition:background-color .3s,border-color .3s;}
+.st-nav.is-stuck{background:#fff;border-bottom-color:#e5e9f0;}
+.st-nav > .lp-shell{width:100%;}
+.st-nav .lp-nav__actions{margin-left:auto;}
+.st .st-nav .lp-nav__links{margin-left:20px;}
+.st .st-nav .lp-nav__link{color:var(--navy);border-bottom-color:transparent;}
+.st .st-nav .lp-nav__link:hover{color:var(--lp-brand-deep);}
+@media (min-width:1000px){.st .st-nav .lp-nav__link{display:inline-flex;align-items:center;min-height:44px;}}
+.st [id]{scroll-margin-top:84px;}
+
+/* --- Tipografia ---------------------------------------------------------- */
+
+.st h1,.st h2{color:var(--navy);font-weight:300;text-wrap:balance;}
+.st h1{font-size:clamp(44px,5.7vw,86px);line-height:1.02;letter-spacing:-.045em;}
+.st h2{font-size:clamp(36px,4.3vw,62px);line-height:1.05;letter-spacing:-.04em;}
+.st-lead{margin:24px 0 0;max-width:34em;font-size:clamp(17px,1.35vw,20px);line-height:1.55;font-weight:400;color:var(--lp-ink-2);text-wrap:pretty;}
+.st-center{text-align:center;}
+.st-center .st-lead{margin-inline:auto;text-wrap:balance;}
+.st .st-link{
+  display:inline-flex;align-items:center;min-height:44px;margin-top:12px;
+  font-size:16px;font-weight:550;color:var(--link,var(--lp-brand-deep));
+  background:linear-gradient(currentColor,currentColor) 0 calc(50% + 12px)/0 1.5px no-repeat;
+  transition:background-size .35s var(--out);
+}
+.st .st-link:hover{color:var(--link,var(--lp-brand-deep));background-size:100% 1.5px;}
+
+/* --- Skena: korniza 8:5 ku shtresat vendosen me përqindje ----------------- */
+
+.stage{position:relative;aspect-ratio:8/5;isolation:isolate;--px:0;--py:0;}
+.st .stage img{max-width:none;}
+.stage__plate{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+
+.el{position:absolute;-webkit-tap-highlight-color:transparent;}
+.el i{position:absolute;display:block;background-image:var(--atlas);background-repeat:no-repeat;}
+.el .ob{inset:0;z-index:calc(var(--z) + 1);}
+.el .sh{z-index:var(--z);pointer-events:none;}
+.el .zone{inset:auto;z-index:calc(var(--z) + 2);}
+/* Atlaset e skenave ngarkohen vetëm kur skena afrohet */
+.js .stage:not(.near) .el i{background-image:none;}
+
+.dev{position:absolute;}
+.dev__sh{position:absolute;height:auto;z-index:var(--z);pointer-events:none;}
+.dev__hit{
+  position:absolute;inset:0;z-index:calc(var(--z) + 1);
+  display:block;width:100%;height:100%;padding:0;margin:0;border:0;background:none;color:inherit;
+  cursor:zoom-in;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.dev__tilt{
+  position:absolute;inset:0;display:block;
+  transform:perspective(1500px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .5s var(--out),translate .7s var(--spring),scale .7s var(--spring);
+}
+.dev__body{position:absolute;inset:0;width:100%;height:100%;}
+.dev__scr{position:absolute;opacity:0;transition:opacity .45s ease;}
+.dev__scr.is-on{opacity:1;}
+
+/* --- Prekja --------------------------------------------------------------- */
+
+.el .ob{transition:translate .6s var(--spring),scale .6s var(--spring);}
+.el .sh{transition:translate .6s var(--spring),scale .6s var(--spring),opacity .5s ease;}
+.dev__sh{transition:translate .7s var(--spring),scale .7s var(--spring),opacity .5s ease;}
+
+.dev.is-hot .dev__tilt{translate:0 -2.4%;scale:1.018;}
+.dev.is-hot .dev__sh{translate:0 1.6%;scale:1.035;opacity:.72;}
+.dev--phone.is-hot .dev__tilt{translate:0 -3.4%;scale:1.03;}
+
+/* «Nga afër»: pajisja vjen përpara që ekrani të lexohet */
+.stage.has-near{z-index:20;}
+.st .stage .dev.is-near{z-index:90;}
+.dev.is-near .dev__hit{z-index:90;cursor:zoom-out;}
+.dev.is-near .dev__tilt{translate:var(--nx,0) var(--ny,0);scale:var(--ns,1.4);transition-duration:.5s,.8s,.8s;}
+.dev.is-near .dev__sh{opacity:.35;scale:1.12;}
+.st .dev__hit:focus-visible{outline-offset:6px;border-radius:16px;}
+
+.el.is-hot .ob{translate:var(--hx,0) var(--hy,-16%);scale:var(--hs,1.08);}
+.el.is-hot .sh{translate:0 6%;scale:1.12;opacity:.55;}
+.el.poke .ob{animation:st-wobble .7s var(--out);}
+@keyframes st-wobble{25%{rotate:-7deg}55%{rotate:5deg}80%{rotate:-2deg}}
+
+.el--cap{--hy:-46%;--hs:1.14;}
+.el--cap.poke .ob{animation:st-spin .9s var(--out);}
+@keyframes st-spin{to{rotate:360deg}}
+.el--col{--hy:-4.5%;--hs:1;}
+.el--col.poke .ob{animation:st-hop .6s var(--out);}
+@keyframes st-hop{30%{translate:0 -8%}60%{translate:0 -3.4%}}
+.el--p{--hy:-14%;--hs:1.05;}
+.el--bottle,.el--cup{--hy:-5%;--hs:1.03;}
+.el--bottle .ob,.el--cup .ob{transform-origin:50% 100%;}
+.el--b{--hy:0%;--hs:1;}
+.el--b .ob{transform-origin:50% 100%;}
+.el--b.poke .ob{animation:st-jelly .8s var(--out);}
+@keyframes st-jelly{20%{scale:1.09 .84}45%{scale:.94 1.12}70%{scale:1.03 .97}}
+.el--dishA,.el--dishB{--hy:-3%;--hs:1.05;}
+.el--dishA.poke .ob,.el--dishB.poke .ob{animation:st-turn 1s var(--out);}
+@keyframes st-turn{40%{rotate:-9deg}}
+.el--stack{--hy:-1.5%;--hs:1.01;}
+.el--stack.poke .ob{animation:st-press .6s var(--out);}
+@keyframes st-press{35%{scale:1.006 .965}}
+.el--stack .ob{transform-origin:50% 100%;}
+.el--pen{--hy:-24%;}
+.el--steth{--hy:0%;--hs:1;}
+.el--steth.poke .ob{animation:st-lubdub 1s ease-out;}
+@keyframes st-lubdub{12%{scale:1.018;filter:brightness(1.7)}26%{scale:1;filter:none}40%{scale:1.026;filter:brightness(2)}62%{scale:1;filter:none}}
+.el--glow,.el--tray{pointer-events:none;}
+/* Kartelat dalin nga dora përgjatë boshtit të vet */
+.el--c{--hx:calc(sin(var(--a)) * 13%);--hy:calc(cos(var(--a)) * -13%);--hs:1.03;}
+.el--c.poke .ob{animation:none;}
+.el--c .ob{transform-origin:var(--ox,50%) var(--oy,100%);}
+
+/* --- Hyrja në skenë: çdo skenë ka lëvizjen e vet --------------------------- */
+
+.stage .ob,.stage .sh,.stage .dev__hit,.stage .dev__sh,.stage__plate{--d:0ms;}
+.js .stage .el .ob{transition:transform var(--t,1s) var(--e,var(--out)) var(--d),opacity .4s ease var(--d),translate .6s var(--spring),scale .6s var(--spring);}
+.js .stage .dev__hit{transition:transform var(--t,1.2s) var(--e,var(--out)) var(--d),opacity .5s ease var(--d);}
+.js .stage:not(.in) :is(.dev__sh,.sh){opacity:0;}
+.js .stage.in :is(.dev__sh,.sh){transition-delay:0s,0s,0s;}
+
+/* 1. Heroi: laptopi ngrihet, telefoni vjen nga djathta, kapsulat bien */
+.js .stage--hero:not(.in) .dev--laptop .dev__hit{transform:translateY(16%) scale(.94);opacity:0;}
+.js .stage--hero:not(.in) .dev--phone .dev__hit{transform:translate(70%,8%) rotate(9deg);opacity:0;}
+.stage--hero .dev--phone .dev__hit{--d:260ms;}
+.js .stage--hero:not(.in) .el .ob{transform:translate(calc(sin(var(--i) * 2rad) * 90%),-900%) rotate(calc(sin(var(--i) * 3rad) * 260deg));opacity:0;}
+.stage--hero .el .ob{--d:calc(620ms + var(--i) * 70ms);--e:cubic-bezier(.34,1.3,.6,1);--t:.9s;}
+
+/* 2. ATC: rreshtat bien të përzier dhe gjejnë vendin */
+.js .stage--atc:not(.in) .dev--laptop .dev__hit{transform:translateY(-9%) scale(.96);opacity:0;}
+.js .stage--atc:not(.in) .el--tray .ob{transform:translateY(30%) scale(.92);opacity:0;}
+.js .stage--atc:not(.in) .el--col .ob{transform:translate(calc(sin(var(--i) * 2.4rad) * 260%),-130%) rotate(calc(sin(var(--i) * 1.7rad) * 40deg));opacity:0;}
+.stage--atc .el--col .ob{--d:calc(380ms + var(--i) * 75ms);--t:1.15s;}
+
+/* 3. Recetat: tre hapa që i drejton scroll-i (data-step në skenë) */
+.stage--recetat .dev__hit,.stage--recetat .el .ob{--t:.95s;}
+.js .stage--recetat:not(.in) .dev--laptop .dev__hit{transform:translateX(-14%);opacity:0;}
+.js .stage--recetat:is([data-step="1"],:not([data-step])) .dev--phone .dev__hit{transform:translate(60%,120%) rotate(14deg);opacity:0;}
+.js .stage--recetat:is([data-step="1"],:not([data-step])) .dev--phone .dev__sh{opacity:0;}
+.js .stage--recetat:not([data-step="3"]) .el .ob{transform:translateY(-170%) rotate(-24deg);opacity:0;}
+.js .stage--recetat:not([data-step="3"]) .el .sh{opacity:0;}
+.stage--recetat .el .ob{--d:calc(var(--i) * 90ms);--e:cubic-bezier(.34,1.3,.6,1);}
+.st-code{
+  position:absolute;left:37%;top:42%;z-index:60;padding:.42em .8em;border-radius:999px;pointer-events:none;
+  background:var(--lp-brand);color:#fff;font-size:clamp(13px,1.25vw,18px);font-weight:600;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+  box-shadow:0 10px 26px rgba(83,58,253,.38);
+  transition:left 1s var(--out),top 1s cubic-bezier(.3,-.5,.5,1),opacity .4s,scale .6s var(--spring);
+}
+.js .stage--recetat:not(.in) .st-code{opacity:0;scale:.3;}
+.stage--recetat:is([data-step="2"],[data-step="3"]) .st-code,html:not(.js) .st-code{left:77%;top:26%;}
+.stage--recetat[data-step="3"] .st-code{scale:1.12;}
+
+/* 4. Doza: blloqet rriten njëri pas tjetrit */
+.js .stage--doza:not(.in) .el--b .ob{transform:translateY(12%) scale(.05);opacity:0;}
+.stage--doza .el--b .ob{--d:calc(420ms + var(--i) * 170ms);--e:var(--spring);--t:1.1s;}
+.js .stage--doza:not(.in) :is(.el--bottle,.el--cup) .ob{transform:translateX(-90%) rotate(-8deg);opacity:0;}
+.stage--doza .el--cup .ob{--d:140ms;}
+.js .stage--doza:not(.in) .dev--phone .dev__hit{transform:translateY(46%);opacity:0;}
+
+/* 5. Antibiotikët: zona e pastër zgjerohet rreth çdo disku */
+.js .stage--antibiotiket:not(.in) .dev--phone .dev__hit{transform:translate(40%,30%) rotate(24deg);opacity:0;}
+.js .stage--antibiotiket:not(.in) :is(.el--dishA,.el--dishB) .ob{transform:scale(.72) rotate(-40deg);opacity:0;}
+.js .stage--antibiotiket:not(.in) .el--cap .ob{transform:translateX(calc(-160% - var(--i) * 30%)) rotate(-300deg);opacity:0;}
+.stage--antibiotiket .el--cap .ob{--d:calc(200ms + var(--i) * 70ms);--t:1.3s;}
+.zone{--g:1;-webkit-mask:var(--zones);mask:var(--zones);}
+.js .stage--antibiotiket:not(.in) .zone{--g:0;}
+.js .stage--antibiotiket .el .zone{transition:--g 2.2s cubic-bezier(.2,.7,.2,1) .9s,transform 1s var(--out),opacity .4s,translate .6s var(--spring),scale .6s var(--spring);}
+
+/* 6. MedLex: kartelat hapen nga e njëjta pikë, si në dorë */
+.js .stage--medlex:not(.in) .el--c .ob{transform:rotate(calc(var(--a) * -1)) translateY(7%);opacity:0;}
+.stage--medlex .el--c .ob{--d:calc(160ms + (5 - var(--i)) * 60ms);--t:1.4s;--e:cubic-bezier(.3,1.25,.4,1);}
+.js .stage--medlex:not(.in) .dev--phone .dev__hit{transform:translateY(22%);opacity:0;}
+.stage--medlex .el--glow .sh{transition-delay:.9s;transition-duration:1s;}
+
+/* 7. Protokollet: laptopi ulet mbi stivën, stiva e pret */
+.js .stage--protokollet:not(.in) .dev--laptop .dev__hit{transform:translateY(-34%) rotate(-3deg);opacity:0;}
+.stage--protokollet .dev--laptop .dev__hit{--d:380ms;--t:1s;--e:cubic-bezier(.5,0,.3,1.18);}
+.js .stage--protokollet:not(.in) .el--stack .ob{transform:translateY(26%) scaleY(.5);opacity:0;}
+.js .stage--protokollet.in .el--stack .ob{animation:st-land .5s var(--out) 1s;}
+@keyframes st-land{40%{scale:1.004 .966}}
+.js .stage--protokollet:not(.in) .el--pen .ob{transform:translateX(130%) rotate(30deg);opacity:0;}
+.stage--protokollet .el--pen .ob{--d:900ms;}
+
+/* 8. Urgjencat: dritat ndizen, tubi i stetoskopit rrëshqet brenda */
+.js .stage--urgjencat:not(.in) .stage__plate{opacity:0;}
+.js .stage--urgjencat.in .stage__plate{animation:st-lights 1.7s linear both;}
+@keyframes st-lights{0%{opacity:0}9%{opacity:.5}13%{opacity:.08}30%{opacity:.12}36%{opacity:.8}41%{opacity:.3}58%{opacity:.5}100%{opacity:1}}
+.js .stage--urgjencat .el--steth i{clip-path:inset(-20% 0 -20% -4%);transition:clip-path 2s cubic-bezier(.5,0,.2,1) .5s,opacity .3s,scale .6s,translate .6s;}
+.js .stage--urgjencat:not(.in) .el--steth i{clip-path:inset(-20% 0 -20% 100%);}
+.js .stage--urgjencat:not(.in) .dev--phone .dev__hit{transform:translateY(18%) rotate(5deg);opacity:0;}
+.stage--urgjencat .dev--phone .dev__hit{--d:300ms;}
+
+/* --- Titujt: animacioni tregon atë që thotë fjalia ------------------------- */
+
+.js [data-fx]:not(.fx-on):not(.fx-done){visibility:hidden;}
+[data-fx] .w{display:inline-block;white-space:nowrap;}
+[data-fx] .c{display:inline-block;will-change:transform;}
+.fx-on .c,.fx-on .w{animation-fill-mode:both;animation-timing-function:var(--out);}
+
+/* Ngrihet nga poshtë vijës, me indigon që kalon nëpër shkronja */
+.fx-on[data-fx="rise"] .w{overflow:clip;overflow-clip-margin:.12em;padding-block:.12em;margin-block:-.12em;}
+.fx-on[data-fx="rise"] .c{animation:fx-rise .9s var(--out) calc(var(--c) * 22ms) both;}
+@keyframes fx-rise{0%{transform:translateY(115%) rotate(12deg);color:#ff6f61}55%{color:#533afd}100%{transform:none}}
+
+/* Shkronjat vijnë të përziera, me ngjyrat e grupeve, dhe renditen */
+.fx-on[data-fx="sort"] .c{animation:fx-sort 1.15s cubic-bezier(.3,1.2,.4,1) calc(var(--c) * 24ms) both;}
+@keyframes fx-sort{0%{transform:translate(calc(sin(var(--c) * 2.3rad) * 1.6em),calc(cos(var(--c) * 3.1rad) * 1.3em)) rotate(calc(sin(var(--c) * 5rad) * 70deg));color:hsl(calc(var(--c) * 26) 75% 52%);opacity:0}30%{opacity:1}72%{color:hsl(calc(var(--c) * 26) 75% 52%)}100%{transform:none}}
+
+/* Shkruhet si kod */
+.fx-on[data-fx="type"] .c{animation:fx-type .01s linear calc(var(--c) * 62ms) both;}
+@keyframes fx-type{from{opacity:0}to{opacity:1}}
+.fx-on[data-fx="type"]::after{content:"";display:inline-block;width:.06em;height:.82em;margin-left:.06em;vertical-align:-.06em;background:var(--lp-brand);animation:fx-caret .7s steps(1) infinite;}
+@keyframes fx-caret{50%{opacity:0}}
+
+/* Çdo fjalë fillon e vogël dhe rritet, secila pak më vonë */
+.fx-on[data-fx="grow"] .w{transform-origin:0 85%;animation:fx-grow 1.1s var(--spring) calc(var(--w) * 150ms) both;}
+@keyframes fx-grow{0%{transform:scale(.12);opacity:0}25%{opacity:1}100%{transform:none}}
+
+/* Nga mjegulla, një rreth i pastër zgjerohet mbi tekst */
+.fx-on[data-fx="clear"]{animation:fx-clear 1.7s cubic-bezier(.3,.7,.2,1) both;}
+.fx-on[data-fx="clear"] .w{animation:fx-focus 1.3s ease-out calc(var(--w) * 120ms) both;}
+@keyframes fx-clear{from{clip-path:circle(3% at 18% 40%)}to{clip-path:circle(125% at 18% 40%)}}
+@keyframes fx-focus{from{filter:blur(12px);opacity:.2}to{filter:blur(0)}}
+
+/* Fjalët kthehen një nga një, si kartela */
+.fx-on[data-fx="deal"] .w{transform-origin:50% 140%;animation:fx-deal 1s cubic-bezier(.3,1.25,.4,1) calc(var(--w) * 95ms) both;}
+@keyframes fx-deal{0%{transform:perspective(700px) rotateY(-95deg) rotateZ(-16deg) translateY(40%);opacity:0}35%{opacity:1}100%{transform:none}}
+
+/* Bien nga lart dhe shtrihen si fletë */
+.fx-on[data-fx="stack"] .w{transform-origin:50% 100%;animation:fx-stack .85s cubic-bezier(.3,1.3,.5,1) calc(var(--w) * 90ms) both;}
+@keyframes fx-stack{0%{transform:perspective(600px) translateY(-150%) rotateX(80deg);opacity:0}40%{opacity:1}100%{transform:none}}
+
+/* Shkronjat ndizen si llamba në korridor */
+.fx-on[data-fx="glow"] .c{animation:fx-glow 1.2s linear calc(var(--r) * 900ms) both;}
+@keyframes fx-glow{0%{opacity:0}10%{opacity:.9;text-shadow:0 0 .5em #ff5a4a}16%{opacity:.1}40%{opacity:.15}46%{opacity:1;text-shadow:0 0 .7em #ff5a4a}54%{opacity:.45}66%{opacity:1;text-shadow:0 0 .5em #8d7bff}100%{opacity:1;text-shadow:0 0 0 transparent}}
+
+/* Paragrafët: një kalim i qetë leximi, majtas-djathtas */
+.js [data-sweep]:not(.is-read){--sweep:0%;}
+.js [data-sweep]{-webkit-mask-image:linear-gradient(100deg,#000 calc(var(--sweep) - 20%),transparent var(--sweep));mask-image:linear-gradient(100deg,#000 calc(var(--sweep) - 20%),transparent var(--sweep));transition:--sweep 1.5s cubic-bezier(.4,0,.3,1) .35s;}
+
+/* --- Heroi ---------------------------------------------------------------- */
+
+.st-hero{position:relative;margin-top:-76px;padding-top:76px;overflow-x:clip;min-height:min(100svh,980px);display:flex;align-items:flex-start;isolation:isolate;}
+.st-mesh{
+  position:absolute;inset:0 0 13% 0;z-index:-2;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% 74%,0 100%);
+  background:
+    radial-gradient(46% 70% at 88% 6%,#8f7dff 0%,rgba(143,125,255,0) 70%),
+    radial-gradient(40% 60% at 60% 0%,#ffc9bd 0%,rgba(255,201,189,0) 70%),
+    radial-gradient(50% 70% at 20% 0%,#cfe9ff 0%,rgba(207,233,255,0) 72%),
+    radial-gradient(60% 80% at 74% 60%,#c3b8ff 0%,rgba(195,184,255,0) 72%),
+    linear-gradient(115deg,#f4f1ff,#ddd6ff);
+}
+.st-mesh canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1s;}
+.st-mesh canvas.is-live{opacity:1;}
+.st-wave{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+.st-hero__copy{position:relative;z-index:3;padding-top:clamp(40px,8.5vh,96px);padding-bottom:48px;pointer-events:none;}
+.st-hero__copy > *{max-width:min(48vw,680px);}
+.st-hero__copy :is(a,button,h1,p,[data-remembered-accounts]){pointer-events:auto;}
+.st-hero .st-lead{max-width:min(31vw,440px);color:#273051;}
+.st-hero .lp-hero__cta{margin-top:32px;}
+.st .lp-btn{border-radius:999px;padding-inline:22px;font-size:16px;}
+.stage--hero{position:absolute;z-index:1;width:min(77vw,1290px);right:max(-5vw,calc(50% - 860px));bottom:14px;}
+.st-views{
+  position:absolute;z-index:80;left:50%;bottom:1.2%;translate:-50% 0;display:flex;gap:2px;padding:4px;border-radius:999px;
+  background:#fff;box-shadow:0 1px 2px rgba(28,30,84,.1),0 10px 30px rgba(28,30,84,.14);
+}
+.st-views button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;font:500 14px/1 var(--lp-font);color:#4c5470;cursor:pointer;white-space:nowrap;transition:background-color .25s,color .25s;}
+.st-views button:hover{color:var(--navy);}
+.st-views button[aria-pressed="true"]{background:var(--navy);color:#fff;}
+
+/* --- Burimet -------------------------------------------------------------- */
+
+.st-sources{padding:56px 0 24px;}
+.st-sources .lp-shell{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px 44px;}
+.st-sources p{margin:0;font-size:15px;font-weight:400;color:var(--lp-mute);}
+.st-sources ul{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0;padding:0;list-style:none;font-size:16px;font-weight:500;color:var(--navy);}
+
+/* --- ATC ------------------------------------------------------------------ */
+
+.st-atc{padding:clamp(80px,11vw,160px) 0 0;}
+.st-atc__scene{position:relative;width:min(1240px,100%,128vh);margin:8px auto 0;}
+.st-letters{position:relative;margin:-3.6% 16.63% 0;z-index:40;display:grid;grid-template-columns:repeat(14,1fr);}
+.st-letters button{min-height:48px;padding:0;border:0;background:none;font:400 clamp(17px,1.7vw,23px)/1 var(--lp-font);color:var(--navy);cursor:pointer;border-radius:12px;transition:color .2s,background-color .2s,translate .5s var(--spring);}
+.st-letters button:hover,.st-letters button[aria-pressed="true"]{color:var(--c);font-weight:650;translate:0 -3px;}
+.st-letters button[aria-pressed="true"]{background:color-mix(in srgb,var(--c) 11%,#fff);}
+.st-group{margin:14px 0 0;text-align:center;font-size:clamp(18px,1.7vw,24px);font-weight:300;letter-spacing:-.02em;color:var(--navy);min-height:1.5em;}
+.st-group b{font-weight:650;color:var(--c,#17134a);margin-right:.3em;}
+
+/* --- Nga kodi te receta (e fiksuar gjatë scroll-it) ------------------------ */
+
+.st-rx{--link:#5a3300;margin:clamp(96px,12vw,170px) 16px 0;border-radius:var(--radius);background:linear-gradient(170deg,#fdf0d6 0%,#f9deb0 55%,#f3cf95 100%);}
+.st-rx h2{color:#3a2200;}
+.st-rx__pin{overflow:clip;border-radius:var(--radius);}
+.st-rx__grid{display:grid;grid-template-columns:minmax(300px,.62fr) 1fr;align-items:center;gap:0;}
+.st-rx__copy{position:relative;z-index:3;pointer-events:none;}
+.st-rx__copy :is(h2,h3,p,a){pointer-events:auto;}
+.st-steps{list-style:none;counter-reset:s;margin:32px 0 4px;padding:0;max-width:380px;}
+.st-steps li{counter-increment:s;position:relative;padding:14px 0 14px 52px;color:#6a4a1c;transition:color .4s;}
+.st-steps li::before{
+  content:counter(s);position:absolute;left:0;top:12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  font-size:15px;font-weight:550;font-variant-numeric:tabular-nums;color:#5a3300;border:1.5px solid rgba(90,51,0,.36);transition:background-color .4s,color .4s,border-color .4s,scale .6s var(--spring);
+}
+.st-steps li:not(:last-child)::after{content:"";position:absolute;left:17px;top:52px;bottom:-8px;width:1.5px;background:linear-gradient(#533afd,#533afd) 0 0/100% 0 no-repeat,rgba(90,51,0,.22);transition:background-size .8s var(--out);}
+.st-steps li.is-past:not(:last-child)::after{background-size:100% 100%,auto;}
+.st-steps li:is(.is-on,.is-past)::before{background:#533afd;border-color:#533afd;color:#fff;}
+.st-steps li.is-on::before{scale:1.12;}
+.st .st-steps h3{font-size:21px;line-height:1.35;font-weight:500;letter-spacing:-.02em;color:#3a2200;}
+.st-steps p{margin:4px 0 0;font-size:16px;line-height:1.5;font-weight:400;}
+.stage--recetat{width:128%;margin-left:-22%;}
+
+/* --- Dy panelet ------------------------------------------------------------ */
+
+.st-pair{display:grid;grid-template-columns:1.22fr 1fr;gap:16px;margin-top:16px!important;padding-inline:16px!important;max-width:none!important;}
+.st-card{position:relative;overflow:clip;border-radius:var(--radius);min-height:min(780px,58vw);display:flex;flex-direction:column;justify-content:space-between;}
+.st-card__copy{position:relative;z-index:3;padding:clamp(28px,3.4vw,56px) clamp(24px,3.4vw,56px) 0;}
+.st .st-card h2{font-size:clamp(34px,3.4vw,50px);max-width:12em;}
+.st-card p{margin:18px 0 0;max-width:27em;font-size:17px;line-height:1.55;font-weight:400;}
+.st-card--doza{--link:#8c1c2c;background:linear-gradient(165deg,#ffe9e5,#fbc9c0);color:#6d2430;}
+.st-card--doza h2{color:#5a1420!important;}
+.st-card--anti{--link:#0b5450;background:linear-gradient(200deg,#d9f4f0,#a9ded7);color:#1a4f4c;}
+.st-card--anti h2{color:#0d3b3a!important;}
+.stage--doza{width:102%;margin:-2% -1% 0;}
+.stage--antibiotiket{width:113%;margin:-3% -7% 0;}
+
+/* --- MedLex ---------------------------------------------------------------- */
+
+.st-lex{--link:#c9fff6;position:relative;overflow:clip;margin:16px 16px 0;border-radius:var(--radius);background:#0b353e;padding-top:clamp(56px,5.6vw,88px);color:#d2efec;}
+.st-lex > .lp-shell{position:relative;z-index:3;}
+.st-lex h2{color:#fff;}
+.st-lex .st-lead{color:#d2efec;}
+.stage--medlex{width:min(100%,1220px);margin:-4% auto 0;}
+.stage--medlex .stage__plate{left:50%;translate:-50% 0;top:-46%;width:max(100vw,130%);height:148%;object-fit:cover;object-position:50% 100%;z-index:-1;-webkit-mask-image:linear-gradient(transparent 12%,#000 52%);mask-image:linear-gradient(transparent 12%,#000 52%);}
+
+/* --- Protokollet ------------------------------------------------------------ */
+
+.st-proto{padding:clamp(96px,12vw,180px) 0 clamp(80px,10vw,150px);}
+.st-proto__grid{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:0;}
+.stage--protokollet{width:112%;margin-left:-13%;}
+.st-proto__copy{position:relative;z-index:3;}
+
+/* --- Urgjencat --------------------------------------------------------------- */
+
+.st-night{--link:#ffb3a8;position:relative;overflow:clip;min-height:min(100svh,960px);display:flex;align-items:center;background:#040310;color:#d6d4f5;}
+.st-night h2{color:#fff;}
+.st-night .st-lead{color:#d6d4f5;max-width:25em;}
+.st-night__copy{position:relative;z-index:3;pointer-events:none;}
+.st-night__copy > *{max-width:min(44vw,600px);}
+.st-night__copy a{pointer-events:auto;}
+.stage--urgjencat .dev__sh{-webkit-mask-image:linear-gradient(#000 78%,transparent 93%);mask-image:linear-gradient(#000 78%,transparent 93%);}
+.stage--urgjencat{position:absolute;right:0;bottom:0;width:max(100%,calc(min(100svh,960px) * 1.6));}
+
+/* --- Burimi, pyetjet, fundi --------------------------------------------------- */
+
+.st-trust{padding:clamp(88px,10vw,150px) 0 0;}
+.st-trust__grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:32px 80px;align-items:start;}
+.st .st-trust__grid h2{font-size:clamp(32px,3.4vw,48px);max-width:10em;}
+.st-trust dl{margin:0;}
+.st-trust dl div{display:grid;grid-template-columns:200px 1fr;gap:6px 28px;padding:22px 0;border-top:1px solid var(--lp-hairline);}
+.st-trust dl div:last-child{border-bottom:1px solid var(--lp-hairline);}
+.st-trust dt{font-size:17px;font-weight:550;color:var(--navy);}
+.st-trust dd{margin:0;font-size:16px;line-height:1.6;font-weight:400;color:var(--lp-ink-2);}
+.st-faq{padding:clamp(80px,9vw,130px) 0 clamp(96px,11vw,160px);}
+.st-faq .lp-faq{margin-top:0;}
+.st-faq :is(summary,details p){font-weight:400;}
+.st-final{position:relative;isolation:isolate;padding:clamp(120px,14vw,210px) 0 clamp(88px,9vw,140px);text-align:center;}
+.st-final .st-mesh{inset:0;clip-path:polygon(0 26%,100% 0,100% 100%,0 100%);transform:none;}
+.st-final__cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px;}
+.st .lp-footer .lp-micro a{color:inherit;text-decoration:underline;text-underline-offset:2px;}
+
+/* --- Laptop: seksioni i recetës mbetet i fiksuar --------------------------- */
+
+@media (min-width:1000px) and (min-height:620px){
+  .js .st-rx{height:270vh;}
+  .js .st-rx__pin{position:sticky;top:0;height:100vh;display:grid;align-items:center;}
+}
+
+@media (min-width:1000px) and (max-width:1180px){
+  .st-letters button{min-width:0;}
+  .st-views button{padding:0 13px;}
+}
+
+/* --- Tablet dhe telefon ----------------------------------------------------- */
+
+@media (max-width:999px){
+  .st{--radius:22px;}
+  .st-hero{display:block;min-height:0;padding-bottom:8px;}
+  .st-hero__copy{padding-top:36px;padding-bottom:0;}
+  .st-hero__copy > *,.st-hero .st-lead{max-width:36em;}
+  .st-mesh{inset:0 0 16% 0;clip-path:polygon(0 0,100% 0,100% 84%,0 100%);}
+  .stage--hero{position:relative;width:118%;left:-10.5%;right:auto;bottom:auto;margin-top:-3%;}
+  .stage--hero .dev--phone{z-index:4;transform:scale(1.42);transform-origin:86% 100%;}
+  .st-views{bottom:auto;top:97%;}
+  .st-hero{margin-bottom:52px;}
+  .st-atc__scene{width:128%;margin-left:-14%;}
+  .st-letters{margin:-3% 12.5% 0;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .st-letters button{min-height:46px;font-size:19px;}
+  .st-group{margin:14px 12.5% 0;}
+  .st-rx{margin-inline:8px;padding:52px 0 20px;}
+  .st-rx__grid{grid-template-columns:minmax(0,1fr);}
+  .st-steps{max-width:none;margin-top:24px;}
+  .stage--recetat{width:116%;margin:0 -8%;}
+  .st-pair{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:8px!important;padding-inline:8px!important;}
+  .st-card{min-height:0;}
+  .stage--doza{width:103%;margin:-4% -1.5% 0;}
+  .stage--antibiotiket{width:110%;margin:0 -6%;}
+  .st-lex{margin:8px 8px 0;}
+  .stage--medlex{width:122%;margin:2% -11% 0;}
+  .st-proto__grid{grid-template-columns:minmax(0,1fr);}
+  .st-proto__copy{order:-1;}
+  .stage--protokollet{width:116%;margin:10px -8% 0;}
+  .st-night{display:block;min-height:0;padding:80px 0 56px;}
+  .st-night__copy > *{max-width:34em;}
+  .stage--urgjencat{position:relative;width:200%;left:-68%;margin-top:-10%;}
+  .st-trust__grid{grid-template-columns:minmax(0,1fr);}
+}
+
+@media (max-width:600px){
+  .st h1{font-size:clamp(42px,12.6vw,56px);}
+  .st h2,.st .st-trust__grid h2,.st .st-card h2{font-size:clamp(34px,9.6vw,42px);}
+  .st-lead{margin-top:18px;}
+  .st-sources ul{gap:10px 24px;font-size:15px;}
+  .st-views{max-width:calc(100vw - 24px);}
+  .st-views button{padding:0 11px;font-size:13px;}
+  .st-trust dl div{grid-template-columns:minmax(0,1fr);}
+  .st-final .lp-btn{width:100%;}
+}
+
+/* --- Lëvizja e reduktuar: gjithçka në vend, pa hyrje dhe pa rrëshqitje -------- */
+
+@media (prefers-reduced-motion:reduce){
+  .js .st-rx{height:auto;}
+  .js .st-rx__pin{position:static;height:auto;padding-block:72px;}
+  .js [data-fx]{visibility:visible!important;}
+  .js [data-sweep]{-webkit-mask-image:none;mask-image:none;}
+  .stage :is(.ob,.sh,.dev__hit,.dev__sh,.stage__plate){transition-delay:0s!important;animation:none!important;}
+}

@@ -39,6 +39,8 @@ const PUBLIC_PATHS = new Set([
   // Sipërfaqet publike DRx: faqja hyrëse, Journal-i dhe format e llogarisë.
   '/landing.html',
   '/landing.css',
+  '/landing-story.css',
+  '/landing-story.js',
   '/entry-resume.js',
   '/remembered-accounts.js',
   '/remembered-accounts.css',
