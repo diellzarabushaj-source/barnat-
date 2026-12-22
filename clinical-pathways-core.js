@@ -73,7 +73,9 @@
     const stamp = data.ks.index[atc]?.[row.pdid];
     if (!subtle || !stamp || row.atc !== atc || row.qualityStatus !== 'published' ||
         !row.tradeName || !row.form || !row.strength || !row.activeSubstance ||
-        /[+\/]/.test(row.activeSubstance) || /withdrawn|revoked|suspend|anuluar|pezull/i.test(row.productStatus)) return null;
+        (atc === 'C09DX04'
+          ? !/^sacubitril\s*[+;&/]\s*valsartan$/i.test(row.activeSubstance.trim())
+          : /[+;&/]/.test(row.activeSubstance.replace(/^amlodipine besilate;\s*equivalent to amlodipine$/i,''))) || /withdrawn|revoked|suspend|anuluar|pezull/i.test(row.productStatus)) return null;
     const value = [atc,row.pdid,row.tradeName,row.strength,row.form].map(x =>
       normalize(x).replace(/[^a-z0-9.,]/g,'').replaceAll(',','.')).join('|');
     const digest = await subtle.digest('SHA-256', new TextEncoder().encode(value));

@@ -3,7 +3,10 @@ window.DRxPathwayData = {
   "catalog": [
     {
       "id": "htn",
-      "guides": ["esc", "nice"],
+      "guides": [
+        "esc",
+        "nice"
+      ],
       "title": "Hipertensioni arterial",
       "icd": "I10",
       "category": "Kardiologji",
@@ -496,6 +499,12 @@ window.DRxPathwayData = {
       "body": "Bllokon në mënyrë selektive receptorët β1, ngadalëson ritmin e zemrës dhe ul aktivitetin e reninës plazmatike. Mekanizmi i plotë antihipertensiv mbetet i paqartë.",
       "atc": "C07AB07",
       "url": "https://www.medicines.org.uk/emc/product/14905/smpc"
+    },
+    "ARNI": {
+      "title": "Frenues i neprilizinës dhe bllokues i receptorit të angiotenzinës II",
+      "body": "Sakubitrili pengon zbërthimin e peptideve natriuretike. Valsartani bllokon receptorin AT₁. Kjo kartelë vlen vetëm për insuficiencë kardiake simptomatike kronike me fraksion ejeksioni të reduktuar te të rriturit.",
+      "atc": "C09DX04",
+      "url": "https://www.medicines.org.uk/emc/product/7751/smpc"
     }
   },
   "meds": {
@@ -515,7 +524,12 @@ window.DRxPathwayData = {
       "monitor": "Presioni arterial, kaliumi dhe funksioni renal para fillimit dhe gjatë trajtimit, sidomos pas rritjes së dozës.",
       "source": "SmPC UK · Ramipril 2.5 mg Tablets · Zentiva · §§4.1–4.6",
       "url": "https://www.medicines.org.uk/emc/product/8065/smpc",
-      "date": "2026-07-14"
+      "date": "2026-07-14",
+      "example": {
+        "amount": "2,5 mg",
+        "times": 1,
+        "note": "Zakonisht. Dozë më e ulët në rrethana të veçanta."
+      }
     },
     "C09CA01": {
       "atc": "C09CA01",
@@ -533,7 +547,12 @@ window.DRxPathwayData = {
       "monitor": "Presioni arterial, kaliumi dhe funksioni renal, sidomos në dehidrim, dëmtim renal ose pas ndryshimit të dozës.",
       "source": "SmPC UK · Cozaar 50 mg · Organon · §§4.1–4.6",
       "url": "https://www.medicines.org.uk/emc/product/7799/smpc",
-      "date": "2025-02-28"
+      "date": "2025-02-28",
+      "example": {
+        "amount": "50 mg",
+        "times": 1,
+        "note": "Shqyrto 25 mg në hipovolemi ose mbi 75 vjeç."
+      }
     },
     "C08CA01": {
       "atc": "C08CA01",
@@ -551,7 +570,12 @@ window.DRxPathwayData = {
       "monitor": "Presioni arterial, marramendja dhe edema e kyçeve. Siguria dhe efikasiteti në krizën hipertensive nuk janë përcaktuar.",
       "source": "SmPC UK · Amlodipine 5 mg · Milpharm · §§4.1–4.5, 4.8",
       "url": "https://www.medicines.org.uk/emc/product/4717/smpc",
-      "date": "2026-04-13"
+      "date": "2026-04-13",
+      "example": {
+        "amount": "5 mg",
+        "times": 1,
+        "note": "Kujdes në dëmtim hepatik."
+      }
     },
     "C03BA11": {
       "atc": "C03BA11",
@@ -569,7 +593,12 @@ window.DRxPathwayData = {
       "monitor": "Natriumi para fillimit dhe rregullisht më pas. Kaliumi gjatë javës së parë, më shpesh te grupet me rrezik të lartë. Kontrollo funksionin renal dhe glukozën te personat me diabet.",
       "source": "SmPC UK · Indapamide Krka 1.5 mg prolonged-release · §§4.1–4.5",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc",
-      "date": "2022-09-30"
+      "date": "2022-09-30",
+      "example": {
+        "amount": "1,5 mg",
+        "times": 1,
+        "note": "Vetëm me çlirim të zgjatur, në mëngjes."
+      }
     },
     "C03DA01": {
       "atc": "C03DA01",
@@ -587,7 +616,14 @@ window.DRxPathwayData = {
       "monitor": "Kontrollo natriumin, kaliumin dhe funksionin renal. Ndiq intervalet e udhëzuesit të zgjedhur.",
       "source": "SmPC UK · Spironolactone 12.5 mg · ADVANZ · §§4.1–4.5",
       "url": "https://www.medicines.org.uk/emc/product/12015/smpc",
-      "date": "2025-10-14"
+      "date": "2025-10-14",
+      "study": {
+        "amount": "25–50 mg",
+        "times": 1,
+        "note": "Vetëm në rezistencë të konfirmuar. Jashtë indikacionit të SmPC-së së cituar.",
+        "url": "https://doi.org/10.1016/S0140-6736(15)00257-3",
+        "source": "PATHWAY-2 · Lancet 2015"
+      }
     },
     "C02CA04": {
       "class": "alpha",
@@ -607,7 +643,12 @@ window.DRxPathwayData = {
       "monitor": "Kontrollo tensionin në fillim të trajtimit. Vlerëso marramendjen, hipotensionin ortostatik dhe rrezikun e sinkopës.",
       "source": "SmPC UK · Doxazosin 2 mg tablets · Aurobindo Pharma – Milpharm · §§3, 4.1–4.5, 5.1",
       "url": "https://www.medicines.org.uk/emc/product/4076/smpc",
-      "date": "2026-04-01"
+      "date": "2026-04-01",
+      "example": {
+        "amount": "1 mg",
+        "times": 1,
+        "note": "Çlirim i zakonshëm. Rrezik hipotensioni ortostatik."
+      }
     },
     "C07AB07": {
       "class": "beta",
@@ -627,7 +668,37 @@ window.DRxPathwayData = {
       "monitor": "Kontrollo pulsin, tensionin dhe shenjat e përkeqësimit të insuficiencës kardiake. Në diabet monitoro gliceminë, pasi mund të maskohen shenjat e hipoglicemisë.",
       "source": "SmPC UK · Bisoprolol 5 mg Film-coated Tablets · Ipca Laboratories UK · §§4.1–4.5, 5.1",
       "url": "https://www.medicines.org.uk/emc/product/14905/smpc",
-      "date": "2025-10-30"
+      "date": "2025-10-30",
+      "example": {
+        "amount": "5 mg",
+        "times": 1,
+        "note": "Në mëngjes. Kontrollo pulsin dhe tensionin."
+      }
+    },
+    "C09DX04": {
+      "atc": "C09DX04",
+      "name": "Sacubitril / valsartan",
+      "form": "Entresto · Tableta të veshura me film. Mos i ndaj ose shtyp.",
+      "indication": "Vetëm për insuficiencë kardiake kronike simptomatike me fraksion ejeksioni të reduktuar te të rriturit (HFrEF). Nuk është hap për hipertensionin primar.",
+      "start": "Zakonisht 49 mg/51 mg për marrje, dy herë në ditë. Pa ACEi/ARB paraprak ose me doza të ulëta, 24 mg/26 mg dy herë në ditë dhe dyfishim çdo 3–4 javë sipas tolerancës. Në presion sistolik 100–110 mmHg shqyrto nisje me 24 mg/26 mg dy herë në ditë.",
+      "max": "Objektivi është 97 mg/103 mg për marrje, dy herë në ditë. Nga doza e zakonshme, dyfishim pas 2–4 javësh nëse tolerohet.",
+      "frequency": "Dy herë në ditë, me ose pa ushqim.",
+      "duration": "Trajtim afatgjatë sipas tolerancës, pa afat fiks në SmPC.",
+      "pediatric": "Jashtë kësaj flete. Skema pediatrike varet nga pesha dhe formulimi. Këto tableta nuk përshtaten nën 40 kg.",
+      "renal": "Në eGFR 30–60 mL/min/1,73 m² shqyrto gjysmën e dozës fillestare. Nën 30 rekomandohet gjysma me kujdes të veçantë. Nuk rekomandohet në sëmundje renale terminale.",
+      "hepatic": "Në Child-Pugh B ose AST/ALT mbi dyfishin e kufirit të sipërm përdor gjysmën e dozës fillestare me kujdes. Në Child-Pugh C, cirrozë biliare ose kolestazë kundërindikohet.",
+      "contra": "Mos e nis me sistolik <100 mmHg ose kalium >5,4 mmol/L. Kundërindikohet me ACEi, në angioedemë nga ACEi/ARB, trashëgimore ose idiopatike, alergji, dëmtim të rëndë hepatik dhe tremujorët II–III. Shmange gjatë shtatzënisë.",
+      "interactions": "Ndaji ACEi dhe ARNI me të paktën 36 orë në të dy drejtimet. Mos shto ARB tjetër. Aliskireni kundërindikohet në diabet ose eGFR <60. Kujdes me diuretikë që kursejnë kalium, suplemente kaliumi, antiinflamatorë josteroidë dhe litium.",
+      "monitor": "Presioni arterial, kaliumi, kreatinina, funksioni renal dhe toleranca gjatë fillimit e rritjes së dozës.",
+      "source": "SmPC UK · Entresto · Novartis · §§4.1–4.6, 5.1",
+      "url": "https://www.medicines.org.uk/emc/product/7751/smpc",
+      "date": "2026-03-03",
+      "ema": "https://www.ema.europa.eu/en/documents/product-information/entresto-epar-product-information_en.pdf",
+      "example": {
+        "amount": "49/51 mg",
+        "times": 2,
+        "note": "24/26 mg dy herë në ditë pa trajtim të mëparshëm me ACEi/ARB ose pas dozave të ulëta."
+      }
     }
   },
   "ks": {
@@ -997,6 +1068,32 @@ window.DRxPathwayData = {
         "4436": [
           1911,
           "9ea6e628741d390345203b590246d120313a0c8e2661e2aa564ab0491ad61435"
+        ]
+      },
+      "C09DX04": {
+        "3941": [
+          1673,
+          "11b1e13144d02af16e724c7b55ad6f05c26faf5b52082b70c07fb63060093838"
+        ],
+        "3429": [
+          2473,
+          "edea8597b91acdc9b34291cde4db4bfcf2c7e914a6d4879ea95de1f114f2fb0d"
+        ],
+        "3428": [
+          2474,
+          "66b94fef88dc6a6cea739cac65bd43cee6201475768408ee3f4b6972e642ed93"
+        ],
+        "3427": [
+          2475,
+          "b4c81b197965b8b3793d5f4703e6c27d10fc0315f92c92904fd1c50d1b15a6fc"
+        ],
+        "9151": [
+          4216,
+          "bea7d201b75cc0f3527b99ba0706ce2e97f97c475c754473c9434ac6ea85db4d"
+        ],
+        "9150": [
+          4217,
+          "35665c5e53dd254f94da233c47e6fc79f8db399cfd42bfb51c20443398fa55a8"
         ]
       }
     }
