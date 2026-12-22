@@ -1,8 +1,9 @@
-/* Draft clinical content. No active clinical pathways until independent approval. */
+/* Clinical review records are intentionally empty. See docs/clinical-pathways.md. */
 window.DRxPathwayData = {
   "catalog": [
     {
       "id": "htn",
+      "guides": ["esc", "nice"],
       "title": "Hipertensioni arterial",
       "icd": "I10",
       "category": "Kardiologji",
@@ -246,380 +247,1524 @@ window.DRxPathwayData = {
     }
   ],
   "terms": {
-    "ACEi": {
-      "title": "Inhibitorët e enzimës konvertuese të angiotenzinës",
-      "description": "Ulin formimin e angiotenzinës II dhe sekretimin e aldosteronit.",
-      "examples": [
-        "Ramipril",
-        "Enalapril",
-        "Perindopril"
-      ],
-      "use": "Hipertension; indikacione të tjera sipas diagnozës, përfshirë CKD me albuminuri.",
-      "safety": "Jo në shtatzëni, angioedemë nga ACEi ose stenozë bilaterale të arterieve renale. Mos kombino me ARB.",
-      "monitor": "Kreatinina/eGFR, K⁺ para fillimit dhe pas fillimit ose ndryshimit të dozës."
+    "TA": {
+      "title": "Tensioni arterial",
+      "body": "Vlera e parë tregon presionin sistolik gjatë tkurrjes së zemrës, e dyta presionin diastolik gjatë relaksimit. Mateni në qetësi, ulur, me krahun të mbështetur.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_1_4"
     },
-    "ARB": {
-      "title": "Bllokuesit e receptorëve të angiotenzinës II",
-      "description": "Bllokojnë receptorin AT1 dhe efektet vazokonstriktore të angiotenzinës II.",
-      "examples": [
-        "Losartan",
-        "Valsartan",
-        "Candesartan"
-      ],
-      "use": "Hipertension; alternativë kur ACEi shkakton kollë; CKD me albuminuri sipas indikacionit.",
-      "safety": "Jo në shtatzëni ose stenozë bilaterale të arterieve renale. Mos kombino me ACEi.",
-      "monitor": "Kreatinina/eGFR dhe K⁺ para fillimit dhe pas ndryshimit të dozës."
-    },
-    "CCB": {
-      "title": "Bllokuesit dihidropiridinikë të kanaleve të kalciumit",
-      "description": "Ulin tonusin vaskular përmes bllokimit të kanaleve L.",
-      "examples": [
-        "Amlodipine",
-        "Lercanidipine"
-      ],
-      "use": "Hipertension, përfshirë hipertensionin sistolik të izoluar.",
-      "safety": "Kujdes në hipotension simptomatik; efekt i shpeshtë është edema periferike. Ky grup nuk nënkupton verapamil/diltiazem.",
-      "monitor": "TA, simptoma të hipotensionit dhe edema."
-    },
-    "TZD": {
-      "title": "Diuretikët tiazidikë ose të ngjashëm me tiazidet",
-      "description": "Rrisin ekskretimin renal të natriumit në tubulin distal.",
-      "examples": [
-        "Indapamide",
-        "Hydrochlorothiazide",
-        "Chlorthalidone"
-      ],
-      "use": "Hipertension në monoterapi ose kombinim.",
-      "safety": "Kujdes në çrregullime elektrolitike, gutë dhe insuficiencë renale të avancuar.",
-      "monitor": "Na⁺, K⁺, funksioni renal dhe simptomat."
-    },
-    "MRA": {
-      "title": "Antagonistët e receptorit mineralokortikoid",
-      "description": "Bllokojnë efektet e aldosteronit.",
-      "examples": [
-        "Spironolactone",
-        "Eplerenone"
-      ],
-      "use": "Hipertension rezistent i konfirmuar; spironolaktoni konsiderohet fillimisht.",
-      "safety": "Për spironolakton në hipertension rezistent: eGFR ≥30 mL/min/1.73m² dhe K⁺ ≤4.5 mmol/L. Rrezik hiperkalemie.",
-      "monitor": "Elektrolitet dhe funksioni renal menjëherë pas fillimit dhe rregullisht më pas."
+    "mmHg": {
+      "title": "Milimetra shtyllë merkuri",
+      "body": "Njësia e matjes së tensionit arterial. Te 140/90 mmHg, 140 është presioni sistolik dhe 90 ai diastolik.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_2"
     },
     "ABPM": {
       "title": "Monitorimi ambulator i tensionit arterial",
-      "description": "Matje automatike gjatë 24 orëve; hipertension: mesatare 24-orëshe ≥130/80 ose ditore ≥135/85 mmHg (sistolik ose diastolik mbi prag).",
-      "examples": [],
-      "use": "Diagnozë dhe vlerësim i hipertensionit rezistent.",
-      "safety": "Përdor aparat dhe manshetë të validuar.",
-      "monitor": "Cilësia e regjistrimeve dhe mesataret e TA."
+      "body": "Për konfirmim, pajisja kryen të paktën 2 matje në orë gjatë zgjimit. Përdorni mesataren e së paku 14 matjeve gjatë kësaj periudhe.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_6"
     },
     "HBPM": {
-      "title": "Matja e tensionit arterial në shtëpi",
-      "description": "Matje të standardizuara në shtëpi; mesatare sistolike ≥135 ose diastolike ≥85 mmHg.",
-      "examples": [],
-      "use": "Konfirmimi dhe monitorimi i TA.",
-      "safety": "Mos interpreto vetëm një matje të izoluar.",
-      "monitor": "Ditari i matjeve dhe teknika."
+      "title": "Monitorimi i tensionit arterial në shtëpi",
+      "body": "Bëni 2 matje ulur me të paktën 1 minutë ndërmjet tyre, dy herë në ditë për të paktën 4 ditë, mundësisht 7. Përjashtoni ditën e parë dhe llogaritni mesataren e matjeve të tjera.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_7"
+    },
+    "damage": {
+      "title": "Dëmtimi i organeve shënjestër",
+      "body": "Prek zemrën, trurin, veshkat ose sytë. Shembuj janë hipertrofia e barkushes së majtë, sëmundja kronike e veshkave, albuminuria dhe retinopatia hipertensive.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#target-organ-damage"
+    },
+    "persistent": {
+      "title": "Hipertensioni i qëndrueshëm",
+      "body": "Tensioni mbetet i lartë në vizita klinike të përsëritura.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#persistent-hypertension"
+    },
+    "stage1": {
+      "title": "Hipertensioni i shkallës 1",
+      "body": "Në ordinancë 140/90–159/99 mmHg dhe mesatarja gjatë zgjimit me monitorim ambulator ose në shtëpi 135/85–149/94 mmHg.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#stage-1-hypertension"
+    },
+    "stage2": {
+      "title": "Hipertensioni i shkallës 2",
+      "body": "Në ordinancë ≥160/100 mmHg, pa arritur pragun e hipertensionit të rëndë. Mesatarja gjatë zgjimit me monitorim ambulator ose në shtëpi është ≥150/95 mmHg.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#stage-2-hypertension"
+    },
+    "severe": {
+      "title": "Hipertensioni i rëndë · shkalla 3",
+      "body": "Në ordinancë, presioni sistolik ≥180 mmHg ose diastolik ≥120 mmHg. Mjafton njëri prag.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#stage-3-or-severe-hypertension"
+    },
+    "masked": {
+      "title": "Hipertensioni i maskuar",
+      "body": "Në ordinancë tensioni është <140/90 mmHg, ndërsa mesatarja ambulatore gjatë zgjimit ose ajo në shtëpi është e lartë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#masked-hypertension"
+    },
+    "white": {
+      "title": "Efekti i bluzës së bardhë",
+      "body": "Në diagnostikim, diferenca midis tensionit në ordinancë dhe mesatares ambulatore gjatë zgjimit ose asaj në shtëpi është >20/10 mmHg.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#white-coat-effect"
+    },
+    "pheo": {
+      "title": "Feokromocitoma",
+      "body": "Tumor i rrallë i gjëndrës mbiveshkore që mund të shoqërohet me luhatje të tensionit, dhimbje koke, palpitacione, zbehje ose djersitje. Dyshimi kërkon vlerësim specialistik po atë ditë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_3"
+    },
+    "postural": {
+      "title": "Hipotensioni ortostatik",
+      "body": "Mat fillimisht shtrirë ose ulur nëse është e nevojshme. Pas të paktën 1 minute në këmbë, presioni sistolik bie ≥20 mmHg ose diastoliku ≥10 mmHg krahasuar me matjen fillestare. Rishikoni barnat dhe mateni tensionin në këmbë në vijim. Nëse simptomat vazhdojnë pas korrigjimit të shkaqeve ose matjet nuk e konfirmojnë rënien, shqyrto referimin.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_1_6"
     },
     "eGFR": {
       "title": "Shkalla e vlerësuar e filtrimit glomerular",
-      "description": "Vlerësim i funksionit renal në mL/min/1.73m².",
-      "examples": [],
-      "use": "Vlerësimi renal dhe siguria e barnave.",
-      "safety": "Interpreto me kujdes në dëmtim renal akut.",
-      "monitor": "Kreatinina dhe trendi i eGFR."
+      "body": "Tregon sa mirë filtrojnë veshkat. Vlera e ulët rrit rrezikun e hiperkalemisë gjatë përdorimit të spironolaktonit.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_49"
+    },
+    "ACR": {
+      "title": "Raporti albuminë/kreatininë në urinë",
+      "body": "Vlerëson humbjen e albuminës me urinën. Vlera e rritur mund të tregojë dëmtim të veshkave.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "HbA1c": {
+      "title": "Hemoglobina e glikuar",
+      "body": "Pasqyron gliceminë mesatare gjatë rreth 3 muajve të fundit. Përfshihet në vlerësimin fillestar të hipertensionit.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "HDL": {
+      "title": "Lipoproteinat me dendësi të lartë",
+      "body": "Matni kolesterolin HDL së bashku me kolesterolin total në vlerësimin e rrezikut kardiovaskular.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "EKG": {
+      "title": "Elektrokardiograma",
+      "body": "Regjistron aktivitetin elektrik të zemrës. Në vlerësimin e hipertensionit rekomandohet EKG me 12 derivacione.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "risk": {
+      "title": "Rreziku kardiovaskular 10-vjeçar",
+      "body": "Gjasat për një ngjarje kardiovaskulare gjatë 10 viteve të ardhshme. Për vlerësimin formal përdorni tensionin e matur në ordinancë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_2"
+    },
+    "CVD": {
+      "title": "Sëmundja kardiovaskulare e diagnostikuar",
+      "body": "Përfshin sëmundjen ishemike të zemrës, sëmundjen cerebrovaskulare ose të enëve periferike, aneurizmën e aortës dhe insuficiencën kardiake.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Terms-used-in-this-guideline#established-cardiovascular-disease"
+    },
+    "T2": {
+      "title": "Diabeti mellitus i tipit 2",
+      "body": "Veprimi ose prodhimi i pamjaftueshëm i insulinës rrit gliceminë. Diabeti i tipit 2 ndikon në zgjedhjen e terapisë fillestare të hipertensionit në çdo moshë të rritur.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_32"
+    },
+    "CKD": {
+      "title": "Sëmundja kronike e veshkave",
+      "body": "Ndryshim i strukturës ose funksionit të veshkave për më shumë se 3 muaj, me pasoja për shëndetin. Objektivi i tensionit varet edhe nga raporti albuminë/kreatininë në urinë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#monitoring-treatment-and-blood-pressure-targets"
+    },
+    "K": {
+      "title": "Kaliumi në gjak",
+      "body": "Në hipertensionin rezistent, pragu 4,5 mmol/L ndihmon në zgjedhjen e barit të katërt. Rreziku i hiperkalemisë rritet kur funksioni i veshkave është i ulur.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_49"
+    },
+    "Na": {
+      "title": "Natriumi në gjak",
+      "body": "Kur shtoni një diuretik në hapin 4, kontrolloni natriumin, kaliumin dhe funksionin e veshkave brenda 1 muaji. Përsëritini sipas nevojës.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_50"
+    },
+    "adherence": {
+      "title": "Zbatimi i terapisë",
+      "body": "Para se të shtoni një bar, diskutoni me pacientin nëse i merr barnat sipas përshkrimit. Ndihmojeni të kapërcejë pengesat.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_40"
+    },
+    "resistant": {
+      "title": "Hipertensioni rezistent",
+      "body": "Tensioni mbetet mbi objektiv me dozat optimale të toleruara të tri barnave. Kombinimi përfshin një ACEi ose ARB, një bllokues të kanaleve të kalciumit dhe një diuretik të ngjashëm me tiazidet.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_46"
+    },
+    "disc": {
+      "title": "Papiledema",
+      "body": "Ënjtje e diskut të nervit optik. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
+    },
+    "kidney": {
+      "title": "Dëmtimi akut i veshkave",
+      "body": "Përkeqësim i papritur i funksionit të veshkave. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
+    },
+    "retinal": {
+      "title": "Hemorragjia retinale",
+      "body": "Gjakderdhje në retinë. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
+    },
+    "frailty": {
+      "title": "Brishtësia klinike",
+      "body": "Rezervat fiziologjike të pakësuara rrisin cenueshmërinë edhe ndaj sëmundjeve të lehta ose barnave të reja. Përshtatni vendimin për trajtim sipas gjendjes së pacientit.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_9"
+    },
+    "secondary": {
+      "title": "Hipertensioni sekondar",
+      "body": "Tension i lartë për shkak të një gjendjeje tjetër ose të barnave. Kur shenjat ose simptomat sugjerojnë një shkak të tillë, konsideroni hetime specialistike.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_13"
+    },
+    "fundus": {
+      "title": "Ekzaminimi i fundusit të syrit",
+      "body": "Kontrolloni fundin e syrit për shenja të retinopatisë hipertensive, përfshirë hemorragjitë retinale.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "measure": {
+      "title": "Teknika e matjes",
+      "body": "Përdor aparat të validuar, manshetë të përshtatshme dhe krah të mbështetur. Në puls të çrregullt mat me auskultim. Në fillim mat në të dy krahët. Përsërit nëse ndryshimi është >15 mmHg. Nëse vazhdon, përdor krahun me vlerë më të lartë.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_1"
+    },
+    "alarm": {
+      "title": "Shenjat e alarmit",
+      "body": "Hemorragji retinale, papiledemë, konfuzion i ri, dhimbje gjoksi, shenja të insuficiencës kardiake ose dëmtim akut renal. Në rrezik për jetën nevojitet urgjenca, pavarësisht tensionit.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
+    },
+    "lifestyle": {
+      "title": "Mënyra e jetesës",
+      "body": "Ushqyerje e shëndetshme, aktivitet fizik, më pak kripë, ndërprerje e duhanit dhe kufizim i alkoolit e kafeinës së tepërt. Shmang kripën me kalium në shtatzëni, diabet, sëmundje renale, moshë të shtyrë dhe gjatë përdorimit të ACEi ose ARB.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_1"
+    },
+    "tests": {
+      "title": "Vlerësimi i dëmtimit të organeve",
+      "body": "Raporti albuminë/kreatininë në urinë dhe test për gjak në urinë. Hemoglobina e glikuar, elektrolitet, kreatinina, filtrimi glomerular, kolesteroli total dhe HDL. Ekzaminimi i fundusit dhe elektrokardiograma me 12 derivacione.",
+      "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_3_3"
+    },
+    "preg": {
+      "title": "Shtatzënia dhe gjidhënia",
+      "body": "Kjo skemë nuk zbatohet. Shih NICE NG133 edhe për planifikimin e shtatzënisë.",
+      "url": "https://www.nice.org.uk/guidance/ng133"
+    },
+    "type1": {
+      "title": "Diabeti tip 1",
+      "body": "Shih NICE NG17 për objektivat dhe trajtimin e tensionit te të rriturit me diabet tip 1.",
+      "url": "https://www.nice.org.uk/guidance/ng17"
+    },
+    "renal": {
+      "title": "Sëmundja kronike e veshkave",
+      "body": "Shih NICE NG203 për përzgjedhjen e barit, objektivat dhe monitorimin sipas albuminurisë dhe funksionit renal.",
+      "url": "https://www.nice.org.uk/guidance/ng203"
+    },
+    "heart": {
+      "title": "Insuficienca kardiake kronike",
+      "body": "Shih NICE NG106 për trajtimin e insuficiencës kardiake. Mos e zëvendëso trajtimin specifik me algoritmin e hipertensionit.",
+      "url": "https://www.nice.org.uk/guidance/ng106"
+    }
+  },
+  "classes": {
+    "ACEi": {
+      "title": "Frenuesit e enzimës konvertuese të angiotenzinës",
+      "body": "Ulin formimin e angiotenzinës II dhe çlirimin e aldosteronit. Mos i kombino me ARB.",
+      "atc": "C09AA05",
+      "url": "https://www.medicines.org.uk/emc/product/8065/smpc"
+    },
+    "ARB": {
+      "title": "Bllokuesit e receptorëve të angiotenzinës II",
+      "body": "Bllokojnë receptorin AT₁, duke ulur ngushtimin e enëve të gjakut. Mos i kombino me ACEi.",
+      "atc": "C09CA01",
+      "url": "https://www.medicines.org.uk/emc/product/7799/smpc"
+    },
+    "CCB": {
+      "title": "Bllokuesit e kanaleve të kalciumit",
+      "body": "Amlodipina, një dihidropiridinë, ul hyrjen e kalciumit në muskulaturën e lëmuar të arterieve dhe i zgjeron ato.",
+      "atc": "C08CA01",
+      "url": "https://www.medicines.org.uk/emc/product/4717/smpc"
+    },
+    "thiazide": {
+      "title": "Diuretikët e ngjashëm me tiazidet",
+      "body": "Indapamidi ul ripërthithjen e natriumit në veshka dhe rrit nxjerrjen e tij me urinën.",
+      "atc": "C03BA11",
+      "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
+    },
+    "TZD": {
+      "title": "Diuretikë tiazidikë ose të ngjashëm me tiazidet",
+      "body": "Rrisin nxjerrjen e natriumit në urinë. Indapamidi është diuretik i ngjashëm me tiazidet.",
+      "atc": "C03BA11",
+      "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
+    },
+    "MRA": {
+      "title": "Antagonistët e receptorit mineralokortikoid",
+      "body": "Spironolaktoni bllokon veprimin e aldosteronit dhe ul humbjen e kaliumit. Rreziku i hiperkalemisë rritet në dëmtim renal.",
+      "atc": "C03DA01",
+      "url": "https://www.medicines.org.uk/emc/product/12015/smpc"
+    },
+    "alpha": {
+      "title": "Alfa-bllokuesit",
+      "body": "Bllokon në mënyrë selektive receptorët α1 adrenergjikë, zgjeron enët e gjakut dhe ul presionin arterial.",
+      "atc": "C02CA04",
+      "url": "https://www.medicines.org.uk/emc/product/4076/smpc"
+    },
+    "beta": {
+      "title": "Beta-bllokuesit",
+      "body": "Bllokon në mënyrë selektive receptorët β1, ngadalëson ritmin e zemrës dhe ul aktivitetin e reninës plazmatike. Mekanizmi i plotë antihipertensiv mbetet i paqartë.",
+      "atc": "C07AB07",
+      "url": "https://www.medicines.org.uk/emc/product/14905/smpc"
+    }
+  },
+  "meds": {
+    "C09AA05": {
+      "atc": "C09AA05",
+      "name": "Ramipril",
+      "form": "Tabletë orale 2,5 mg",
+      "start": "Zakonisht 2,5 mg/ditë. Me diuretik që vazhdohet ose aktivizim të theksuar të sistemit reninë–angiotensinë, 1,25 mg/ditë nën mbikëqyrje. Te të moshuarit e brishtë shqyrto 1,25 mg.",
+      "max": "10 mg/ditë me funksion renal dhe hepatik normal. Doza mund të dyfishohet çdo 2–4 javë sipas përgjigjes.",
+      "frequency": "Zakonisht një herë në ditë, në të njëjtën orë.",
+      "duration": "Trajtim mirëmbajtës pa afat të përcaktuar në SmPC.",
+      "pediatric": "SmPC-ja nuk përcakton dozë për fëmijë.",
+      "renal": "Sipas klirensit të kreatininës në mL/min. Në 30 deri nën 60, maksimumi 5 mg/ditë. Në 10 deri nën 30, fillo me 1,25 mg/ditë, maksimumi 5 mg/ditë. Për hemodializë ose vlera më të ulëta kërko vlerësim individual.",
+      "hepatic": "Fillimi vetëm nën mbikëqyrje të afërt. Maksimumi 2,5 mg/ditë.",
+      "contra": "Alergji ndaj ACEi, histori angioedeme, hipotension ose paqëndrueshmëri hemodinamike, stenozë domethënëse e të dy arterieve renale ose e arteries së veshkës së vetme funksionale. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III.",
+      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe antiinflamatorët josteroidë.",
+      "monitor": "Presioni arterial, kaliumi dhe funksioni renal para fillimit dhe gjatë trajtimit, sidomos pas rritjes së dozës.",
+      "source": "SmPC UK · Ramipril 2.5 mg Tablets · Zentiva · §§4.1–4.6",
+      "url": "https://www.medicines.org.uk/emc/product/8065/smpc",
+      "date": "2026-07-14"
+    },
+    "C09CA01": {
+      "atc": "C09CA01",
+      "name": "Losartan",
+      "form": "Tabletë e veshur me film 50 mg",
+      "start": "Zakonisht 50 mg/ditë. Në hipovolemi korrigjo mungesën e vëllimit ose shqyrto 25 mg/ditë. Shqyrto 25 mg edhe mbi 75 vjeç.",
+      "max": "Deri në 100 mg/ditë për hipertension, në mëngjes.",
+      "frequency": "Një herë në ditë. Tableta 50 mg e këtij produkti nuk është për ndarje.",
+      "duration": "Pa afat fiks. Efekti maksimal në presion arrihet pas 3–6 javësh.",
+      "pediatric": "Jashtë algoritmit të të rriturve. Në moshën 6–18 vjeç, kur gëlltiten tabletat, SmPC-ja jep 25 mg një herë në ditë për >20 dhe <50 kg, ose 50 mg një herë në ditë për >50 kg. Për kufijtë e papërcaktuar dhe rritjen e dozës kërko vlerësim pediatrik. Nuk rekomandohet nën 6 vjeç, në dëmtim hepatik ose filtracion glomerular <30 mL/min/1,73 m².",
+      "renal": "Te të rriturit nuk kërkohet ndryshim i dozës fillestare, edhe në hemodializë. Kujdes në stenozën e arterieve renale.",
+      "hepatic": "Shqyrto dozë më të ulët në histori dëmtimi hepatik. Kundërindikohet në dëmtim të rëndë.",
+      "contra": "Alergji ndaj përbërësve ose dëmtim i rëndë hepatik. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III.",
+      "interactions": "Mos e kombino me ACEi për hipertension. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Rrezik hiperkalemie me suplemente kaliumi, diuretikë që ruajnë kaliumin ose trimetoprim. Kujdes me litiumin dhe antiinflamatorët josteroidë.",
+      "monitor": "Presioni arterial, kaliumi dhe funksioni renal, sidomos në dehidrim, dëmtim renal ose pas ndryshimit të dozës.",
+      "source": "SmPC UK · Cozaar 50 mg · Organon · §§4.1–4.6",
+      "url": "https://www.medicines.org.uk/emc/product/7799/smpc",
+      "date": "2025-02-28"
+    },
+    "C08CA01": {
+      "atc": "C08CA01",
+      "name": "Amlodipine",
+      "form": "Tabletë orale 5 mg",
+      "start": "Zakonisht 5 mg/ditë.",
+      "max": "10 mg/ditë sipas përgjigjes. Rrite dozën me kujdes te të moshuarit.",
+      "frequency": "Një herë në ditë.",
+      "duration": "SmPC-ja nuk cakton afat fiks.",
+      "pediatric": "Jashtë algoritmit të të rriturve. Për 6–17 vjeç, 2,5 mg një herë në ditë me formë të përshtatshme. Nëse synimi nuk arrihet pas 4 javësh, 5 mg një herë në ditë. Kjo tabletë 5 mg nuk ndahet në dy doza të barabarta. Mbi 5 mg/ditë nuk është studiuar. Nën 6 vjeç mungojnë të dhënat.",
+      "renal": "Doza e zakonshme. Dializa nuk e largon barin.",
+      "hepatic": "Fillo në skajin e ulët të intervalit. Në dëmtim të rëndë përdor dozën më të ulët, me rritje të ngadaltë dhe monitorim të afërt.",
+      "contra": "Alergji ndaj dihidropiridinave, hipotension i rëndë, shok, pengesë e daljes së gjakut nga barkushja e majtë ose insuficiencë kardiake hemodinamikisht e paqëndrueshme pas infarktit akut.",
+      "interactions": "Klaritromicina dhe frenues të tjerë të CYP3A4 mund të shtojnë hipotensionin. Kufizo simvastatinën në 20 mg/ditë. Monitoro nivelet e takrolimusit në bashkëpërdorim.",
+      "monitor": "Presioni arterial, marramendja dhe edema e kyçeve. Siguria dhe efikasiteti në krizën hipertensive nuk janë përcaktuar.",
+      "source": "SmPC UK · Amlodipine 5 mg · Milpharm · §§4.1–4.5, 4.8",
+      "url": "https://www.medicines.org.uk/emc/product/4717/smpc",
+      "date": "2026-04-13"
+    },
+    "C03BA11": {
+      "atc": "C03BA11",
+      "name": "Indapamide",
+      "form": "Vetëm tabletë 1,5 mg me çlirim të zgjatur",
+      "start": "1,5 mg/ditë, vetëm për këtë formulim.",
+      "max": "1,5 mg/ditë sipas skemës së SmPC-së. Dozat më të larta shtojnë humbjen e kripës pa përmirësuar efektin në presion.",
+      "frequency": "Një tabletë çdo 24 orë, mundësisht në mëngjes. Gëlltitet e plotë me ujë.",
+      "duration": "SmPC-ja nuk cakton afat fiks.",
+      "pediatric": "Siguria dhe efikasiteti te fëmijët dhe adoleshentët nuk janë përcaktuar.",
+      "renal": "Kundërindikohet kur klirensi i kreatininës është <30 mL/min. Te të moshuarit përdoret kur funksioni renal është normal ose vetëm pak i dëmtuar.",
+      "hepatic": "Kundërindikohet në dëmtim të rëndë ose encefalopati hepatike.",
+      "contra": "Hipokalemi, alergji ndaj indapamidit ose sulfonamideve të tjera, dëmtim i rëndë renal apo hepatik ose encefalopati hepatike.",
+      "interactions": "Kombinimi me litium nuk rekomandohet. Hipokalemia shton rrezikun e aritmive me digoksinë dhe barna që zgjasin intervalin QT. Kujdes me antiinflamatorët josteroidë gjatë dehidrimit.",
+      "monitor": "Natriumi para fillimit dhe rregullisht më pas. Kaliumi gjatë javës së parë, më shpesh te grupet me rrezik të lartë. Kontrollo funksionin renal dhe glukozën te personat me diabet.",
+      "source": "SmPC UK · Indapamide Krka 1.5 mg prolonged-release · §§4.1–4.5",
+      "url": "https://www.medicines.org.uk/emc/product/14490/smpc",
+      "date": "2022-09-30"
+    },
+    "C03DA01": {
+      "atc": "C03DA01",
+      "name": "Spironolactone",
+      "form": "Tabletë e veshur me film. SmPC-ja e cituar nuk e përfshin hipertensionin rezistent.",
+      "start": "Vetëm si shtesë pas konfirmimit të rezistencës dhe vlerësimit specialistik. Ky përdorim nuk është i miratuar në SmPC-në e cituar.",
+      "max": "E papërcaktuar për këtë indikacion në SmPC.",
+      "frequency": "Nuk ka skemë të miratuar për këtë indikacion në SmPC.",
+      "duration": "Përcaktohet individualisht nga specialisti.",
+      "pediatric": "Ky algoritëm nuk mbulon hipertensionin pediatrik. Për fëmijët kërkohet specialist pediatrik.",
+      "renal": "Kundërindikohet në insuficiencë renale akute, dëmtim të konsiderueshëm renal ose anuri. Rreziku i hiperkalemisë rritet me uljen e filtracionit glomerular.",
+      "hepatic": "Në dëmtim të rëndë kërkohet kujdes dhe monitorim i lëngjeve dhe elektroliteve. Në cirrozë të dekompensuar rrezikohet acidozë metabolike.",
+      "contra": "Hiperkalemi, sëmundja Addison, alergji ndaj përbërësve, anuri, insuficiencë renale akute ose dëmtim i konsiderueshëm renal. Mos e kombino me eplerenon ose diuretikë të tjerë që ruajnë kaliumin.",
+      "interactions": "ACEi, ARB, trimetoprimi, antiinflamatorët josteroidë dhe produktet me kalium mund të shkaktojnë hiperkalemi të rëndë. Vlerëso ndërveprimet para shtimit.",
+      "monitor": "Kontrollo natriumin, kaliumin dhe funksionin renal. Ndiq intervalet e udhëzuesit të zgjedhur.",
+      "source": "SmPC UK · Spironolactone 12.5 mg · ADVANZ · §§4.1–4.5",
+      "url": "https://www.medicines.org.uk/emc/product/12015/smpc",
+      "date": "2025-10-14"
+    },
+    "C02CA04": {
+      "class": "alpha",
+      "atc": "C02CA04",
+      "name": "Doxazosin",
+      "mechanism": "Bllokon në mënyrë selektive receptorët α1 adrenergjikë, zgjeron enët e gjakut dhe ul presionin arterial.",
+      "form": "Tabletë e zakonshme 2 mg, pa çlirim të zgjatur. Vetëm produkti i cituar është konfirmuar për ndarje në dy doza të barabarta.",
+      "start": "Për hipertension, 1 mg/ditë. Pas 1–2 javësh mund të rritet në 2 mg/ditë sipas përgjigjes. Verifiko fortësinë ose ndarjen e tabletës në SmPC-në vendore.",
+      "max": "16 mg/ditë. Nëse duhet, nga 2 mg doza rritet gradualisht në 4 mg, pastaj 8 mg dhe deri në 16 mg/ditë.",
+      "frequency": "Një herë në ditë, në mëngjes ose në mbrëmje.",
+      "duration": "SmPC-ja nuk cakton afat fiks.",
+      "pediatric": "Siguria dhe efikasiteti te fëmijët dhe adoleshentët nuk janë përcaktuar.",
+      "renal": "Doza e zakonshme e të rriturve. Dializa nuk e largon barin.",
+      "hepatic": "Kujdes në dëmtim hepatik. Nuk rekomandohet në dëmtim të rëndë.",
+      "contra": "Alergji ndaj kinazolinave ose përbërësve, histori hipotensioni ortostatik, hiperplazi beninje e prostatës me pengesë të rrugëve të sipërme urinare, infeksion urinar kronik ose gurë në fshikëz. Monoterapia kundërindikohet në anuri ose retencion urinar me tejmbushje.",
+      "interactions": "Sildenafili, tadalafili dhe antihipertensivët e tjerë mund të shtojnë hipotensionin. Kujdes me frenuesit e fortë të CYP3A4, përfshirë klaritromicinën.",
+      "monitor": "Kontrollo tensionin në fillim të trajtimit. Vlerëso marramendjen, hipotensionin ortostatik dhe rrezikun e sinkopës.",
+      "source": "SmPC UK · Doxazosin 2 mg tablets · Aurobindo Pharma – Milpharm · §§3, 4.1–4.5, 5.1",
+      "url": "https://www.medicines.org.uk/emc/product/4076/smpc",
+      "date": "2026-04-01"
+    },
+    "C07AB07": {
+      "class": "beta",
+      "atc": "C07AB07",
+      "name": "Bisoprolol",
+      "mechanism": "Bllokon në mënyrë selektive receptorët β1, ngadalëson ritmin e zemrës dhe ul aktivitetin e reninës plazmatike. Mekanizmi i plotë antihipertensiv mbetet i paqartë.",
+      "form": "Tabletë e veshur me film me 5 mg bisoprolol fumarat.",
+      "start": "Për hipertension te të rriturit, 5 mg/ditë. Përshtate individualisht. Doza e zakonshme është 10 mg/ditë.",
+      "max": "20 mg/ditë për hipertension. Në dëmtim të rëndë renal zbatohet një kufi më i ulët.",
+      "frequency": "Një herë në ditë në mëngjes, me ose pa ushqim. Gëlltitet me lëng, pa përtypje.",
+      "duration": "Pa afat fiks për hipertension. Shmang ndërprerjen e menjëhershme, veçanërisht në sëmundjen ishemike të zemrës.",
+      "pediatric": "Përdorimi te fëmijët nuk rekomandohet për shkak të mungesës së përvojës.",
+      "renal": "Në klirens të kreatininës <20 mL/min, maksimumi 10 mg/ditë për hipertension.",
+      "hepatic": "Për hipertension, edhe në dëmtim të rëndë nuk kërkohet përshtatje e dozës sipas kësaj SmPC-je. Monitoro me kujdes.",
+      "contra": "Kontrollo veçanërisht për bradikardi ose hipotension simptomatik, bllok atrioventrikular II–III pa stimulues, astmë të rëndë, shok kardiogjen dhe insuficiencë kardiake akute ose të dekompensuar. Në feokromocitomë kërkohet më parë bllokada alfa. Shih listën e plotë në SmPC.",
+      "interactions": "Nuk rekomandohet kombinimi me verapamil, diltiazem ose klonidinë. Kujdes me digoksinën, amiodaronin, insulinën dhe sulfoniluretë.",
+      "monitor": "Kontrollo pulsin, tensionin dhe shenjat e përkeqësimit të insuficiencës kardiake. Në diabet monitoro gliceminë, pasi mund të maskohen shenjat e hipoglicemisë.",
+      "source": "SmPC UK · Bisoprolol 5 mg Film-coated Tablets · Ipca Laboratories UK · §§4.1–4.5, 5.1",
+      "url": "https://www.medicines.org.uk/emc/product/14905/smpc",
+      "date": "2025-10-30"
+    }
+  },
+  "ks": {
+    "source": {
+      "title": "Ministria e Shëndetësisë e Kosovës · Lista zyrtare e çmimeve të produkteve medicinale, v1.5",
+      "url": "https://msh.rks-gov.net/wp-content/uploads/2026/12/Lista-zyrtare-e-cmimeve-te-produkteve-medicinale-Versioni-1.5.xlsx",
+      "page": "https://msh.rks-gov.net/dokumenta/vendim-per-miratimin-e-listes-zyrtare-te-cmimeve-te-produkteve-medicinale-te-bartesve-te-autorizim-marketingut-dhe-ose-perfaqesuesve-te-tyre-versioni-1-5/",
+      "published": "2026-12-01",
+      "checked": "2026-12-22",
+      "priceValidThrough": "2026-12-31",
+      "sha256": "059cd9b020adca3dd0b124970c183c96aacfd920d7d37b075d45200580fd3766",
+      "akppm": "https://akppm.rks-gov.net/produktet-medicinale-te-regjistruara-ne-republiken-e-kosoves/",
+      "activeRegistry": "https://barnatari.rks-gov.net/PublicLists/ProdAppAuthMarketingActiveProducts.aspx",
+      "akppmVerified": false,
+      "scope": "Lista e çmimeve përmban numrat e certifikatave të autorizimit. Statusi aktual i autorizimit dhe stoku në farmaci mbeten të pakonfirmuara."
+    },
+    "index": {
+      "C08CA01": {
+        "6725": [
+          87,
+          "9b84311be88eaa22139dac6f5c2d4f83128962a46f3753320fb926a07217b357"
+        ],
+        "1654": [
+          115,
+          "444f8232197c8eaba29e78bdf8b627010669c451226c0ab1202c897b94b4b9b1"
+        ],
+        "1652": [
+          116,
+          "5587a9fea5f7f636a0fa5d086219522941648e3147249be9c3309821a45f7609"
+        ],
+        "39": [
+          325,
+          "22b33a0ae39449da90720f8b8b0cfe61a440778028490e1fa83674108fdc2b59"
+        ],
+        "38": [
+          326,
+          "618e5ce8f54d312f27681e08396aae93da5c573bcc4768dbad47f986b7fbbdc0"
+        ],
+        "1384": [
+          378,
+          "24f222362ff89e28232dac7861f7e608e66da0bf2134997be0eea73e8a5a6b58"
+        ],
+        "1383": [
+          379,
+          "30e39fab0b01d37d2d875de8e50e380001e7d37903fcb3dc9a57294c727342d7"
+        ],
+        "4483": [
+          1035,
+          "8693f1bc6f7cb336bdaf44f9ac24e55fcc561e0630b3c20e741ed06c85948c01"
+        ],
+        "4481": [
+          1036,
+          "c76d40b8ae57906d5a48710e186353e2b6487215159ca400e0dda0f694a5c582"
+        ],
+        "2915": [
+          1072,
+          "91486dca5918849d257a8e9b70ef27fa56b712bd169fee353b540ddd5e3e4682"
+        ],
+        "2913": [
+          1073,
+          "2c382f6ce18fed2fa405d4dcb641cbc14cc9afae572b3024d909b367b68362ac"
+        ],
+        "1233": [
+          1196,
+          "a21fab511dc557d6ef655590edb776c78827aee335f156057e050099b5cbd4e8"
+        ],
+        "1229": [
+          1197,
+          "9e438caf487ee45496a87659f88095ea4556896e8a37e8a8904f3fa6fc5fcfc6"
+        ],
+        "1673": [
+          1221,
+          "b6397de22c4b6235821c74597bbef22e3c8b05932dbacd09736d0547c66cb525"
+        ],
+        "1669": [
+          1222,
+          "388c27469da53d6bc5391935b62bfb6ab77f260e29a435ae3273af09b5789691"
+        ],
+        "214": [
+          1552,
+          "4d7cafbe4ffca78e57bc1ef8ea9919fd724a47cbca10857147e36502e1673882"
+        ],
+        "213": [
+          1553,
+          "7882a4e61159e3ab517e1cc16bb08fc720372a4197346b2b9e6e7f3bcf19ff67"
+        ],
+        "4446": [
+          1901,
+          "6696af467a273b3c82b5dfcf351510a59fc8dce6ad8b9a088bacd511cd23627d"
+        ],
+        "4445": [
+          1902,
+          "83420e59340bc2b0025e9793f7637621e952d13da9e5a8a78b89a02ae50eb5ee"
+        ],
+        "1181": [
+          2205,
+          "4dede9c87436d262669ce0427e0eca41c308fca68db68635913770afc9468996"
+        ],
+        "1178": [
+          2206,
+          "9f0940e8463b24efbf07e5448ad54c92217fc25f0a09629c51fd03c387a0176c"
+        ],
+        "3710": [
+          2776,
+          "3ac43f1d17907bd88424d2673b32e0c6e7ce94d73a021145aa9e67408649ab61"
+        ],
+        "4246": [
+          2877,
+          "60df1bf4d9ac8f00e4c9a3a58a562aa7ab2af7e6a5b53121008f24450cc45c2c"
+        ],
+        "1015": [
+          3178,
+          "1fa3668f9db0f153bab64e6a22c0f8ae20972e7021f2141be39e8109d02814f7"
+        ],
+        "1012": [
+          3179,
+          "a3ce1878533ff242b38a67ebc905a26bea7dc12380fca833e433071cd6f82b83"
+        ],
+        "2982": [
+          3279,
+          "2ed4363a298f36acae5e334578a44989272ad32b4d25164f729993bb3a5440f5"
+        ],
+        "2974": [
+          3280,
+          "89465215eceeb31cce679e853557446b4513c26fe716d038b0d771b41a2d2908"
+        ]
+      },
+      "C09CA01": {
+        "1212": [
+          221,
+          "38b336f44bf2e09c086d321cb6d78c14ccbfcac18a37208c0ace6f44d8d324f9"
+        ],
+        "1209": [
+          222,
+          "e7537169e6eec2b30f9532c7b3916d7350f7043c1e3b5b4ef27dd0ab84b04b2b"
+        ],
+        "4630": [
+          998,
+          "72b2dd86afc0aae5099df1112fa80e0864ac8ae7e251b0e1cdcd0e7accd639f5"
+        ],
+        "4560": [
+          1006,
+          "5387f153c679014638e2920a86c2210d8bd7a9c0c0464d924dca370db77e293a"
+        ],
+        "4377": [
+          1927,
+          "5c696baa1cacedbe6fcffe307d2994b389fd17f928549e7c398c41553edafd9b"
+        ],
+        "4372": [
+          1928,
+          "bd3beb6e1ee3423943b764916e183c70bf8587daec5563ea0c2746310e4d274f"
+        ],
+        "3995": [
+          2710,
+          "ddb9b20f3eb47a793d33d57e44e5eac15e02abf2ff89366b6c0b3330b73f7432"
+        ],
+        "984": [
+          2913,
+          "73526c45719a512345a2191f2982c9b6200fadf27008e14424a8bdb39e2a6c11"
+        ],
+        "982": [
+          2914,
+          "298a83aa1f28fb6ec376eba5ba901a6ef693677fc760c33cb3bfdf383ffe3cf2"
+        ],
+        "574": [
+          3211,
+          "6164295985347d921593c0299bedbb7f970a8bc9ff0288c77d35e39f785e93df"
+        ],
+        "7062": [
+          3702,
+          "340af556f6b186d7c07f17ffb794e1249d8f2b91bf84060b4e39f51adc00031e"
+        ]
+      },
+      "C07AB07": {
+        "88": [
+          315,
+          "e3d7a43ca09cbf0c4b8a2cc1c3d37f6317bf3966765c4f2330c7e29d9b7b6f12"
+        ],
+        "86": [
+          316,
+          "2828fe10b665ca7b4b0ad3817ba6d40364c1908ec354f36a7858e1fafac282d2"
+        ],
+        "50": [
+          317,
+          "73ee8f73ccf5746d08727a6115aae8f8f6fc6f33298916b2f0e51b1ace7a01e7"
+        ],
+        "798": [
+          388,
+          "21992d9625093fdaed53ef1389233951c86f67dcd908461964da8c1e87e2a1ad"
+        ],
+        "797": [
+          389,
+          "893d6b7cd7fe95d518165d38294285274472f6aafd5f8832e0b1f8b04ee0b004"
+        ],
+        "3125": [
+          586,
+          "e69836c2172e2114a7f921e7359ddc43790c7a0ad32cd9cdd2ccaee954f037e0"
+        ],
+        "3118": [
+          587,
+          "81efeb23ed79c99ea666ad630479890ac1dddb6a393587fda739b83495715ca3"
+        ],
+        "3111": [
+          588,
+          "d65bdae7f121a7ddbf77871c0d2332c749bc2541bc50fdce302a1a92951f542f"
+        ],
+        "3291": [
+          775,
+          "60e628c7b8ebf924ded1ddcceb7dc915b877198fa131116d9ae77d21683b3b8e"
+        ],
+        "3287": [
+          776,
+          "b405c9132888da3f564494da14d83e3520022697da8220f5de6dd7ddba529af4"
+        ],
+        "1336": [
+          1182,
+          "e1589ae30da7db0bee0b509e25f8d441986448701b7526c74a4961c06db4d977"
+        ],
+        "1335": [
+          1183,
+          "397a69cebc25e607e833c7dd049ea20c3037f7044b0b9df599729d99b6dc071b"
+        ],
+        "1332": [
+          1184,
+          "fd7adfef6499ae54fc673573acfc8fbbd1d5b172a05877152ba9da92aa61e650"
+        ],
+        "4442": [
+          1905,
+          "ad3190dacd72ca677af21651979a9feeedabc4cff8cdd7217fc7aa18bbcd136a"
+        ],
+        "4441": [
+          1906,
+          "d50c717390ef4182a50e28d450923642acff47916fe4539b2bc64876ae9fe39e"
+        ],
+        "1263": [
+          2198,
+          "da9e054cc34a5466e9a2b1cb166e5e20751f44c8c5a53c8e172b5d4a30b2cd05"
+        ],
+        "1237": [
+          2199,
+          "7a3080d8eb679d411ad7ffb2754158a7d272b367ca98e0188b2597e39f07191e"
+        ],
+        "741": [
+          2355,
+          "40d278953aac3d74f7f5c5989b2b44a0101406f167f80fe66eb40f4bd09af07a"
+        ],
+        "733": [
+          2356,
+          "182c2700256a63f51c08be3ffd0d0d1e9118ae98cadf6faa8fe6a0f4dee8bf52"
+        ],
+        "727": [
+          2357,
+          "62b74a39f4b3ec7f5538807b8585ac110577c84364c28df3817de4ad340211ac"
+        ],
+        "3918": [
+          2412,
+          "7ede6248c210e0442c12316def096ab054c73021cfdab0b9d0f274c2b56ab31b"
+        ],
+        "3916": [
+          2413,
+          "49586ace81a66dd5e55b4c717099380629dac3b06f7985d693ff5780e2607ec6"
+        ],
+        "4256": [
+          2870,
+          "90b0e8db7bab06a04f1a47c679f94dd8903ca83c0aa521d352a330a564cf9aea"
+        ],
+        "4255": [
+          2871,
+          "f935803a30c31876fb72152e191383d76401c0187b25fdbd1ad5acc757baf668"
+        ],
+        "8375": [
+          3096,
+          "48df7408f4e86ac4e1b6c4fe4367eea39f802c692c955b373dde5215e93ec09a"
+        ],
+        "7129": [
+          3659,
+          "49efccbb88751bc64e4d8cff631cea17ccc63fd7da9082765ee63da0208c069e"
+        ],
+        "7128": [
+          3660,
+          "b1c5beb7a7184a78caf81f323698095f122ba99964aa12dc4b5d42241164ca92"
+        ]
+      },
+      "C09AA05": {
+        "3091": [
+          813,
+          "1133e930e5b209ea05741881351498391f9017c29e9bf95448c0d86ecaa5a082"
+        ],
+        "3085": [
+          814,
+          "874d490ca32a9337bf433b3105f8b2e0d84b6fbc22fab7552c75c927a39b6814"
+        ],
+        "1378": [
+          1510,
+          "7dd5a8de1c2f730a8a02e9bdf78bd9697dd1fe80c7c4bebcabafbfdf114cbab1"
+        ],
+        "447": [
+          1521,
+          "cff618118382e3500e0d40a4122a2bcbf401f91ce7fdc2d2603821ec67c7cc6f"
+        ],
+        "446": [
+          1522,
+          "67b7f77d2ca952283b3b0dfdb893369e2fe24a916876a0b4f28019cbe0e59dbb"
+        ],
+        "4207": [
+          1984,
+          "41f6a9ffeebfc82d9d6d701ca09976f70f5ca01ffac96a5ccbb56606352b9009"
+        ],
+        "4203": [
+          1985,
+          "a4039af2ab6e631b159dfb4ea11c90d55fbc86248d22057a86000328131eefac"
+        ],
+        "1600": [
+          2176,
+          "376073c7b8f4a1950ee4e5450e81c49149c5fecc12597ca986f364f9e49385c9"
+        ],
+        "1752": [
+          3094,
+          "4bfb9458deeb2a67b842b11b6632ab4129757d3fea7af54c353ffddd78a84802"
+        ]
+      },
+      "C03DA01": {
+        "1458": [
+          1286,
+          "f9feef6609f845bbe525adcf76e77415fe10b89cc6ccd3e202bf21e8f5dbbff3"
+        ],
+        "3826": [
+          1443,
+          "258e5af516306d933e2d3fda286a818ea05cde86661787ae72da9a9a11e77fc5"
+        ],
+        "3823": [
+          1444,
+          "8664db8dce18366f927641b20b17f9f12081beb109bd392397b3f62770db3f8b"
+        ],
+        "452": [
+          1516,
+          "3054569707474654cdcedd32857cf537691ec131890728a18560ec68e65407e8"
+        ],
+        "4051": [
+          2682,
+          "83cdb56592db12668b3396d2361ca036859fabfc80d88545d7dae9199b3e878a"
+        ],
+        "4050": [
+          2683,
+          "7dacb72c91478e5758725ff9e57bc32ff115416dcf90830596f2f177ec0bf8a7"
+        ],
+        "4337": [
+          2841,
+          "25331ddc4959dbc1645613bbd195e3896747300a8aad9f73de6ef3a7643316d2"
+        ],
+        "4334": [
+          2842,
+          "77ef291ee88a8e520a3b6c4ba6322f5826873533bae2a9883d9381160857415a"
+        ]
+      },
+      "C02CA04": {
+        "428": [
+          1540,
+          "b9205e45ff3259289e129c1a6514f373fe025d142a17de479d01dbab73b8913d"
+        ],
+        "427": [
+          1541,
+          "8829df6a35ccb4b015bb109fbe1d56220baecb36035e6a6541579fb98d245a38"
+        ]
+      },
+      "C03BA11": {
+        "4436": [
+          1911,
+          "9ea6e628741d390345203b590246d120313a0c8e2661e2aa564ab0491ad61435"
+        ]
+      }
     }
   },
   "pathways": {
-    "htn": {
-      "id": "htn",
+    "esc": {
+      "id": "esc",
+      "root": "start",
       "status": "draft",
-      "population": "Të rritur jo shtatzënë; hipertension i konfirmuar, menaxhim ambulator.",
       "source": {
         "title": "2024 ESC Guidelines for the management of elevated blood pressure and hypertension",
         "url": "https://doi.org/10.1093/eurheartj/ehae178",
-        "version": "2024",
+        "version": "ESC 2024",
         "published": "2024-08-30",
-        "sections": "ESC 2024: §5.3, §7.4–7.5, §8.3.4–8.3.5 (fig. 18), §8.4–8.5, §9.3, §9.13 (fig. 22), §10.1"
+        "sections": "§§5–10 · Fig. 3–5, 10, 18–20, 22 · Tabelat 5, 8, 10"
       },
       "sourceCheckedAt": "2026-12-22",
       "reviewedAt": null,
       "reviewedBy": null,
-      "localAlignment": "Udhëzuesi vendor i vitit 2019 përmendet në dokumentet e MSh-së; versioni aktual i plotë dhe harmonizimi nuk janë konfirmuar.",
-      "root": "start",
+      "population": "Të rritur me tension të lartë në ordinancë. Përjashtohen shtatzënia dhe periudha pas lindjes.",
+      "localAlignment": "Në pritje të shqyrtimit klinik dhe harmonizimit me udhëzuesin vendor.",
+      "chapters": [
+        {
+          "id": "start",
+          "label": "Vlerësimi"
+        },
+        {
+          "id": "baseline",
+          "label": "Trajtimi"
+        },
+        {
+          "id": "control1",
+          "label": "Kontrolli"
+        },
+        {
+          "id": "resistant",
+          "label": "Rezistenca"
+        }
+      ],
       "nodes": [
         {
           "id": "start",
-          "kind": "start",
-          "title": "TA në intervalin e hipertensionit",
-          "body": "Sistolik ≥140 ose diastolik ≥90 mmHg, në ordinancë."
-        },
-        {
-          "id": "emergency",
           "kind": "decision",
-          "title": "Dyshim për dëmtim akut organor?",
-          "body": "Vlerëso veçanërisht kur TA ≥180/110; dhimbje gjoksi, dispne, deficit neurologjik, çrregullim i vetëdijes."
+          "title": "Dyshim për emergjencë?",
+          "body": "Nëse {TA} sistolik është ≥180 ose diastolik ≥110 {mmHg}, përjashto menjëherë {acute|dëmtimin akut të organeve}. Kërko {alarm|shenja alarmi} në çdo vlerë.",
+          "chapter": "start",
+          "details": "Dhimbja e gjoksit, vështirësia në frymëmarrje, deficiti i ri neurologjik, ndryshimet e shikimit ose të vetëdijes kërkojnë vlerësim urgjent. Mos prit konfirmimin ambulator kur dyshohet emergjencë.",
+          "refs": [
+            "§5.3.2",
+            "§10.1",
+            "Fig. 10"
+          ]
         },
         {
           "id": "urgent",
           "kind": "urgent",
-          "title": "Vlerësim urgjent / spital",
-          "body": "Mos ndiq algoritmin ambulator."
+          "title": "Vlerësim i menjëhershëm në spital",
+          "body": "Aktivizo urgjencën. Në emergjencë hipertensive, ulja e tensionit kërkon trajtim të kujdesshëm sipas organit të prekur dhe monitorim të afërt.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§10.1.1",
+            "§10.1.2"
+          ]
+        },
+        {
+          "id": "office",
+          "kind": "decision",
+          "title": "Cili është niveli në ordinancë?",
+          "body": "Pas {measure|matjes së standardizuar}, përdor kategorinë më të lartë që arrin vlera sistolike ose diastolike, në {mmHg}.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.2.2",
+            "§5.3.2",
+            "Fig. 10"
+          ]
+        },
+        {
+          "id": "severe",
+          "kind": "caution",
+          "title": "Vlerësim i shpejtë ambulator",
+          "body": "Vetëm pas përjashtimit të emergjencës. Mund të shqyrtohet konfirmimi i shpejtë, mundësisht brenda një jave, para fillimit të terapisë.",
+          "chapter": "start",
+          "details": "Në hipertension të rëndë pa dëmtim akut nevojitet ulje e tensionit, zakonisht me barna nga goja, dhe mund të kërkohet kontroll ambulator më urgjent.",
+          "refs": [
+            "§5.3.2",
+            "§10.1.1"
+          ]
+        },
+        {
+          "id": "prompt",
+          "kind": "action",
+          "title": "Konfirmo sa më shpejt",
+          "body": "Brenda një muaji, mundësisht me {ABPM} ose {HBPM}.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.3.2",
+            "§7.2",
+            "Fig. 10"
+          ]
+        },
+        {
+          "id": "range",
+          "kind": "decision",
+          "title": "Arrihet pragu i hipertensionit?",
+          "body": "Sistolik ≥140 ose diastolik ≥90 {mmHg}, pasi janë përjashtuar nivelet më të larta.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.3.2",
+            "§7.2",
+            "Fig. 10"
+          ]
+        },
+        {
+          "id": "outside",
+          "kind": "end",
+          "title": "Vlerëso rrezikun veçmas",
+          "body": "Nën 140 sistolik dhe 90 diastolik, vlerëso veçmas {elevated|tensionin e ngritur} dhe mundësinë e {masked|hipertensionit të maskuar}.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.3.2",
+            "§6",
+            "§8.4"
+          ]
         },
         {
           "id": "confirm",
           "kind": "decision",
           "title": "Hipertension i konfirmuar?",
-          "body": "Prefero {ABPM} ose {HBPM}. Nëse TA 160–179 sistolik ose 100–109 diastolik: konfirmo brenda 1 muaji; nëse ≥180 sistolik ose ≥110 diastolik pa emergjencë: mund të konfirmohet mundësisht brenda 1 jave para fillimit të terapisë."
+          "body": "Mesatarja e {HBPM} ose e {ABPM} gjatë ditës ka sistolik ≥135 ose diastolik ≥85 {mmHg}. Kontrollo edhe mesataret 24-orëshe dhe të natës.",
+          "chapter": "start",
+          "details": "Për {ABPM}, pragu 24-orësh është ≥130 sistolik ose ≥80 diastolik. Natën pragu është ≥120 ose ≥70. Për vlera 140–159 ose 90–99 në ordinancë, kur matjet jashtë saj nuk mund të kryhen, përdor matje të përsëritura në më shumë se një vizitë.",
+          "refs": [
+            "§5.2.3",
+            "§5.2.4",
+            "§7.2",
+            "Tab. 5"
+          ]
         },
         {
-          "id": "notconfirmed",
+          "id": "unconfirmed",
           "kind": "end",
-          "title": "Konfirmo diagnozën",
-          "body": "Planifiko konfirmimin sipas nivelit të TA; mos vono në TA shumë të lartë. TA 120–139/70–89 me rrezik të lartë ka algoritëm tjetër."
+          "title": "Rishiko mospërputhjet",
+          "body": "Kontrollo teknikën dhe vlerëso {white|hipertensionin e bluzës së bardhë} me matje jashtë ordinancës. Vlerat shumë të larta kërkojnë rivlerësim të shpejtë.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.1",
+            "§5.3.2",
+            "§7.2"
+          ]
+        },
+        {
+          "id": "pending",
+          "kind": "caution",
+          "title": "Plotëso matjet",
+          "body": "Siguro matje të vlefshme brenda afatit për nivelin e tensionit. Nëse shfaqen {alarm|shenja alarmi}, kërko vlerësim urgjent.",
+          "chapter": "start",
+          "details": "",
+          "refs": [
+            "§5.3.2",
+            "§7.2",
+            "§10.1"
+          ]
         },
         {
           "id": "baseline",
           "kind": "action",
-          "title": "Vlerësimi fillestar + stil jetese",
-          "body": "Stil jetese + trajtim farmakologjik kur hipertensioni konfirmohet. Rreziku KV, ortostatizmi, kreatinina/{eGFR}, Na⁺, K⁺, albuminuria, glukoza, lipidet, EKG; rishiko barnat dhe shkaqet sekondare."
+          "title": "Vlerësimi para trajtimit",
+          "body": "Pas konfirmimit dhe përjashtimit të emergjencës, vlerëso rrezikun kardiovaskular, {tests|analizat}, {postural|hipotensionin ortostatik} dhe {secondary|shkaqet dytësore}.",
+          "chapter": "baseline",
+          "details": "Rishiko barnat dhe kundërindikacionet. Në diagnozë para moshës 40 vjeç kërko shkaqet kryesore dytësore. Te të rinjtë me obezitet fillo me vlerësimin për apne obstruktive të gjumit. Shqyrto matjen e reninës dhe aldosteronit te çdo i rritur me hipertension të konfirmuar.",
+          "refs": [
+            "§7.4",
+            "§7.6",
+            "Tab. 8",
+            "§9.1",
+            "§9.5"
+          ]
+        },
+        {
+          "id": "scope",
+          "kind": "decision",
+          "title": "Nevojitet qasje e posaçme?",
+          "body": "Shtatzëni ose planifikim, sëmundje renale e avancuar, transplant renal, dyshim për shkak dytësor ose sëmundje me indikacion specifik.",
+          "chapter": "baseline",
+          "details": "",
+          "refs": [
+            "§7.6",
+            "§8.5.3",
+            "§9.2",
+            "§9.7",
+            "§9.8"
+          ]
+        },
+        {
+          "id": "special",
+          "kind": "caution",
+          "title": "Përshtat terapinë sipas gjendjes",
+          "body": "Ndiq kapitullin përkatës dhe kërko këshillim specialistik sipas nevojës. Shmang {ACEi} dhe {ARB} në shtatzëni.",
+          "chapter": "baseline",
+          "details": "Në transplant renal ose filtracion shumë të ulët, cakto objektiv individual. Kur ka indikacion specifik si angina, infarkti i kaluar, insuficienca kardiake sistolike ose kontrolli i frekuencës kardiake, vlerëso shtimin e një beta-bllokuesi në çdo hap.",
+          "refs": [
+            "§8.3.4",
+            "§9.2",
+            "§9.7",
+            "§9.8",
+            "Fig. 18"
+          ]
         },
         {
           "id": "exceptions",
           "kind": "decision",
-          "title": "Kërkohet fillim i individualizuar?",
-          "body": "≥85 vjeç, brishtësi mesatare/e rëndë, jetëgjatësi e kufizuar, hipotension ortostatik simptomatik ose indikacion specifik."
+          "title": "Preferohet fillim gradual?",
+          "body": "Moshë ≥85 vjeç, {frailty|brishtësi mesatare ose e rëndë}, {postural|hipotension ortostatik} simptomatik ose jetëgjatësi e parashikuar <3 vjet.",
+          "chapter": "baseline",
+          "details": "",
+          "refs": [
+            "§8.3.5",
+            "§8.4",
+            "§9.3",
+            "Fig. 18",
+            "Fig. 20"
+          ]
         },
         {
           "id": "individual",
           "kind": "caution",
-          "title": "Individualizo zgjedhjen",
-          "body": "Konsidero monoterapi me dozë të ulët dhe titrim të ngadalshëm; cakto kontroll dhe objektiv individual. Shtatzënia kërkon algoritëm të veçantë."
+          "title": "Individualizo fillimin dhe synimin",
+          "body": "Diskuto përfitimet dhe rreziqet. Shqyrto monoterapi me dozë të ulët, rritje të ngadaltë dhe objektiv të personalizuar. Ndiq nga afër tolerancën.",
+          "chapter": "baseline",
+          "details": "Në moshën ≥85 vjeç ose brishtësi mesatare deri të rëndë, shqyrto {CCB} me veprim të gjatë, {ACEi} ose {ARB}. Nëse duhet dhe tolerohet, shqyrto më pas diuretik me dozë të ulët. Këshillo {lifestyle|mënyrën e jetesës}.",
+          "refs": [
+            "§8.3.5",
+            "§8.5.2",
+            "§9.3.3",
+            "§9.5"
+          ]
         },
         {
           "id": "dual",
           "kind": "therapy",
-          "title": "Hapi 1 · Kombinim i dyfishtë",
-          "body": "({ACEi} ose {ARB}) + ({CCB} ose {TZD}); doza të ulëta, prefero një tabletë kur është e mundur."
+          "title": "Hapi 1 · Dy barna",
+          "body": "({ACEi} ose {ARB}) + ({CCB} ose {TZD|diuretik tiazidik ose i ngjashëm}). Fillo me doza të ulëta dhe {lifestyle|masa të jetesës}.",
+          "chapter": "baseline",
+          "details": "Për shumicën e të rriturve me hipertension të konfirmuar fillo trajtimin pa vonesë, pavarësisht rrezikut kardiovaskular. Prefero kombinimin në një tabletë kur është i përshtatshëm. Mos kombino {ACEi} me {ARB}.",
+          "refs": [
+            "§8.2",
+            "§8.3.4",
+            "§8.3.5",
+            "§8.4",
+            "Fig. 18"
+          ]
         },
         {
           "id": "control1",
           "kind": "decision",
-          "title": "Si është përgjigjja ndaj terapisë?",
-          "body": "Kontrollo TA dhe tolerancën; synim sistolik 120–129 mmHg kur tolerohet. Objektivi diastolik 70–79 individualizohet. Kontroll pas 1–3 muajsh (prefero 1 muaj), laboratorët më herët sipas barit."
-        },
-        {
-          "id": "maintain1",
-          "kind": "end",
-          "title": "Vazhdo + monitoro",
-          "body": "Vazhdo terapinë e toleruar dhe monitorimin periodik."
+          "title": "Si është përgjigjja me dy barna?",
+          "body": "Vlerëso pas 1–3 muajsh, mundësisht pas 1 muaji. Syno sistolik 120–129 {mmHg} nëse tolerohet. Rishiko {target|synimin individual} dhe matjet jashtë ordinancës.",
+          "chapter": "control1",
+          "details": "Para intensifikimit verifiko {adherence|marrjen e barnave}, tolerancën, {postural|hipotensionin ortostatik} dhe analizat sipas barit. Kur është e mundur, syno kontroll brenda 3 muajve.",
+          "refs": [
+            "§8.3.5",
+            "§8.5.2",
+            "§9.5",
+            "Fig. 18",
+            "Fig. 20"
+          ]
         },
         {
           "id": "triple",
           "kind": "therapy",
-          "title": "Hapi 2 · Kombinim i trefishtë",
-          "body": "({ACEi} ose {ARB}) + {CCB} + {TZD}, fillimisht në doza të ulëta."
+          "title": "Hapi 2 · Tri barna",
+          "body": "({ACEi} ose {ARB}) + {CCB} + {TZD|diuretik tiazidik ose i ngjashëm}. Fillo me doza të ulëta, mundësisht në një tabletë.",
+          "chapter": "control1",
+          "details": "",
+          "refs": [
+            "§8.3.4",
+            "§8.3.5",
+            "Fig. 18"
+          ]
         },
         {
           "id": "control2",
           "kind": "decision",
-          "title": "Si është përgjigjja ndaj terapisë?",
-          "body": "Kontrollo TA dhe tolerancën; synim sistolik 120–129 mmHg kur tolerohet. Objektivi diastolik 70–79 individualizohet. Kontroll pas 1–3 muajsh (prefero 1 muaj), laboratorët më herët sipas barit."
-        },
-        {
-          "id": "maintain2",
-          "kind": "end",
-          "title": "Vazhdo + monitoro",
-          "body": "Rivlerëso periodikisht."
-        },
-        {
-          "id": "resistant",
-          "kind": "decision",
-          "title": "Rezistencë e konfirmuar?",
-          "body": "TA sistolik ≥140 ose diastolik ≥90 pavarësisht kombinimit të trefishtë në dozat maksimale të toleruara; konfirmo jashtë ordinancës, aderencën dhe përjashto pseudorezistencën. Në {eGFR} <30 kërkohet diuretik i ansës i titruar."
-        },
-        {
-          "id": "optimize",
-          "kind": "caution",
-          "title": "Rivlerëso dhe optimizo",
-          "body": "Kontrollo tolerancën, dozimin, matjet dhe objektivin individual; mos e klasifiko automatikisht si rezistent."
-        },
-        {
-          "id": "renal",
-          "kind": "decision",
-          "title": "I përshtatshëm për spironolakton?",
-          "body": "{eGFR} ≥30 dhe K⁺ ≤4.5 mmol/L; kontrollo kundërindikacionet dhe interaksionet."
-        },
-        {
-          "id": "add",
-          "kind": "therapy",
-          "title": "Konsidero spironolakton",
-          "body": "{MRA}: 25–50 mg/ditë sipas ESC 2024; monitorim i hershëm dhe i përsëritur. Referim specialistik për hipertension rezistent."
-        },
-        {
-          "id": "refer",
-          "kind": "caution",
-          "title": "Referim specialistik",
-          "body": "Zgjidh alternativën sipas funksionit renal, kaliumit, tolerancës dhe indikacioneve."
-        },
-        {
-          "id": "intolerance1",
-          "kind": "caution",
-          "title": "Rishiko tolerancën",
-          "body": "Mos intensifiko. Vlerëso hipotensionin, efektet anësore dhe përshtat terapinë ose objektivin."
-        },
-        {
-          "id": "intolerance2",
-          "kind": "caution",
-          "title": "Rishiko tolerancën",
-          "body": "Mos intensifiko. Vlerëso hipotensionin, efektet anësore dhe përshtat terapinë ose objektivin."
+          "title": "Si është përgjigjja me tri barna?",
+          "body": "Vlerëso pas 1–3 muajsh, mundësisht pas 1 muaji. Syno sistolik 120–129 {mmHg} nëse tolerohet. Rishiko {target|synimin individual} dhe matjet jashtë ordinancës.",
+          "chapter": "control1",
+          "details": "Para intensifikimit verifiko {adherence|marrjen e barnave}, tolerancën, {postural|hipotensionin ortostatik} dhe analizat sipas barit. Kur është e mundur, syno kontroll brenda 3 muajve.",
+          "refs": [
+            "§8.3.5",
+            "§8.5.2",
+            "§9.5",
+            "Fig. 18",
+            "Fig. 20"
+          ]
         },
         {
           "id": "titrate",
           "kind": "therapy",
-          "title": "Hapi 3 · Titro kombinimin",
-          "body": "Rrit dozat e tre barnave deri në maksimumin e toleruar. Kontrollo TA, aderencën, elektrolitet dhe funksionin renal."
+          "title": "Hapi 3 · Përshtat dozat",
+          "body": "Rriti gradualisht dozat e kombinimit të trefishtë deri në kontroll ose maksimumin e toleruar. Monitoro {TA}, tolerancën, elektrolitet dhe funksionin renal.",
+          "chapter": "control1",
+          "details": "",
+          "refs": [
+            "§8.3.5",
+            "§8.5.2",
+            "Fig. 18"
+          ]
         },
         {
           "id": "control3",
           "kind": "decision",
           "title": "Si është përgjigjja pas titrimit?",
-          "body": "Vlerëso objektivin individual, tolerancën dhe matjet jashtë ordinancës."
+          "body": "Vlerëso pas 1–3 muajsh, mundësisht pas 1 muaji. Syno sistolik 120–129 {mmHg} nëse tolerohet. Rishiko {target|synimin individual} dhe matjet jashtë ordinancës.",
+          "chapter": "control1",
+          "details": "Para intensifikimit verifiko {adherence|marrjen e barnave}, tolerancën, {postural|hipotensionin ortostatik} dhe analizat sipas barit. Kur është e mundur, syno kontroll brenda 3 muajve.",
+          "refs": [
+            "§8.3.5",
+            "§8.5.2",
+            "§9.5",
+            "Fig. 18",
+            "Fig. 20"
+          ]
         },
         {
-          "id": "maintain3",
+          "id": "maintain",
           "kind": "end",
-          "title": "Vazhdo + monitoro",
-          "body": "Rivlerëso periodikisht."
+          "title": "Vazhdo dhe monitoro",
+          "body": "Kur kontrolli është i qëndrueshëm, rishiko {TA} dhe faktorët e tjerë të rrezikut kardiovaskular të paktën një herë në vit. Vazhdo trajtimin afatgjatë kur tolerohet.",
+          "chapter": "control1",
+          "details": "",
+          "refs": [
+            "§8.4",
+            "§8.5.4",
+            "Fig. 18"
+          ]
         },
         {
-          "id": "intolerance3",
+          "id": "review",
           "kind": "caution",
-          "title": "Rishiko tolerancën",
-          "body": "Mos intensifiko. Përshtat terapinë sipas vlerësimit klinik."
+          "title": "Rivlerëso tolerancën",
+          "body": "Kontrollo matjet, simptomat dhe efektet anësore. Përshtat terapinë dhe objektivin sipas tolerancës. Vlerëso {postural|hipotensionin ortostatik}.",
+          "chapter": "control1",
+          "details": "Kur synimi i zakonshëm nuk tolerohet, kërko vlerën më të ulët të arritshme në mënyrë të arsyeshme. Në hipotension ortostatik me hipertension në pozicion shtrirë, shqyrto zëvendësimin e barnave që e përkeqësojnë.",
+          "refs": [
+            "§8.5.2",
+            "§9.5",
+            "Fig. 20"
+          ]
+        },
+        {
+          "id": "resistant",
+          "kind": "decision",
+          "title": "Dyshim për hipertension rezistent?",
+          "body": "Në ordinancë, sistolik ≥140 ose diastolik ≥90 {mmHg} pavarësisht {lifestyle|masave të jetesës} dhe {trio|tri barnave në dozat maksimale të toleruara}.",
+          "chapter": "resistant",
+          "details": "Në {eGFR} <30 mL/min/1,73 m² nevojitet diuretik i ansës i titruar në mënyrë të përshtatshme për të përcaktuar rezistencën.",
+          "refs": [
+            "§7.5",
+            "Tab. 10",
+            "§9.13",
+            "Fig. 22"
+          ]
+        },
+        {
+          "id": "verify",
+          "kind": "decision",
+          "title": "Rezistencë e konfirmuar?",
+          "body": "Refero për vlerësim specialistik. Konfirmo me {ABPM} ose {HBPM}, kontrollo {adherence|marrjen e barnave} dhe përjashto {pseudo|pseudorezistencën} dhe {secondary|shkaqet dytësore}.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§7.5",
+            "§7.6",
+            "Tab. 10",
+            "Fig. 22"
+          ]
+        },
+        {
+          "id": "optimize",
+          "kind": "caution",
+          "title": "Rishiko diagnozën dhe skemën",
+          "body": "Vlerëso teknikën e matjes, dozat, ndërveprimet dhe objektivin individual. Një tension mbi synim nuk mjafton për të konfirmuar rezistencën.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§7.5",
+            "Tab. 10",
+            "§8.5.2"
+          ]
+        },
+        {
+          "id": "renal",
+          "kind": "decision",
+          "title": "Plotësohen kushtet për spironolakton?",
+          "body": "{eGFR} ≥30 mL/min/1,73 m² dhe {K|K⁺} ≤4,5 mmol/L. Verifiko kundërindikacionet dhe ndërveprimet.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§9.13.3",
+            "Fig. 22"
+          ]
+        },
+        {
+          "id": "labs",
+          "kind": "caution",
+          "title": "Plotëso analizat para vendimit",
+          "body": "Mat kaliumin dhe vlerëso funksionin renal. Pa këto vlera, përshtatshmëria për spironolakton mbetet e papërcaktuar.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§9.13.3"
+          ]
+        },
+        {
+          "id": "add",
+          "kind": "therapy",
+          "title": "Shqyrto shtesën me specialistin",
+          "body": "Shqyrto {MRA|spironolakton} në dozë të ulët. Kontrollo elektrolitet dhe funksionin renal shpejt pas fillimit dhe shpesh në vazhdim.",
+          "chapter": "resistant",
+          "details": "Rreziku i hiperkalemisë rritet me {ACEi} ose {ARB}. Verifiko nëse indikacioni mbulohet nga autorizimi i produktit konkret.",
+          "refs": [
+            "§9.13.3",
+            "Fig. 22"
+          ]
+        },
+        {
+          "id": "monitor",
+          "kind": "end",
+          "title": "Vazhdo ndjekjen e afërt",
+          "body": "Përsërit shpesh kontrollet e kaliumit dhe funksionit renal. Ndiq presionin, simptomat dhe tolerancën bashkë me specialistin.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§9.13.3",
+            "§8.5.4"
+          ]
+        },
+        {
+          "id": "alternative",
+          "kind": "caution",
+          "title": "Rishiko alternativat me specialistin",
+          "body": "Në intolerancë ndaj spironolaktonit shqyrto eplerenon vetëm nëse është i përshtatshëm. Mund të shqyrtohet beta-bllokues nëse nuk është përfshirë.",
+          "chapter": "resistant",
+          "details": "Antagonistët steroidë të receptorit mineralokortikoid kundërindikohen në {eGFR} <30 mL/min/1,73 m². Kontrollo kaliumin dhe kundërindikacionet përpara çdo zgjedhjeje.",
+          "refs": [
+            "§8.3.4",
+            "§9.13.3",
+            "Fig. 22"
+          ]
+        },
+        {
+          "id": "refer",
+          "kind": "caution",
+          "title": "Alternativë specialistike",
+          "body": "Mos shto spironolakton kur kriteret mungojnë. Zgjidhja varet nga funksioni renal, kaliumi, sëmundjet shoqëruese dhe toleranca.",
+          "chapter": "resistant",
+          "details": "",
+          "refs": [
+            "§9.13.3",
+            "Fig. 22"
+          ]
         }
       ],
       "edges": [
         {
-          "from": "start",
-          "to": "emergency",
-          "label": ""
-        },
-        {
-          "from": "emergency",
+          "label": "Po",
           "to": "urgent",
-          "label": "Po"
+          "from": "start"
         },
         {
-          "from": "emergency",
+          "label": "Jo",
+          "to": "office",
+          "from": "start"
+        },
+        {
+          "label": "≥180 ose ≥110",
+          "to": "severe",
+          "from": "office"
+        },
+        {
+          "label": "160–179 ose 100–109",
+          "to": "prompt",
+          "from": "office"
+        },
+        {
+          "label": "Më i ulët",
+          "to": "range",
+          "from": "office"
+        },
+        {
+          "label": "Vlerëso konfirmimin",
           "to": "confirm",
-          "label": "Jo"
+          "from": "severe"
         },
         {
-          "from": "confirm",
-          "to": "notconfirmed",
-          "label": "Jo"
+          "label": "Vlerëso konfirmimin",
+          "to": "confirm",
+          "from": "prompt"
         },
         {
-          "from": "confirm",
+          "label": "Po",
+          "to": "confirm",
+          "from": "range"
+        },
+        {
+          "label": "Jo",
+          "to": "outside",
+          "from": "range"
+        },
+        {
+          "label": "Po",
           "to": "baseline",
-          "label": "Po"
+          "from": "confirm"
         },
         {
-          "from": "baseline",
+          "label": "Jo",
+          "to": "unconfirmed",
+          "from": "confirm"
+        },
+        {
+          "label": "Mungojnë matjet",
+          "to": "pending",
+          "from": "confirm"
+        },
+        {
+          "label": "Zgjidh qasjen",
+          "to": "scope",
+          "from": "baseline"
+        },
+        {
+          "label": "Po",
+          "to": "special",
+          "from": "scope"
+        },
+        {
+          "label": "Jo",
           "to": "exceptions",
-          "label": ""
+          "from": "scope"
         },
         {
-          "from": "exceptions",
+          "label": "Po",
           "to": "individual",
-          "label": "Po"
+          "from": "exceptions"
         },
         {
-          "from": "exceptions",
+          "label": "Jo",
           "to": "dual",
-          "label": "Jo"
+          "from": "exceptions"
         },
         {
-          "from": "dual",
+          "label": "Rishiko përgjigjen",
           "to": "control1",
-          "label": ""
+          "from": "dual"
         },
         {
-          "from": "triple",
-          "to": "control2",
-          "label": ""
+          "label": "Në synim",
+          "to": "maintain",
+          "from": "control1"
         },
         {
-          "from": "resistant",
-          "to": "optimize",
-          "label": "Jo"
-        },
-        {
-          "from": "resistant",
-          "to": "renal",
-          "label": "Po"
-        },
-        {
-          "from": "renal",
-          "to": "refer",
-          "label": "Jo"
-        },
-        {
-          "from": "renal",
-          "to": "add",
-          "label": "Po"
-        },
-        {
-          "from": "control1",
-          "to": "maintain1",
-          "label": "Në objektiv dhe tolerohet"
-        },
-        {
-          "from": "control1",
-          "to": "intolerance1",
-          "label": "Intolerancë"
-        },
-        {
-          "from": "control1",
+          "label": "Mbi synim, tolerohet",
           "to": "triple",
-          "label": "Mbi objektiv dhe tolerohet"
+          "from": "control1"
         },
         {
-          "from": "control2",
-          "to": "maintain2",
-          "label": "Në objektiv dhe tolerohet"
+          "label": "Nën synim ose simptoma",
+          "to": "review",
+          "from": "control1"
         },
         {
-          "from": "control2",
-          "to": "intolerance2",
-          "label": "Intolerancë"
+          "label": "Rishiko përgjigjen",
+          "to": "control2",
+          "from": "triple"
         },
         {
-          "from": "control2",
+          "label": "Në synim",
+          "to": "maintain",
+          "from": "control2"
+        },
+        {
+          "label": "Mbi synim, tolerohet",
           "to": "titrate",
-          "label": "Mbi objektiv dhe tolerohet"
+          "from": "control2"
         },
         {
-          "from": "titrate",
+          "label": "Nën synim ose simptoma",
+          "to": "review",
+          "from": "control2"
+        },
+        {
+          "label": "Rishiko pas përshtatjes",
           "to": "control3",
-          "label": ""
+          "from": "titrate"
         },
         {
-          "from": "control3",
-          "to": "maintain3",
-          "label": "Në objektiv dhe tolerohet"
+          "label": "Në synim",
+          "to": "maintain",
+          "from": "control3"
         },
         {
-          "from": "control3",
-          "to": "intolerance3",
-          "label": "Intolerancë"
-        },
-        {
-          "from": "control3",
+          "label": "Mbi synim, tolerohet",
           "to": "resistant",
-          "label": "Mbi objektiv dhe tolerohet"
+          "from": "control3"
+        },
+        {
+          "label": "Nën synim ose simptoma",
+          "to": "review",
+          "from": "control3"
+        },
+        {
+          "label": "Po",
+          "to": "verify",
+          "from": "resistant"
+        },
+        {
+          "label": "Jo",
+          "to": "optimize",
+          "from": "resistant"
+        },
+        {
+          "label": "Po",
+          "to": "renal",
+          "from": "verify"
+        },
+        {
+          "label": "Jo ose e paqartë",
+          "to": "optimize",
+          "from": "verify"
+        },
+        {
+          "label": "Po",
+          "to": "add",
+          "from": "renal"
+        },
+        {
+          "label": "Jo",
+          "to": "refer",
+          "from": "renal"
+        },
+        {
+          "label": "Mungojnë analizat",
+          "to": "labs",
+          "from": "renal"
+        },
+        {
+          "label": "Nuk tolerohet ose pa kontroll",
+          "to": "alternative",
+          "from": "add"
+        },
+        {
+          "label": "Kontroll i qëndrueshëm",
+          "to": "monitor",
+          "from": "add"
         }
-      ]
+      ],
+      "terms": {
+        "TA": {
+          "title": "Tensioni arterial",
+          "body": "Vlera sistolike tregon presionin gjatë tkurrjes së zemrës, ajo diastolike gjatë relaksimit. Mjafton arritja e njërit prej pragjeve diagnostike. ESC 2024 · §5.1, Tab. 5.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "mmHg": {
+          "title": "Milimetra shtyllë merkuri",
+          "body": "Njësi e presionit arterial. Në një çift vlerash, e para është sistolike dhe e dyta diastolike. ESC 2024 · §5.1.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "acute": {
+          "title": "Dëmtimi akut i organeve",
+          "body": "Shembuj janë ishemia akute e zemrës, diseksioni i aortës, insuficienca kardiake akute, encefalopatia dhe përkeqësimi akut renal. Kërko vlerësim të menjëhershëm. ESC 2024 · §10.1.1.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "alarm": {
+          "title": "Shenjat e alarmit",
+          "body": "Dhimbje gjoksi, vështirësi në frymëmarrje, shenja neurologjike të reja, ndryshime të shikimit ose të vetëdijes. Vlerëso mundësinë e dëmtimit akut të organeve. ESC 2024 · §10.1.1.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "measure": {
+          "title": "Matja në ordinancë",
+          "body": "Pas 5 minutash pushim ulur, përdor aparat të validuar dhe manshetë të përshtatshme. Në matjen manuale bëj 3 matje 1–2 minuta larg, shto matje kur ndryshimi është >10 mmHg dhe merr mesataren e dy të fundit. Në vizitën e parë mat të dy krahët. Kur diferenca sistolike e qëndrueshme tejkalon 10 mmHg, përdor krahun me vlerë më të lartë. ESC 2024 · §5.2.2, Fig. 3.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "ABPM": {
+          "title": "Monitorimi ambulator i tensionit",
+          "body": "Kërkohen ≥70% matje të vlefshme, zakonisht ≥27 në 24 orë. Për hipertension mjafton arritja e njërit komponent të mesatares, ≥135/85 ditën, ≥130/80 gjatë 24 orëve ose ≥120/70 mmHg natën. Rishiko matjet e dyshimta dhe oraret e gjumit. ESC 2024 · §5.2.4, Tab. 5.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "HBPM": {
+          "title": "Matja në shtëpi",
+          "body": "Dy matje me 1–2 minuta ndërmjet tyre, në mëngjes dhe mbrëmje për 3–7 ditë. Llogarit mesataren e të gjitha matjeve. Në vlera pranë pragut pas 3 ditësh, vazhdo deri në ditën e shtatë. Pragu i hipertensionit është ≥135 sistolik ose ≥85 mmHg diastolik. ESC 2024 · §5.2.3, Fig. 4.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "elevated": {
+          "title": "Tensioni i ngritur",
+          "body": "Në ordinancë, 120–139 sistolik ose 70–89 mmHg diastolik pa arritur pragun e hipertensionit. Nevoja për terapi varet nga rreziku kardiovaskular dhe konfirmimi i matjeve. ESC 2024 · §6, §8.4.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "masked": {
+          "title": "Hipertensioni i maskuar",
+          "body": "Matjet në ordinancë mbeten nën pragun e hipertensionit, por matjet në shtëpi ose ato ambulatore arrijnë pragun përkatës. ESC 2024 · §5.1.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "white": {
+          "title": "Hipertensioni i bluzës së bardhë",
+          "body": "Te personi pa trajtim, vlerat në ordinancë arrijnë pragun e hipertensionit ndërsa mesataret jashtë saj mbeten nën pragjet përkatëse. ESC 2024 · §5.1.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "tests": {
+          "title": "Ekzaminimet fillestare",
+          "body": "Glukoza esëll dhe, nëse rritet, hemoglobina e glikuar. Profili lipidik, natriumi, kaliumi, hemoglobina ose hematokriti, kalciumi, hormoni stimulues i tiroides, kreatinina dhe filtracioni glomerular i vlerësuar. Analizë urine, raporti albuminë/kreatininë në urinë dhe elektrokardiogram me 12 derivacione. ESC 2024 · §7.4.3, Tab. 8.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "postural": {
+          "title": "Hipotensioni ortostatik",
+          "body": "Pas 5 minutash ulur ose shtrirë, mat tensionin 1 dhe/ose 3 minuta pas ngritjes në këmbë. Rënia ≥20 mmHg sistolike ose ≥10 mmHg diastolike përmbush kriterin. Vlerëso para fillimit ose intensifikimit të barnave. ESC 2024 · §5.2.2, §9.5.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "secondary": {
+          "title": "Hipertensioni dytësor",
+          "body": "Kërko shkaqe të tilla si aldosteronizmi primar, sëmundjet renale, apnea obstruktive e gjumit ose barna që rrisin tensionin. Orientohu nga historia, shenjat dhe analizat. ESC 2024 · §7.6.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "frailty": {
+          "title": "Brishtësia klinike",
+          "body": "Rënie e rezervave funksionale me cenueshmëri më të madhe ndaj stresit. Vlerësoje me mjete klinike të validuara dhe merr parasysh përparësitë e pacientit. ESC 2024 · §9.3.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "lifestyle": {
+          "title": "Ndryshimet në mënyrën e jetesës",
+          "body": "Kur është e përshtatshme, syno rreth 5 g kripë ose më pak në ditë, ushqyerje të ekuilibruar, peshë të shëndetshme dhe të paktën 150 minuta aktivitet aerobik të moderuar në javë. Përshtate aktivitetin me gjendjen klinike. Këshillo lënien e duhanit dhe shmangien e alkoolit. ESC 2024 · §8.2.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "target": {
+          "title": "Objektivi gjatë trajtimit",
+          "body": "Sistolik 120–129 mmHg në shumicën e të rriturve nëse tolerohet. Kur sistoliku është në synim ose më poshtë dhe diastoliku ≥80, mund të shqyrtohet synimi diastolik 70–79 mmHg. Individualizo në simptoma ortostatike, moshë ≥85 vjeç, brishtësi të konsiderueshme ose jetëgjatësi të kufizuar. ESC 2024 · §8.5.2, Fig. 20.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "adherence": {
+          "title": "Marrja e barnave sipas planit",
+          "body": "Diskuto nëse pacienti ka nisur, vazhdon dhe merr secilin bar sipas përshkrimit. Identifiko pengesa si efektet anësore, kostoja dhe kompleksiteti i skemës. ESC 2024 · §7.4.2, Fig. 11.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "trio": {
+          "title": "Kombinimi i trefishtë",
+          "body": "Një frenues i enzimës konvertuese të angiotenzinës ose një bllokues i receptorit të angiotenzinës, bashkë me bllokues dihidropiridinik të kanaleve të kalciumit dhe diuretik tiazidik ose të ngjashëm. Në filtracion glomerular <30 mL/min/1,73 m², për vlerësimin e rezistencës nevojitet diuretik i ansës i titruar siç duhet. ESC 2024 · §7.5, Tab. 10, Fig. 18.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "eGFR": {
+          "title": "Shkalla e vlerësuar e filtrimit glomerular",
+          "body": "Tregues i funksionit renal në mL/min/1,73 m². Përdoret në zgjedhjen e diuretikut dhe vlerësimin e rrezikut të hiperkalemisë. ESC 2024 · §7.4.3, §9.13.3.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "pseudo": {
+          "title": "Pseudorezistenca",
+          "body": "Kontrolli duket i pamjaftueshëm për shkak të matjes jo të saktë, efektit të bluzës së bardhë, mosmarrjes së barnave, dozave ose kombinimeve të papërshtatshme. ESC 2024 · §7.5, Tab. 11.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        },
+        "K": {
+          "title": "Kaliumi në gjak",
+          "body": "Në hipertension rezistent, spironolaktoni kufizohet te personat me kalium ≤4,5 mmol/L dhe filtracion glomerular të vlerësuar ≥30 mL/min/1,73 m². Rritja e kaliumit mund të jetë e rrezikshme. ESC 2024 · §9.13.3.",
+          "url": "https://doi.org/10.1093/eurheartj/ehae178"
+        }
+      }
     }
   }
 };
