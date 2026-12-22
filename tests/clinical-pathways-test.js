@@ -53,7 +53,7 @@ test('no approval inherited by a draft or stale version',()=>{
   assert.ok(!core.approved(stamp,{...g,reviewedVersion:'old'},'2026-12-24'));
 });
 test('drug references and exact formulation evidence',async()=>{
-  assert.equal(Object.keys(data.meds).length,7);
+  assert.equal(Object.keys(data.meds).length,8);
   for (const m of Object.values(data.meds)) {
     assert.match(m.url,/^https:\/\/www\.medicines\.org\.uk\/emc\/product\/\d+\/smpc$/);
     for (const k of ['start','max','contra','interactions','frequency','duration','monitor','renal','hepatic','pediatric','form','date']) assert.ok(m[k]?.trim());
@@ -63,4 +63,42 @@ test('drug references and exact formulation evidence',async()=>{
   assert.equal(await core.verifiedRow(data,atc,row),1911);
   for (const patch of [{form:'Tablet'},{atc:'C09AA05'},{strength:'5 mg'},{tradeName:'Other'},{qualityStatus:'draft'},{pdid:'0'},{activeSubstance:'Indapamide + Other'}])
     assert.equal(await core.verifiedRow(data,atc,{...row,...patch}),null);
+});
+vm.runInNewContext(fs.readFileSync(require.resolve('../clinical-pathways-sheet'),'utf8'),context);
+for (const g of [esc,nice]) test(g.id+' one caption per node and only hypertension medicines',()=>{
+  const layout=context.window.DRxSheets[g.id];
+  const ids=Array.from(g.nodes,n=>n.id).sort();
+  assert.deepEqual(Array.from(layout.rows.flat()).sort(),ids);
+  assert.deepEqual(Object.keys(layout.caption).sort(),ids);
+  for (const caption of Object.values(layout.caption)) {
+    assert.ok(caption.trim());
+    for (const token of core.tokens(caption)) if(token.key) assert.ok(core.term(data,g,token.key)?.url,token.key);
+  }
+  assert.doesNotMatch(JSON.stringify([layout,g.nodes]),/ARNI|C09DX04|sacubitril/i);
+  for (const key of layout.examples) assert.ok(data.meds[core.term(data,g,key).atc]);
+});
+test('dose, frequency, indication boundaries and exact combination evidence',async()=>{
+  const samples=Object.values(data.meds).map(m=>[m.atc,(m.example||m.study).amount,(m.example||m.study).times]);
+  assert.deepEqual(samples,[
+    ['C09AA05','2,5 mg',1],['C09CA01','50 mg',1],['C08CA01','5 mg',1],['C03BA11','1,5 mg',1],
+    ['C03DA01','25–50 mg',1],['C02CA04','1 mg',1],['C07AB07','5 mg',1],['C09DX04','49/51 mg',2]
+  ]);
+  assert.match(data.meds.C03DA01.study.url,/00257-3$/);
+  const atc='C09DX04', m=data.meds[atc];
+  assert.match(m.indication,/HFrEF/);
+  assert.match(m.interactions,/36 orë/);
+  assert.equal(Object.keys(data.ks.index[atc]).length,6);
+  const row={atc,activeSubstance:'Sacubitril/Valsartan',pdid:'3427',tradeName:'ENTRESTO',strength:'49 mg+51 mg',form:'Film coated tablet',qualityStatus:'published'};
+  assert.equal(await core.verifiedRow(data,atc,row),2475);
+  for(const activeSubstance of ['Sacubitril','Valsartan','Sacubitril/Valsartan + Other'])
+    assert.equal(await core.verifiedRow(data,atc,{...row,activeSubstance}),null);
+});
+test('direct, unique guides link in the clinical sidebar before scripts run',()=>{
+  for (const page of 'index.html icd.html klasifikimi.html medlex.html librat-mjekesore.html dozologjia.html antibiotiket.html protokollet.html urgjencat.html recetat.html analizat.html medical-hub.html sistemi.html'.split(' ')) {
+    const html=fs.readFileSync(require.resolve('../'+page),'utf8');
+    const links=html.match(/href="\/clinical-pathways.html"/g);
+    assert.equal(links?.length,1,page);
+    const i=html.indexOf(links[0]);
+    assert.ok(html.lastIndexOf('/protokollet.html',i)>=0 && html.indexOf('/urgjencat.html',i)>i,page);
+  }
 });

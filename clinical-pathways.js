@@ -49,20 +49,29 @@
     return section;
   }
   const date = value => value ? value.split('-').reverse().join('.') : 'Në pritje';
-  if (!data || !core || !data.pathways?.nice || !data.pathways.esc) {
+  if (!data || !core || !window.DRxSheets || !data.pathways?.nice || !data.pathways.esc) {
     detail.textContent = 'Algoritmet nuk u ngarkuan plotësisht. Rifresko me internet.';
     return;
   }
-  let entry = data.catalog[0], graph = data.pathways.esc, nodes, trail = [], offline = false;
+  let entry = data.catalog[0], graph = data.pathways.esc, nodes, offline = false;
   let readController, verifiedSession = false;
   const active = () => !!graph && core.approved(entry, graph);
   const blocked = () => !verifiedSession || ((offline || !navigator.onLine) && !active());
   const draft = 'Draft · Pa miratim klinik';
   const status = () => active() ? 'I verifikuar' : draft;
-  function hideTip() { tip.hidden = true; }
+  let tipOwner;
+  function hideTip() {
+    tip.hidden = true;
+    tipOwner?.removeAttribute('aria-describedby');
+    tipOwner = null;
+  }
   function preview(b,t) {
     if (dialog.open || !matchMedia('(hover:hover)').matches) return;
-    tip.textContent = t.title + ' — ' + t.body;
+    hideTip();
+    tipOwner = b;
+    b.setAttribute('aria-describedby',tip.id);
+    const message = t.body;
+    tip.textContent = t.title + ' — ' + message;
     tip.hidden = false;
     const r = b.getBoundingClientRect();
     tip.style.left = Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left))+'px';
@@ -72,7 +81,7 @@
     hideTip();
     readController?.abort();
     $('term-title').textContent = title;
-    panel.replaceChildren(el('small','status',graph.source.version+' · '+status()), ...children);
+    panel.replaceChildren(el('small','status',status()), ...children);
     if (!dialog.open) dialog.showModal();
     panel.scrollTop = 0;
     $('close').focus({preventScroll:true});
@@ -123,9 +132,11 @@
     const child = el('details');
     child.append(el('summary','','Pediatria · jashtë algoritmit'),el('p','',m.pediatric));
     openPanel(m.name+' · '+m.atc,
+      ...(m.indication ? [el('strong','',m.indication),link('EMA · Entresto',m.ema)] : []),
+      ...(m.study ? [sample(m)] : []),
       el('h3','',m.form),link(m.source+' · '+date(m.date),m.url),
       el('p','warning','Vetëm për formulimin e cituar. Doza nuk transferohet te produktet vendore. Signatura është e bllokuar në draft.'),
-      field('Fillimi për hipertension te të rriturit',m.start),field('Maksimumi',m.max),
+      field(m.indication ? 'Fillimi për HFrEF' : 'Fillimi për hipertension te të rriturit',m.start),field(m.indication ? 'Objektivi' : 'Maksimumi',m.max),
       field('Shpeshtësia',m.frequency),field('Kohëzgjatja',m.duration),
       field('Funksioni renal',m.renal),field('Funksioni hepatik',m.hepatic),
       field('Kundërindikacionet kryesore',m.contra),field('Ndërveprimet',m.interactions),
@@ -140,81 +151,204 @@
         const m = data.meds[t.atc];
         const open = btn('primary',m.name+' · SmPC dhe produktet',() => drug(m));
         open.append(icon('next'));
-        children.push(field('Përdorimi',key==='MRA' ? 'Hipertension rezistent me vlerësim specialistik. Jashtë indikacionit të SmPC-së së cituar.' : 'Hipertension te të rriturit. Shembulli i klasës është '+m.name+'.'),
+        children.push(field('Përdorimi',m.indication || (key==='MRA' ? 'Hipertension rezistent me vlerësim specialistik. Jashtë indikacionit të SmPC-së së cituar.' : 'Hipertension te të rriturit. Shembulli i klasës është '+m.name+'.')), sample(m),
           open,field('Kufizimet për '+m.name,m.contra),field('Monitorimi',m.monitor));
       }
       children.push(link(t.atc ? 'Burimi · SmPC' : 'Burimi zyrtar',t.url));
       openPanel(t.title,...children);
     });
     b.dataset.term = key;
-    b.setAttribute('aria-haspopup','dialog');
-    b.setAttribute('aria-label',label+' · '+t.title);
-    b.onmouseenter = () => preview(b,t);
-    b.onmouseleave = hideTip;
-    b.onblur = hideTip;
-    return b;
+    const m = data.meds[t.atc];
+    return annotate(b, m ? {title:t.title,body:(m.indication || '')+' '+exampleText(m)+' · '+(m.example || m.study).note} : t);
   }
   function rich(text) {
     const p = el('p');
     for (const t of core.tokens(text)) p.append(t.key ? termButton(t.key,t.label) : t.label);
     return p;
   }
-  const kinds = {decision:'Vendim',action:'Vlerësim',urgent:'Urgjencë',therapy:'Terapi',caution:'Kujdes',end:'Ndjekje'};
-  function move(id, reset = false) {
-    if (reset) trail = [];
-    if (id) trail.push(id);
-    render(true);
+  // Each stage has one permanent place on the sheet. A branch scrolls to it.
+  let observer;
+  const classNames = {thiazide:'Si tiazidet',TZD:'Si tiazidet',alpha:'Alfa-bllokues',beta:'Beta-bllokues'};
+  function exampleText(m) {
+    const ex = m.example || m.study;
+    return m.name+' · '+ex.amount+' · '+ex.times+' herë në ditë';
   }
-  function diagram(n) {
-    const canvas = el('section','flow');
-    canvas.setAttribute('aria-label','Diagrami · '+graph.source.version);
-    const card = el('article','node '+n.kind);
-    card.dataset.node = n.id;
-    const cap = el('div','cap',kinds[n.kind]);
-    cap.prepend(icon(n.kind));
-    const title = el('h3','focus',n.title);
-    title.tabIndex = -1;
-    card.append(cap,title,rich(n.body));
-    if (n.details) {
-      const details = el('details');
-      details.append(el('summary','','Më shumë'),rich(n.details));
-      card.append(details);
-    }
-    const ref = btn('cite',graph.source.version+' · '+n.refs.join(' · '),() => sources(n));
-    ref.prepend(icon('book'));
-    card.append(ref);
-    canvas.append(card);
-    if (n.next.length) {
-      const branches = el('div','branches n'+n.next.length);
-      for (const e of n.next) {
-        const next = nodes.get(e.to), wrap = el('div','branch '+next.kind);
-        const b = btn('choice','',() => move(e.to));
-        b.dataset.to = e.to;
-        const tag = el('span','tag',e.label);
-        const heading = el('strong','',next.title);
-        heading.prepend(icon(next.kind));
-        b.append(tag,heading,icon('next'));
-        wrap.append(b);
-        branches.append(wrap);
+  function sample(m) {
+    const ex = m.example || m.study;
+    const frag = el('div','sample');
+    frag.append(el('strong','',exampleText(m)),el('p','',ex.note));
+    if (m.study) frag.append(link('Doza e studiuar · '+m.study.source,m.study.url));
+    return frag;
+  }
+  function exampleSheet(layout) {
+    const group = el('section','examples');
+    group.id = 'doses';
+    group.tabIndex = -1;
+    group.append(el('h2','','Barnat për hipertensionin'),
+      el('p','muted','Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
+    const rows = el('div','matrix');
+    for (const k of layout.examples) {
+      const m = data.meds[data.classes[k].atc], ex = m.example || m.study;
+      const row = el('div','med-row');
+      row.dataset.atc = m.atc;
+      row.append(termButton(k,classNames[k] || k));
+      const b = btn('open-drug','',()=>drug(m));
+      b.append(el('strong','',m.name),el('b','',ex.amount),el('span','',ex.times+' herë/ditë'),icon('next'));
+      const note = el('small','',ex.note);
+      if (m.study) {
+        note.prepend(link('Doza e studiuar · PATHWAY-2',m.study.url),' ');
+        if (graph.id==='esc') note.append(' ESC §9.13.3 kërkon eGFR ≥30 mL/min/1,73 m² dhe K⁺ ≤4,5 mmol/L.');
+        else note.append(' NICE 1.4.49 përmend dozë të ulët, pa përcaktuar mg.');
       }
-      canvas.append(branches);
-    } else canvas.append(btn('again','Rikthehu në fillim',() => move(graph.root,true)));
+      row.append(b,note);
+      rows.append(row);
+    }
+    group.append(rows);
+    // Different indication. Never add this example to a hypertension decision.
+    const aside = el('aside','hf');
+    const m = data.meds.C09DX04;
+    const title = el('h3','','Insuficiencë kardiake · HFrEF');
+    aside.append(title,el('p','',m.indication));
+    const line = el('div','hf-line');
+    line.append(termButton('ARNI','ARNI'),btn('substance',exampleText(m),()=>drug(m)));
+    aside.append(line,el('p','',m.example.note),
+      el('p','','Objektivi sipas tolerancës pas 2–4 javësh nga 49/51 mg është 97/103 mg dy herë në ditë.'),
+      el('strong','','Pa ACEi ose ARB shtesë. Të paktën 36 orë ndërmjet ACEi dhe ARNI në të dy drejtimet.'),
+      el('p','','Mos e nis me sistolik <100 mmHg ose K⁺ >5,4 mmol/L. Shih kufizimet renale dhe hepatike.'),
+      link('EMA · Entresto §§4.1–4.5',m.ema));
+    group.append(aside);
+    return group;
+  }
+
+  function jump(target) {
+    hideTip();
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  }
+  function annotate(b,t) {
+    b.setAttribute('aria-haspopup','dialog');
+    b.onmouseenter = () => preview(b,t);
+    b.onmouseleave = hideTip;
+    b.onfocus = () => { if (b.matches(':focus-visible')) preview(b,t); };
+    b.onblur = hideTip;
+    return b;
+  }
+  function inspect(n) {
+    const items = [rich(n.body)];
+    if (n.details) items.push(rich(n.details));
+    const refs = el('div','refs');
+    for (const r of n.refs) refs.append(link(r,core.reference(graph,r)));
+    if (n.id==='add' && graph.id==='esc') items.push(sample(data.meds.C03DA01));
+    openPanel(n.title,...items,refs);
+  }
+
+  function diagram(layout) {
+    const canvas = el('section','flow');
+    canvas.setAttribute('aria-label','Diagrami i plotë · '+graph.source.version);
+    const order = layout.rows.flat(), pos = new Map();
+    if (order.length!==nodes.size || new Set(order).size!==nodes.size) throw Error('Incomplete sheet');
+    layout.rows.forEach((ids,i) => ids.forEach(id => pos.set(id,i)));
+    // Keep a split feeding a multi-parent join unambiguous with a numbered jump.
+    const wired = e => pos.get(e.to)===pos.get(e.from)+1 &&
+      !(nodes.get(e.from).next.length>1 && graph.edges.some(other=>
+        other.from!==e.from && other.to===e.to && pos.get(other.from)===pos.get(e.from)));
+    const number = id => String(order.indexOf(id)+1).padStart(2,'0');
+    const go = (edge,cls,text) => {
+      const b = btn(cls,text,()=>jump($('cp-'+edge.to)));
+      b.dataset.to = edge.to;
+      b.dataset.from = edge.from;
+      b.setAttribute('aria-label',nodes.get(edge.from).title+' · '+edge.label+' → '+nodes.get(edge.to).title);
+      return b;
+    };
+    for (const [i,ids] of layout.rows.entries()) {
+      const row = el('div','cp-row count-'+ids.length);
+      for (const id of ids) {
+        const n = nodes.get(id);
+        const cell = el('div','cell '+n.kind);
+        const incoming = graph.edges.filter(e=>e.to===id);
+        const adjacent = incoming.filter(wired);
+        if (i) {
+          const lane = el('div','lane');
+          for (const edge of adjacent) {
+            const multi = adjacent.length > 1 || nodes.get(edge.from).next.some(e=>!wired(e));
+            const label = multi && edge.label==='Vlerëso konfirmimin' ? 'Konfirmo' : edge.label;
+            const b = go(edge,multi ? 'label multi' : 'label',label);
+            b.prepend(el('span','origin',number(edge.from)+' → '));
+            lane.append(b);
+          }
+          if (!adjacent.length) {
+            for (const e of incoming) lane.append(btn('origin-link','Nga '+number(e.from)+' · '+e.label,()=>jump($('cp-'+e.from))));
+          }
+          cell.append(lane);
+        }
+        const card = el('article','node');
+        card.tabIndex = -1;
+        card.dataset.node = id;
+        card.id = 'cp-'+id;
+        const heading = el('header','node-heading');
+        const seq = el('span','seq',number(id));
+        const more = btn('info','i',()=>inspect(n));
+        more.setAttribute('aria-label','Detajet · '+n.title);
+        const plain = core.tokens(n.details || n.body).map(t=>t.label).join('');
+        annotate(more,{title:n.title,body:plain});
+        const h=el('h3','',n.title);
+        h.prepend(icon(n.kind));
+        heading.append(seq,h,more);
+        card.append(heading,rich(layout.caption[id]));
+        if (id==='dual' || id==='triple' || id==='ras' || id==='calcium') {
+          card.append(btn('dose-jump','Shembuj dhe doza ↓',()=>jump($('doses'))));
+        }
+        const exits = el('div','exits');
+        for (const edge of n.next.filter(e=>!wired(e))) {
+          const b=go(edge,'cross',edge.label+' → '+number(edge.to));
+          b.title = nodes.get(edge.to).title;
+          exits.append(b);
+        }
+        if (exits.childElementCount) card.append(exits);
+        cell.append(card);
+        row.append(cell);
+      }
+      canvas.append(row);
+    }
+    const ns='http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('class','wires');
+    svg.setAttribute('aria-hidden','true');
+    canvas.prepend(svg);
+    // A short connector only spans neighbouring rows. Longer jumps use
+    // numbered references so no wire crosses another decision or its text.
+    function connect() {
+      svg.replaceChildren();
+      if (canvas.querySelector('.cp-row').clientWidth < 690) return;
+      const box=canvas.getBoundingClientRect();
+      for (const b of canvas.querySelectorAll('.label')) {
+        const a=$('cp-'+b.dataset.from).getBoundingClientRect();
+        const z=$('cp-'+b.dataset.to).getBoundingClientRect();
+        const x=a.left+a.width/2-box.left, y=a.bottom-box.top;
+        const u=z.left+z.width/2-box.left, v=z.top-box.top-3;
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d','M'+x+' '+y+' V'+(y+14)+' H'+u+' V'+v+' m-4 -5 l4 5 4 -5');
+        svg.append(path);
+      }
+    }
+    observer = new ResizeObserver(connect);
+    observer.observe(canvas);
     return canvas;
   }
   function render(focus = false) {
+    observer?.disconnect();
     hideTip();
     if (dialog.open) dialog.close();
     detail.replaceChildren();
     const head = el('div','heading'), copy = el('div');
-    const title = el('h2','',entry.title);
+    const title = el('h1','',entry.title);
     title.tabIndex = -1;
     title.id = 'path-title';
     copy.append(el('span','eyebrow',entry.category+'  /  '+entry.icd),title);
     head.append(copy);
     detail.append(head);
     if (!graph) {
-      detail.append(el('p','empty','Ky algoritëm është në përgatitje. Nuk ka udhëzim aktiv.'));
-      if (focus) title.focus();
+      detail.append(el('p','empty','Ky udhëzues është në përgatitje.'),btn('primary','Kthehu te hipertensioni',()=>select(data.catalog[0])));
       return;
     }
     const source = el('select');
@@ -223,67 +357,37 @@
     for (const id of entry.guides) source.add(new Option(data.pathways[id].source.version,id,false,id===graph.id));
     source.onchange = () => select(entry,source.value);
     head.append(source);
-    const banner = el('div','notice');
-    banner.append(el('strong','',active() ? status() : 'Draft · Jo për vendimmarrje klinike'),btn('source','Burimi',() => sources()));
-    detail.append(banner,el('p','population',graph.population));
+    const bar = el('div','notice');
+    const ref = btn('source','Burimi',()=>sources());
+    ref.prepend(icon('book'));
+    bar.append(el('strong','',active() ? status() : 'Draft · Jo për vendimmarrje klinike'),ref);
+    detail.append(bar);
     if (blocked()) {
-      detail.append(el('p','empty','Pa internet hapen vetëm algoritmet e verifikuara klinikisht. Ky draft kërkon lidhje.'));
+      detail.append(el('p','empty','Pa internet hapen vetëm udhëzuesit e verifikuar. Ky draft kërkon lidhje.'));
       return;
     }
-    const current = nodes.get(trail.at(-1));
-    const menu = el('nav','chapters');
-    menu.setAttribute('aria-label','Pjesët e algoritmit');
-    graph.chapters.forEach((c,i) => {
-      const b = btn('chapter',c.label,() => move(c.id,true));
-      b.prepend(el('span','',String(i+1)));
-      if (c.id===current?.chapter) b.setAttribute('aria-current','step');
-      menu.append(b);
-    });
-    if (!current) {
-      const intro = el('section','intro');
-      const badge = el('div','symbol');
-      badge.append(icon('path'));
-      const open = btn('primary preview',active() ? 'Hap algoritmin' : 'Shfleto draftin',() => move(graph.root,true));
-      open.append(icon('next'));
-      intro.append(badge,el('h3','','Nga vlerësimi te ndjekja'),el('p','muted','Zgjidh një pjesë të diagramit ose fillo nga vlerësimi i urgjencës.'),menu,open);
-      detail.append(intro);
-    } else {
-      const back = btn('back','Prapa',() => { trail.pop(); move(); });
-      back.prepend(icon('back'));
-      const reset = btn('reset','Rinis',() => move(graph.root,true));
-      reset.prepend(icon('reset'));
-      const bar = el('div','bar');
-      bar.append(back,el('span','',graph.source.version+'  ·  '+status()),reset);
-      detail.append(menu,bar,diagram(current));
-    }
-    const shelf = el('div','shelf');
-    const meds = btn('meds','Barnat dhe klasat',() => {
-      const list = el('div','class-list');
-      for (const key of new Set(graph.nodes.flatMap(n => core.tokens(n.body+' '+(n.details || '')).map(t => t.key).filter(k => data.classes[k])))) {
-        const t = data.classes[key], m = data.meds[t.atc];
-        list.append(termButton(key,({thiazide:'Të ngjashëm me tiazidet',TZD:'Diuretikë tiazidikë',alpha:'Alfa-bllokues',beta:'Beta-bllokues'})[key] || key),btn('substance',m.name+' →',() => drug(m)));
-      }
-      openPanel('Barnat dhe klasat',el('p','muted','Shembuj për shqyrtim. Zgjidh klasën për shpjegim ose substancën për monografinë.'),list);
-    });
-    meds.prepend(icon('therapy'));
-    shelf.append(meds,el('small','',graph.source.version+' · '+nodes.size+' nyje · '+graph.edges.length+' lidhje'));
-    detail.append(shelf);
+    const layout = window.DRxSheets[graph.id];
+    const tools = el('nav','anchors');
+    tools.setAttribute('aria-label','Në këtë fletë');
+    for (const c of graph.chapters) tools.append(btn('jump',c.label,()=>jump($('cp-'+c.id))));
+    const doses = btn('jump meds','Barnat dhe dozat',()=>jump($('doses')));
+    doses.prepend(icon('therapy'));
+    tools.append(doses);
+    detail.append(el('p','population',graph.population),tools,diagram(layout),exampleSheet(layout),
+      btn('to-top','↑ Në krye',()=>jump(title)));
     if (focus) {
-      const target = detail.querySelector('.focus') || title;
-      target.focus({preventScroll:true});
-      if (current && innerWidth < 841) menu.scrollIntoView({block:'start'});
-      else $('main').scrollIntoView({block:'start'});
+      title.focus({preventScroll:true});
+      window.scrollTo(0,0);
     }
   }
-  function select(item, id = item.guides?.[0]) {
+  function select(item, id = item.guides?.[0], focus = true) {
     entry = item;
     graph = data.pathways[id];
-    trail = [];
-    $('toggleCatalog').setAttribute('aria-expanded','false');
+    $('directory').close();
     list();
     try {
       if (graph) nodes = core.compile(data,graph);
-      render(true);
+      render(focus);
     } catch (error) {
       graph = null;
       detail.textContent = 'Diagrami nuk e kaloi kontrollin e strukturës. Rifresko faqen.';
@@ -311,12 +415,21 @@
   setTheme(scheme.matches);
   $('theme').append(icon('moon'));
   $('theme').onclick = () => setTheme(document.documentElement.dataset.theme !== 'dark');
-  $('searchIcon').append(icon('search'));
   $('toggleCatalog').prepend(icon('search'));
-  $('toggleCatalog').onclick = e => {
-    const open = e.currentTarget.getAttribute('aria-expanded') !== 'true';
-    e.currentTarget.setAttribute('aria-expanded',String(open));
-    if (open) $('search').focus();
+  $('toggleCatalog').onclick = () => {
+    $('directory').showModal();
+    $('search').focus();
+  };
+  $('closeDirectory').append(icon('close'));
+  $('closeDirectory').onclick=()=>$('directory').close();
+  $('menuButton').onclick=()=>$('sidebar').classList.add('is-open');
+  $('sidebarClose').onclick=$('sidebarBackdrop').onclick=()=>$('sidebar').classList.remove('is-open');
+  $('logoutButton').onclick=async()=>{
+    try {
+      const res=await fetch('/api/auth',{method:'DELETE',credentials:'same-origin'});
+      if(res.ok) return location.assign('/landing.html');
+    } catch {}
+    $('logoutButton').textContent='Riprovo daljen';
   };
   $('close').append(icon('close'));
   $('close').onclick = () => dialog.close();
@@ -332,12 +445,19 @@
       if (!response.ok || session.authenticated!==true) throw Error();
       verifiedSession = true;
       offline = session.offline===true || response.headers.get('X-MedIndex-Cache')==='auth-offline';
-      if (!nodes) select(entry);
+      if (!nodes) select(entry,undefined,false);
       else render();
-      if ('serviceWorker' in navigator && navigator.onLine) {
-        navigator.serviceWorker.register('/sw.js?v=drx-workspace-v9-app-cache')
-          .then(() => navigator.serviceWorker.ready)
-          .then(r => r.active?.postMessage({type:'SAVE_WORKSPACE'})).catch(() => {});
+      $('appShell').setAttribute('aria-busy','false');
+      $('syncText').textContent = offline ? 'Pa lidhje' : 'Sesioni aktiv';
+      if (!document.querySelector('[data-cp-profile]')) {
+        const script=el('script');
+        script.dataset.cpProfile='1';
+        script.src='/medindex-brand-runtime.js?v=drx-brand-v8-profileguard1';
+        script.onload=()=>{
+          window.MedIndexProfile?.adoptAccount?.(session);
+          window.dispatchEvent(new CustomEvent('medindex:auth-ready',{detail:session}));
+        };
+        document.head.append(script);
       }
     } catch {
       verifiedSession = false;
@@ -348,7 +468,7 @@
   for (const category of [...new Set(data.catalog.map(i => i.category))].sort()) $('category').add(new Option(category,category));
   $('search').oninput = list;
   $('category').onchange = list;
-  window.addEventListener('offline',() => { offline=true; if (!active()) trail=[]; render(); });
+  window.addEventListener('offline',() => { offline=true; render(); });
   window.addEventListener('online',load);
   load();
 })();

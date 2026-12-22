@@ -1,15 +1,20 @@
 # Clinical Pathways · hipertensioni arterial I10
 
-Hap /clinical-pathways.html nga Protokollet ose Algoritmet klinike. Katalogu ka 27 diagnoza. Vetëm hipertensioni ka diagrame për shqyrtim. Të dyja janë draft, pa miratim klinik ose signaturë. Ndërrimi i udhëzuesit pastron hapat. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
+Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencave në /clinical-pathways.html. Katalogu ka 27 diagnoza. Vetëm hipertensioni ka diagrame për shqyrtim. Të dyja janë draft, pa miratim klinik ose signaturë. Çdo burim ka një fletë të plotë. Ndërrimi i burimit zëvendëson të gjithë diagramin. Shigjetat dhe numrat çojnë te hapat pa fshehur degët e tjera. Kalimi me maus ose fokusi me tastierë shfaq shpjegimin e shkurtër. Prekja ose klikimi hap hollësitë dhe burimin. Tasti Escape mbyll shpjegimin. Zgjedhjet nuk ruhen dhe nuk dërgohen te serveri.
 
 ## Burimet dhe kufijtë
 
 - [ESC 2024](https://doi.org/10.1093/eurheartj/ehae178) për të rritur jashtë shtatzënisë dhe periudhës pas lindjes. Korrigjimet [ehaf031](https://doi.org/10.1093/eurheartj/ehaf031) dhe [ehaf659](https://doi.org/10.1093/eurheartj/ehaf659) prekin materiale shtesë jashtë këtij diagrami ambulator.
 - [NICE NG136](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations), përditësuar më 26.02.2026. Përkufizimet e matjeve jashtë ordinancës, pragjet, trajtimi dhe objektivat janë të ndara nga ESC.
-- Shtatë monografi i referohen produkteve specifike në eMC të Mbretërisë së Bashkuar. SmPC-të nuk provojnë autorizim në Kosovë. Mos transfero dozat ose ndarjen e tabletave mes produkteve.
-- [Lista e çmimeve e MSh-së, versioni 1.5](https://msh.rks-gov.net/wp-content/uploads/2026/12/Lista-zyrtare-e-cmimeve-te-produkteve-medicinale-Versioni-1.5.xlsx) e datës 01.12.2026 është dëshmi historike. Për 85 rreshta, ks.index ruan vetëm ATC, PDID, numrin e rreshtit dhe SHA-256 të vlerave të normalizuara ATC, PDID, emër tregtar, fortësi dhe formë të ndara me |. Emrat e produkteve lexohen vetëm nga registry-page i DRx. Kontrollo veçmas autorizimin aktual te AKPPM dhe stokun.
+- Tetë monografi i referohen produkteve specifike në eMC të Mbretërisë së Bashkuar. SmPC-të nuk provojnë autorizim në Kosovë. Mos transfero dozat ose ndarjen e tabletave mes produkteve.
+- [Lista e çmimeve e MSh-së, versioni 1.5](https://msh.rks-gov.net/wp-content/uploads/2026/12/Lista-zyrtare-e-cmimeve-te-produkteve-medicinale-Versioni-1.5.xlsx) e datës 01.12.2026 është dëshmi historike. Për 91 rreshta, ks.index ruan vetëm ATC, PDID, numrin e rreshtit dhe SHA-256 të vlerave të normalizuara ATC, PDID, emër tregtar, fortësi dhe formë të ndara me |. Emrat e produkteve lexohen vetëm nga registry-page i DRx. Kontrollo veçmas autorizimin aktual te AKPPM dhe stokun.
+
+- Për spironolaktonin në hipertension rezistent, [PATHWAY-2](https://doi.org/10.1016/S0140-6736(15)00257-3) dokumenton dozën e studiuar. SmPC-ja e cituar nuk e përfshin këtë indikacion. NICE 1.4.49 nuk specifikon sasinë në mg.
+- Shembulli [ARNI · Entresto](https://www.medicines.org.uk/emc/product/7751/smpc) është vetëm për HFrEF kronike simptomatike te të rriturit. Shfaqet veçmas nga vendimet për hipertension. Burimi EMA gjendet te monografia. Kontrollo kalimin nga ose në ACEi, presionin, kaliumin dhe funksionin renal e hepatik.
 
 ## Mirëmbajtja
+
+Skedari `clinical-pathways-sheet.js` përcakton rendin, titrat e shkurtër dhe çelësat e klasave. Mbaj çdo nyje vetëm një herë dhe lidhi termat me fjalorin e burimit përkatës. Dozat dhe frekuenca lexohen nga monografitë. Lidhjet e diagramit lexohen nga grafi, përfshirë kalimet e gjata me numër. Testet kontrollojnë 32 nyje me 38 lidhje ESC dhe 40 nyje me 64 lidhje NICE.
 
 Katalogu përcakton guides për çdo diagnozë. Grafi ruan burimin, kapitujt, popullatën, nyjet, kushtet e shfaqura në lidhje dhe fjalorin. Çdo referencë NICE lidhet me pikën konkrete. Për ESC jepen seksioni, figura ose tabela pranë lidhjes së artikullit. Validimi refuzon ciklet, termat pa burim dhe nyjet e paarritshme.
 

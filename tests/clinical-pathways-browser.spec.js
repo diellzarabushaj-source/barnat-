@@ -12,7 +12,8 @@ test.beforeEach(async ({page}) => {
       const row={atc,activeSubstance:'Indapamide',pdid:'4436',tradeName:'RAWEL® SR',strength:'1.5 mg',form:'Prolonged-release tablet',qualityStatus:'published'};
       return route.fulfill({json:{ok:true,query:{atc},rows:[row,{...row,strength:'5 mg'}]}});
     }
-    if (/^\/clinical-pathways[-a-z0-9]*\.(html|js|css)$/.test(url.pathname)) {
+    if (url.pathname === '/api/user-library') return route.fulfill({json:{ok:true}});
+    if (/^\/(?:clinical-pathways[-a-z0-9]*|sidebar-taxonomy-core-v3|sidebar-taxonomy-v3|protokollet-v2|drx-dashboard-stripe)\.(html|js|css)$/.test(url.pathname)) {
       return route.fulfill({path:path.join(__dirname,'..',url.pathname)});
     }
     return route.abort();
@@ -22,44 +23,60 @@ const visit = async page => {
   await page.goto('http://localhost/clinical-pathways.html');
   await expect(page.locator('#path-title')).toHaveText('Hipertensioni arterial');
 };
-for (const width of [320,390,1280]) test('HTN diagram, glossary and source isolation at '+width,async ({page})=>{
+for (const width of [320,390,841,1280]) test('single sheet, glossary and source isolation at '+width,async ({page})=>{
   await page.setViewportSize({width,height:855});
   await visit(page);
   const click = selector=>page.locator(selector).first().click();
   const fits = async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await fits();
-  await click('.preview');
-  await expect(page.locator('.node')).toContainText('≥110');
-  await fits();
-  await click('[data-to=urgent]');
-  await expect(page.locator('.urgent.node')).toBeVisible();
-  await expect(page.locator('.choice')).toHaveCount(0);
-  await click('.back');
-  await click('[data-to=office]');
-  await fits();
-  if (width>1000) {
-    await page.locator('[data-term=measure]').hover();
-    await expect(page.locator('#tooltip')).toBeVisible();
+  await expect(page.locator('#sidebar a[href="/clinical-pathways.html"].is-active')).toHaveCount(1);
+  if (width<800) {
+    await click('#menuButton');
+    await expect(page.locator('#sidebar')).toHaveClass(/is-open/);
+    await click('#sidebarClose');
   }
+  await expect(page.locator('.node')).toHaveCount(32);
+  await expect(page.locator('[data-to]')).toHaveCount(38);
+  await expect(page.locator('#cp-start')).toContainText('≥110');
+  await click('[data-to=office]');
+  await expect(page.locator('#cp-office')).toBeFocused();
+  await expect(page.locator('.node')).toHaveCount(32);
+  if (width>1000) {
+    await expect(page.locator('.wires path').first()).toBeAttached();
+    await page.locator('#cp-office [data-term=measure]').hover();
+    await expect(page.locator('#tooltip')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#tooltip')).toBeHidden();
+  }
+  await click('#cp-office .info');
+  await expect(page.locator('#term-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cp-office .info')).toBeFocused();
   await click('.meds');
-  await click('[data-term=TZD]');
+  await click('#doses [data-term=TZD]');
   await click('dialog .primary');
   await expect(page.locator('.products .link')).toHaveCount(1);
   await expect(page.locator('.products')).toContainText('RAWEL');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.meds')).toBeFocused();
+  await expect(page.locator('#doses [data-term=TZD]')).toBeFocused();
+  await expect(page.locator('.hf')).toContainText('36 orë');
+  await click('.hf [data-term=ARNI]');
+  await expect(page.locator('#term-dialog')).toContainText('HFrEF');
+  await expect(page.locator('#term-dialog')).toContainText('49/51 mg · 2 herë në ditë');
+  await click('dialog .primary');
+  await expect(page.locator('#term-dialog')).toContainText('36 orë');
+  await page.keyboard.press('Escape');
   await page.selectOption('#guideline','nice');
-  await expect(page.locator('.node')).toHaveCount(0);
-  await click('.preview');
-  await expect(page.locator('[data-node=triage]')).toBeVisible();
+  await expect(page.locator('.node')).toHaveCount(40);
+  await expect(page.locator('[data-to]')).toHaveCount(64);
   await click('[data-to=severe]');
-  await expect(page.locator('.node')).toContainText('≥120');
+  await expect(page.locator('#cp-severe')).toContainText('≥120');
   await click('[data-to=organs]');
   await click('[data-to=pending]');
-  await expect(page.locator('.choice')).toHaveCount(0);
+  await expect(page.locator('#cp-pending')).toBeFocused();
   await click('#theme');
   await fits();
-  if(width<841) await click('#toggleCatalog');
+  await click('#toggleCatalog');
   await page.fill('#search','I10');
   await expect(page.locator('.item')).toHaveCount(1);
   await page.fill('#search','astma');
@@ -69,10 +86,10 @@ for (const width of [320,390,1280]) test('HTN diagram, glossary and source isola
 });
 test('draft unavailable offline, including an open monograph',async({page,context})=>{
   await visit(page);
-  await page.locator('.preview').click();
-  await page.locator('.meds').click();
+  await page.locator('.open-drug').first().click();
+  await expect(page.locator('#term-dialog')).toBeVisible();
   await context.setOffline(true);
-  await expect(page.locator('dialog')).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('.flow')).toHaveCount(0);
   await expect(page.locator('.empty')).toContainText('Pa internet');
 });

@@ -329,7 +329,7 @@ self.addEventListener('activate', event => {
     try {
       const assets = await caches.open(STATIC_CACHE);
       const core = await assets.match(requestFor('/sidebar-taxonomy-core-v3.js'));
-      if (core && (await core.clone().text()).includes('/clinical-pathways.html')) {
+      if (core && (await core.clone().text()).includes('Udhëzuesit klinikë')) {
         await assets.put(requestFor('/sidebar-taxonomy-core-v3.js?v=device-status-20261206'), core);
       }
     } catch { /* Limited storage must not interrupt activation. */ }
@@ -451,7 +451,7 @@ async function navigationResponse({ request }) {
     });
   }
   if (cached && url.pathname === '/clinical-pathways.html' &&
-      !(await cached.clone().text()).includes('/clinical-pathways-core.js?v=htn2"')) {
+      !(await cached.clone().text()).includes('/clinical-pathways-core.js?v=sheet3"')) {
     return new Response('Rilidhu për të hapur versionin e ri të algoritmeve klinike.', {
       status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
     });
