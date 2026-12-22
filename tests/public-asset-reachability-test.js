@@ -45,7 +45,7 @@ function allowedPaths(middleware) {
 function localAssets(html) {
   return [...html.matchAll(/\b(?:href|src)\s*=\s*"([^"]+)"/g)]
     .map(match => match[1])
-    .filter(value => /\.(?:css|js|woff2?|svg)(?:\?|$)/i.test(value))
+    .filter(value => /\.(?:css|js|woff2?|svg|mp4|vtt)(?:\?|$)/i.test(value))
     .filter(value => !/^(?:https?:|data:|mailto:|tel:|#)/i.test(value))
     .map(value => value.split(/[?#]/)[0])
     .map(value => (value.startsWith('/') ? value : `/${value}`));

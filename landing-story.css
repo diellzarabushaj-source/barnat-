@@ -271,6 +271,13 @@
 .fx-on[data-fx="glow"] .c{animation:fx-glow 1.2s linear calc(var(--r) * 900ms) both;}
 @keyframes fx-glow{0%{opacity:0}10%{opacity:.9;text-shadow:0 0 .5em #ff5a4a}16%{opacity:.1}40%{opacity:.15}46%{opacity:1;text-shadow:0 0 .7em #ff5a4a}54%{opacity:.45}66%{opacity:1;text-shadow:0 0 .5em #8d7bff}100%{opacity:1;text-shadow:0 0 0 transparent}}
 
+/* Roboti shkruhet me hapa të barabartë; njeriu merr frymë dhe del butë */
+.fx-on[data-fx="human"] .c{animation:fx-robot .28s steps(3,end) calc(var(--c) * 62ms) both;}
+@keyframes fx-robot{0%{transform:translateY(-.5em);opacity:0}1%{opacity:.35;color:#8d7bff}100%{transform:none;opacity:1}}
+.fx-on[data-fx="human"] .w:nth-of-type(n+5) .c{animation:none;}
+.fx-on[data-fx="human"] .w:nth-of-type(n+5){transform-origin:0 80%;animation:fx-human 1.5s cubic-bezier(.2,.7,.2,1) calc(1.35s + (var(--w) - 4) * 160ms) both;}
+@keyframes fx-human{0%{opacity:0;filter:blur(10px);transform:translateY(.18em) scale(.96);color:#ffb3a8}45%{color:#ffb3a8}100%{opacity:1;filter:blur(0);transform:none}}
+
 /* Paragrafët: një kalim i qetë leximi, majtas-djathtas */
 .js [data-sweep]:not(.is-read){--sweep:0%;}
 .js [data-sweep]{-webkit-mask-image:linear-gradient(100deg,#000 calc(var(--sweep) - 20%),transparent var(--sweep));mask-image:linear-gradient(100deg,#000 calc(var(--sweep) - 20%),transparent var(--sweep));transition:--sweep 1.5s cubic-bezier(.4,0,.3,1) .35s;}
@@ -387,6 +394,80 @@
 .stage--urgjencat .dev__sh{-webkit-mask-image:linear-gradient(#000 78%,transparent 93%);mask-image:linear-gradient(#000 78%,transparent 93%);}
 .stage--urgjencat{position:absolute;right:0;bottom:0;width:max(100%,calc(min(100svh,960px) * 1.6));}
 
+/* --- Filmi --------------------------------------------------------------------
+
+   Vazhdon natën e urgjencave: i njëjti sfond i zi, pa vijë mes tyre. Filmi hapet
+   si derë korridori dhe drita rreth tij merret nga vetë kuadri (kanavacë 64×36),
+   prandaj seksioni ndriçohet kur filmi kalon nga nata te dita. */
+
+.st-film{
+  /* Kuadri dhe komandat hyjnë bashkë në një ekran; titulli ndjek të njëjtën gjerësi */
+  --film:min(1280px,100% - 2 * var(--lp-gutter),max(560px,(100svh - 178px) * 16 / 9));
+  position:relative;isolation:isolate;margin-top:-56px;padding:clamp(120px,10vw,168px) 0 calc(clamp(56px,5vw,84px) + 6vw);color:#d6d4f5;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 6vw),0 100%);
+}
+.st-film::before{
+  content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:#040310;
+  -webkit-mask-image:linear-gradient(transparent,#000 56px);mask-image:linear-gradient(transparent,#000 56px);
+}
+.st .st-film__head{width:var(--film);max-width:none;margin-inline:auto;padding-inline:0;display:grid;grid-template-columns:1.1fr .9fr;align-items:end;gap:24px 64px;}
+.st .st-film h2{color:#fff;max-width:7em;text-wrap:wrap;}
+.st-film .st-lead{margin:0 0 .35em;max-width:27em;color:#d6d4f5;}
+.st-film__show{position:relative;display:grid;grid-template-columns:minmax(0,1fr);margin:clamp(32px,3.6vw,56px) auto 0;width:var(--film);}
+.st-film__glow{
+  position:absolute;z-index:-1;left:-3%;top:-3%;width:106%;height:auto;aspect-ratio:16/9;pointer-events:none;
+  filter:blur(54px) saturate(2.6);opacity:.4;transition:opacity 1.6s ease .5s;
+}
+.st-film__frame{grid-area:1/1;position:relative;aspect-ratio:16/9;overflow:clip;border-radius:var(--radius);background:#0a0818;transition:clip-path 1.5s cubic-bezier(.65,0,.15,1);clip-path:inset(0 0 0 0 round var(--radius));}
+.st-film__frame :is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.st-film__frame video{display:block;border:0;}
+.js .st-film__show:not(.in) .st-film__frame{clip-path:inset(0 48.5% 0 48.5% round 4px);}
+.js .st-film__show:not(.in) .st-film__glow{opacity:0;}
+.is-ready .st-film__frame video{opacity:0;cursor:pointer;transition:opacity .7s ease;}
+.is-ready.is-live .st-film__frame video{opacity:1;}
+
+.st-film__badge,.st-film__bar{display:none;}
+.is-ready .st-film__badge{
+  grid-area:1/1;align-self:end;justify-self:end;z-index:1;margin:24px;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px 0 20px;
+  border:0;border-radius:999px;background:#fff;color:var(--navy);font:550 17px/1 var(--lp-font);letter-spacing:-.01em;cursor:pointer;
+  translate:var(--bx,0) var(--by,0);transition:translate .7s var(--out),scale .5s var(--spring),opacity .4s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.st-film__badge:active{scale:.95;}
+.js .st-film__show:not(.in) .st-film__badge{opacity:0;scale:.7;}
+.st-film__show.in .st-film__badge{transition-delay:0s,.9s,.9s;}
+.st-film__show.is-open .st-film__badge{opacity:0;scale:.7;visibility:hidden;transition-delay:0s;}
+
+.is-ready .st-film__bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:0 8px;margin-top:20px;}
+.st-film__btn{
+  display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:none;color:#fff;cursor:pointer;
+  transition:background-color .25s,scale .5s var(--spring);-webkit-tap-highlight-color:transparent;
+}
+.st-film__btn:hover{background:rgba(255,255,255,.14);}
+.st-film__btn:active{scale:.9;}
+.st-film__btn svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.st-film__play svg{stroke-width:2.4;}
+.st-film__play .off{fill:currentColor;stroke-width:1.8;}
+.st-film__btn .off,.st-film__btn.is-off .on{display:none;}
+.st-film__btn.is-off .off{display:inline;}
+.st-film :is(.st-film__btn,.st-film__badge,.st-film__parts button):focus-visible{outline:2px solid #fff;outline-offset:3px;}
+.st-film__badge:focus-visible{outline-color:#8d7bff!important;}
+
+.st-film__parts{display:flex;gap:6px;margin:0;padding:0 12px;list-style:none;}
+.st-film__parts li{flex:var(--len,1) 1 0;min-width:max-content;}
+.st-film__parts button{
+  position:relative;display:block;width:100%;min-height:48px;padding:14px 10px 0 0;border:0;background:none;text-align:left;white-space:nowrap;
+  font:450 15px/1.3 var(--lp-font);color:#c9c6ee;cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent;
+}
+.st-film__parts button::before,.st-film__parts button::after{content:"";position:absolute;left:0;right:0;top:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.24);transform-origin:0 50%;transition:height .3s var(--out),top .3s var(--out);}
+.st-film__parts button::after{background:#fff;transform:scaleX(var(--p,0));}
+@media (hover:hover){
+  .st-film__parts button:hover{color:#fff;}
+  .st-film__parts button:hover::before,.st-film__parts button:hover::after{top:2px;height:7px;}
+}
+.st-film__parts button[aria-current="true"]{color:#fff;font-weight:600;}
+.st-film__note{margin:20px 0 0;font-size:14px;line-height:1.5;font-weight:400;color:#c9c6ee;}
+
 /* --- Burimi, pyetjet, fundi --------------------------------------------------- */
 
 .st-trust{padding:clamp(88px,10vw,150px) 0 0;}
@@ -449,6 +530,18 @@
   .st-night{display:block;min-height:0;padding:80px 0 56px;}
   .st-night__copy > *{max-width:34em;}
   .stage--urgjencat{position:relative;width:200%;left:-68%;margin-top:-10%;}
+  .st-film{margin-top:-40px;padding-top:104px;}
+  .st .st-film__head{width:calc(100% - 2 * var(--lp-gutter));grid-template-columns:minmax(0,1fr);gap:18px;}
+  .st-film__show{width:calc(100% - 16px);}
+  /* Në ekran të vogël butoni zbret te komandat, që të mos e mbulojë filmin */
+  .is-ready .st-film__badge{grid-area:2/1;justify-self:center;margin:18px 0 0;min-height:48px;padding:0 22px 0 18px;font-size:16px;}
+  .is-ready .st-film__bar{grid-template-columns:auto 1fr auto auto;gap:4px 4px;margin-top:14px;}
+  .st-film__parts{grid-column:1/-1;grid-row:1;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;gap:8px;padding:0 8px;scroll-padding-inline:8px;}
+  .st-film__parts::-webkit-scrollbar{display:none;}
+  .st-film__parts li{flex:0 0 auto;min-width:92px;}
+  .st-film__full{grid-column:4;}
+  .st-film__mute{grid-column:3;}
+  .st-film__note{margin:8px 8px 0;}
   .st-trust__grid{grid-template-columns:minmax(0,1fr);}
 }
 
@@ -471,4 +564,5 @@
   .js [data-fx]{visibility:visible!important;}
   .js [data-sweep]{-webkit-mask-image:none;mask-image:none;}
   .stage :is(.ob,.sh,.dev__hit,.dev__sh,.stage__plate){transition-delay:0s!important;animation:none!important;}
+  .st-film :is(.st-film__frame,.st-film__glow,.st-film__badge,video){transition:none!important;}
 }

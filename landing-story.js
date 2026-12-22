@@ -378,6 +378,117 @@
     read();
   }
 
+  /* --- Filmi: luhet pa zë kur shfaqet, me zë vetëm kur e kërkon vizitori --------- */
+
+  function film() {
+    const show = $('[data-film]');
+    if (!show) return;
+    const video = $('video', show), frame = $('.st-film__frame', show), image = $('.st-film__still', show);
+    const badge = $('.st-film__badge', show), play = $('.st-film__play', show), mute = $('.st-film__mute', show), full = $('.st-film__full', show);
+    const row = $('.st-film__parts', show), parts = $$('button', row);
+    const glow = $('.st-film__glow', show), light = glow.getContext('2d');
+    const LENGTH = 66;
+    const starts = parts.map(part => Number(part.dataset.at));
+    const ends = starts.map((at, index) => starts[index + 1] || LENGTH);
+    /* Me lëvizje të reduktuar ose kursim të të dhënave filmi pret klikimin. */
+    let chosen = false, held = still.matches || Boolean(navigator.connection?.saveData);
+    let seen = false, current = -1, painted = 0, pending = 0;
+
+    video.controls = false;
+    video.muted = true;
+    video.loop = true;
+    parts.forEach((part, index) => part.parentElement.style.setProperty('--len', (ends[index] - starts[index]).toFixed(1)));
+    show.classList.add('is-ready');
+
+    /* Drita rreth kornizës: kuadri i tanishëm, i përzier butë me të kaluarin. */
+    const shine = (source, mix) => { light.globalAlpha = mix; light.drawImage(source, 0, 0, glow.width, glow.height); };
+    const first = () => { if (!painted) shine(image, 1); };
+    if (image.complete && image.naturalWidth) first();
+    else image.addEventListener('load', first, { once:true });
+
+    function draw(now) {
+      const time = video.currentTime;
+      parts.forEach((part, index) => part.style.setProperty('--p', clamp((time - starts[index]) / (ends[index] - starts[index]), 0, 1).toFixed(4)));
+      const at = starts.filter(start => time >= start).length - 1;
+      if (at !== current) {
+        current = at;
+        parts.forEach((part, index) => part.setAttribute('aria-current', String(index === at)));
+        /* Vetëm shiriti rrëshqet, kurrë faqja. */
+        if (row.scrollWidth > row.clientWidth) row.scrollTo({ left:parts[at].parentElement.offsetLeft - row.offsetLeft - 24, behavior:still.matches ? 'auto' : 'smooth' });
+      }
+      if (now - painted > 80 && video.readyState > 1) { painted = now; shine(video, .2); }
+    }
+    const tick = now => { pending = 0; draw(now); if (!video.paused) pending = requestAnimationFrame(tick); };
+    const wake = () => { if (!pending) pending = requestAnimationFrame(tick); };
+
+    const label = () => {
+      play.classList.toggle('is-off', video.paused);
+      play.setAttribute('aria-label', video.paused ? 'Luaj filmin' : 'Ndal filmin');
+      mute.classList.toggle('is-off', video.muted);
+      mute.setAttribute('aria-pressed', String(!video.muted));
+    };
+    /* Shfletuesi mund ta refuzojë nisjen vetvetiu; atëherë mbetet pamja dhe butoni. */
+    const run = () => { held = false; video.play().catch(label); };
+    const open = () => { chosen = true; video.loop = false; video.muted = false; show.classList.add('is-open'); };
+    const start = () => { open(); video.currentTime = 0; run(); };
+    const toggle = () => { if (video.paused) run(); else { held = true; video.pause(); } };
+
+    video.addEventListener('playing', () => { show.classList.add('is-live'); label(); wake(); });
+    video.addEventListener('pause', label);
+    video.addEventListener('volumechange', label);
+    video.addEventListener('seeked', wake);
+    video.addEventListener('ended', () => {
+      chosen = false;
+      held = true;
+      $('span', badge).textContent = 'Shiko përsëri';
+      show.classList.toggle('is-open', false);
+    });
+    video.addEventListener('click', () => { if (chosen) toggle(); else start(); });
+    badge.addEventListener('click', () => { start(); play.focus({ preventScroll:true }); });
+    play.addEventListener('click', toggle);
+    mute.addEventListener('click', () => { if (video.muted) { open(); if (video.paused) run(); } else video.muted = true; });
+    parts.forEach((part, index) => part.addEventListener('click', () => { video.currentTime = starts[index]; run(); }));
+    full.addEventListener('click', () => {
+      if (video.requestFullscreen) video.requestFullscreen().catch(() => {});
+      else if (video.webkitEnterFullscreen && video.readyState) video.webkitEnterFullscreen();
+      else if (video.webkitEnterFullscreen) video.addEventListener('loadedmetadata', () => video.webkitEnterFullscreen(), { once:true });
+      if (video.paused) run();
+    });
+    document.addEventListener('fullscreenchange', () => { video.controls = document.fullscreenElement === video; });
+
+    /* Butoni i zërit shkon te miu, brenda kornizës, dhe kthehet në qoshe. */
+    const place = (x, y) => { badge.style.setProperty('--bx', x.toFixed(1) + 'px'); badge.style.setProperty('--by', y.toFixed(1) + 'px'); };
+    const wide = matchMedia('(min-width:1000px)');
+    show.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse' || still.matches || chosen || !wide.matches) return;
+      const box = frame.getBoundingClientRect(), w = badge.offsetWidth / 2, h = badge.offsetHeight / 2;
+      if (event.clientY > box.bottom) { place(0, 0); return; }
+      place(clamp(event.clientX - box.left, w + 12, box.width - w - 12) - badge.offsetLeft - w, clamp(event.clientY - box.top, h + 12, box.height - h - 12) - badge.offsetTop - h);
+    }, { passive:true });
+    show.addEventListener('pointerleave', () => place(0, 0));
+    wide.addEventListener('change', () => place(0, 0));
+    badge.addEventListener('focus', () => { if (badge.matches(':focus-visible')) place(0, 0); });
+
+    /* Dera hapet një herë; filmi luan vetëm sa është në ekran. */
+    if (still.matches) show.classList.add('in');
+    else new IntersectionObserver((entries, observer) => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      show.classList.add('in');
+    }, { threshold:.22 }).observe(show);
+    new IntersectionObserver(entries => {
+      const ratio = entries[entries.length - 1].intersectionRatio;
+      if (!seen && ratio >= .4) { seen = true; if (!held && video.paused) run(); return; }
+      if (!seen || ratio >= .15) return;
+      seen = false;
+      if (video.paused || document.fullscreenElement === video) return;
+      video.pause();
+      held = chosen;
+    }, { threshold:[0, .15, .4, .6] }).observe(frame);
+    label();
+    draw(0);
+  }
+
   /* --- Nisja ----------------------------------------------------------------------- */
 
   function begin() {
@@ -426,6 +537,7 @@
     heroViews();
     letters();
     steps();
+    film();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin);

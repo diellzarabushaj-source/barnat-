@@ -98,6 +98,10 @@ const PUBLIC_PATHS = new Set([
   '/brand/medindex-horizontal-on-light.webp',
   '/brand/medindex-horizontal-on-dark.webp',
   '/images/marketing/mjekja-ne-pune.webp',
+  // Filmi i faqes hyrëse. Çdo video tjetër mbetet nën autentikim.
+  '/videos/film-1080.3fbdc15a.mp4',
+  '/videos/film-720.4c215fc3.mp4',
+  '/videos/film-sq.5a31a420.vtt',
   '/images/icons/regjistri-barnave.webp',
   '/images/icons/klasifikimi-atc.webp',
   '/images/icons/diagnozat-icd10.webp',
