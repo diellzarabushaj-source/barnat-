@@ -2,6 +2,7 @@
 const {test,expect} = require('@playwright/test');
 const path = require('node:path');
 const {phase5AuthenticatedSession} = require('./phase5-browser-fixture');
+const core = require('../clinical-pathways-core');
 test.use({serviceWorkers:'block'});
 test.beforeEach(async ({page}) => {
   await page.route('**/*', async route => {
@@ -30,8 +31,10 @@ const visit = async page => {
 // One box of the flowchart by its title, and the text that a click on it opens.
 const exact = title => new RegExp('^\\d?'+title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$');
 const box = (page,title,part='.flow') => page.locator(part+' .box').filter({has:page.locator('h3',{hasText:exact(title)})}).first();
+// The words inside a box open their own card, so the click on the box itself lands on its title.
+const press = b => b.locator('.open').click({position:{x:24,y:16}});
 const read = async (page,title,part) => {
-  await box(page,title,part).locator('.open').click();
+  await press(box(page,title,part));
   await expect(page.locator('#term-dialog h2')).toHaveText(title);
   return page.locator('#term-dialog');
 };
@@ -65,7 +68,7 @@ for (const width of [320,390,841,1280]) test('flowchart, glossary and source iso
   // The emergency answer leads to the treatment in order, not away from the page.
   const urgent=box(page,'Trajto urgjencën tani');
   await expect(urgent.locator('.go')).toHaveText('Hapat me doza');
-  await urgent.locator('.open').click();
+  await press(urgent);
   await expect(page.locator('#acute')).toBeFocused();
   await expect(page.locator('#acute .organs .box')).toHaveCount(9);
   await expect(page.locator('#acute')).toContainText('Tensioni 180/110 ose më shumë');
@@ -151,7 +154,8 @@ test('all drug class cards show the example, amount and frequency in place',asyn
       const expected=await button.evaluate(el=>{
         const d=window.DRxPathwayData;
         const m=d.meds[d.classes[el.dataset.term].atc], ex=m.example || m.study;
-        return m.name+' · '+ex.amount+' · '+ex.times+' herë në ditë';
+        const c=d.classes[el.dataset.term];
+        return c.label+' ('+c.eg+') · '+ex.amount+' · '+ex.times+' herë në ditë';
       });
       await button.click();
       await expect(page.locator('#term-dialog .sample strong').first()).toHaveText(expected);
@@ -166,8 +170,8 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   await expect(row('addRas').locator('[data-term=ACEi]')).toHaveCount(1);
   await expect(row('addCcb').locator('[data-term=CCB]')).toHaveCount(1);
   await row('ras').locator('[data-term=ARB]').last().click();
-  await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
-  await expect(page.locator('#term-dialog')).toContainText('Mos kombino ACEi me ARB');
+  await expect(page.locator('#term-dialog')).toContainText('ARB (losartan) · 50 mg · 1 herë në ditë');
+  await expect(page.locator('#term-dialog')).toContainText('Jo në shtatzëni. Jo bashkë me ACEi (enalapril).');
   await expect(page).toHaveURL('http://localhost/clinical-pathways.html?icd=I10&source=nice');
 });
 for (const width of [320,1280]) test('adult E10 flowchart, emergency treatment and isolated formulary at '+width,async({page,context})=>{
@@ -187,7 +191,7 @@ for (const width of [320,1280]) test('adult E10 flowchart, emergency treatment a
   await expect(page.locator('.acute-lanes > .col')).toHaveCount(3);
   // Raised ketones lead to their own lane. On a phone it is folded and opens by itself.
   const sick=page.locator('#acute-sick');
-  await box(page,'Jep insulinë shtesë').locator('.open').click();
+  await press(box(page,'Jep insulinë shtesë'));
   await expect(width<760 ? sick.locator('> summary') : sick).toBeFocused();
   await expect(sick.locator('.box').first()).toBeVisible();
   await expect(sick).toContainText('35 njësi në ditë: jep 3–4 njësi.');
@@ -210,7 +214,7 @@ for (const width of [320,1280]) test('adult E10 flowchart, emergency treatment a
   await expect(page.locator('.products')).toContainText('nuk u konfirmua');
   await page.keyboard.press('Escape');
   await page.locator('#steps [data-term=basal]').first().click();
-  await expect(page.locator('.sample strong')).toHaveText('Insulinë glargine · Dozë individuale · 1 herë në ditë');
+  await expect(page.locator('.sample strong')).toHaveText('Insulinë bazale (Semglee) · Dozë individuale · 1 herë në ditë');
   await dialog.locator('.primary').click();
   await expect(dialog).not.toContainText(/Entresto|hipertension|HFrEF/);
   await expect(page.locator('.products a')).toHaveCount(1);
@@ -222,7 +226,7 @@ for (const width of [320,1280]) test('adult E10 flowchart, emergency treatment a
   await fitsWidth(page);
   await page.locator('.all-meds summary').click();
   await page.locator('#doses .med-row [data-term=bolus]').click();
-  await expect(page.locator('.sample strong')).toContainText('Para vakteve');
+  await expect(page.locator('.sample strong')).toContainText('para vakteve');
   await context.setOffline(true);
   await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
   await expect(page.locator('.empty')).toContainText('Pa internet');
@@ -234,7 +238,7 @@ for (const width of [320,1280]) test('insulin dosing: short rows, full explanati
   const rows=page.locator('#doses [data-dose]');
   await expect(rows).toHaveCount(7);
   await expect(page.locator('#cp-treatment .step-no')).toHaveText(['1','2','3','4']);
-  await expect(box(page,'Fillo me dy insulina').locator('.drug')).toHaveText(['Semglee1 herë në ditë','NovoRapidPara vakteve']);
+  await expect(box(page,'Fillo me dy insulina').locator('.drug')).toHaveText(['Insulinë bazale (Semglee)1 herë në ditë','Insulinë e shpejtë (NovoRapid)para vakteve']);
   await expect(box(page,'Rregullo dozën').locator('.text')).toContainText('Ndrysho 1–4 njësi njëherësh.');
   await expect(page.locator('#doses .figures')).toContainText('35');
   for (const row of await rows.all()) {
@@ -252,7 +256,7 @@ for (const width of [320,1280]) test('insulin dosing: short rows, full explanati
   await expect(await read(page,'Fillo me dy insulina')).toContainText('Shembull për 70 kg: 0,5 × 70 = 35 njësi në ditë.');
   await page.keyboard.press('Escape');
   await steps(page);
-  await expect(page.locator('.step-row').filter({has:page.locator('[data-node=regimen]')})).toContainText('bazale (Semglee) + analog i shpejtë para vakteve (NovoRapid)');
+  await expect(page.locator('.step-row').filter({has:page.locator('[data-node=regimen]')})).toContainText('Insulinë e shpejtë (NovoRapid) para çdo vakti.');
   await fitsWidth(page);
 });
 for (const width of [320,1280]) test('type 2 diabetes: own flowchart, medicines step by step and special cases at '+width,async({page,context})=>{
@@ -268,12 +272,12 @@ for (const width of [320,1280]) test('type 2 diabetes: own flowchart, medicines 
   await expect(page.locator('.lanes .box')).toHaveCount(32);
   const numbered=page.locator('#cp-treatment .box').filter({has:page.locator('.step-no')});
   await expect(numbered).toHaveCount(6);
-  await expect(numbered.nth(0).locator('.drug')).toHaveText(['Metforminë500 mg, 1 herë në ditë me darkën']);
-  await expect(numbered.nth(1).locator('.drug')).toHaveText(['Metforminëvazhdon','Empagliflozinë10 mg, 1 herë në ditë']);
-  await expect(numbered.nth(2).locator('.drug:not(.before)')).toHaveText(['Sitagliptinë100 mg, 1 herë në ditë']);
-  await expect(numbered.nth(3).locator('.drug')).toHaveText(['Gliklazid30 mg, 1 herë në ditë me mëngjes','Pioglitazon15 mg, 1 herë në ditë']);
-  await expect(numbered.nth(4).locator('.drug')).toHaveText(['Metforminëvazhdon','Semglee10 njësi, 1 herë në ditë']);
-  await expect(numbered.nth(5).locator('.drug')).toHaveText(['NovoRapid4 njësi, para vaktit më të madh']);
+  await expect(numbered.nth(0).locator('.drug')).toHaveText(['Biguanid (metforminë)500 mg, 1 herë në ditë me darkën']);
+  await expect(numbered.nth(1).locator('.drug')).toHaveText(['Biguanid (metforminë)vazhdon','SGLT2i (empagliflozinë)10 mg, 1 herë në ditë']);
+  await expect(numbered.nth(2).locator('.drug:not(.before)')).toHaveText(['DPP-4i (sitagliptinë)100 mg, 1 herë në ditë']);
+  await expect(numbered.nth(3).locator('.drug')).toHaveText(['Sulfonilure (gliklazid)30 mg, 1 herë në ditë me mëngjes','Glitazon (pioglitazon)15 mg, 1 herë në ditë']);
+  await expect(numbered.nth(4).locator('.drug')).toHaveText(['Biguanid (metforminë)vazhdon','Insulinë bazale (Semglee)10 njësi, 1 herë në ditë']);
+  await expect(numbered.nth(5).locator('.drug')).toHaveText(['Insulinë e shpejtë (NovoRapid)4 njësi, para vaktit më të madh']);
   const rows=page.locator('#doses [data-dose]');
   await expect(rows).toHaveCount(6);
   await expect(page.locator('.day-chart')).toHaveCount(0);
@@ -299,7 +303,7 @@ for (const width of [320,1280]) test('type 2 diabetes: own flowchart, medicines 
   await steps(page);
   await expect(page.locator('.step-row')).toHaveCount(31);
   await page.locator('#steps [data-term=glp1]').first().click();
-  await expect(dialog.locator('.sample')).toContainText('Semaglutid · 0,25 mg · 1 herë në javë');
+  await expect(dialog.locator('.sample')).toContainText('GLP-1 RA (Ozempic) · 0,25 mg · 1 herë në javë');
   await page.keyboard.press('Escape');
   await page.locator('.all-meds summary').click();
   await expect(page.locator('.med-row')).toHaveCount(9);
@@ -312,40 +316,181 @@ for (const width of [320,1280]) test('type 2 diabetes: own flowchart, medicines 
   await context.setOffline(true);
   await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
 });
-test('a medicine group is followed once by a known example',async({page})=>{
+test('a medicine group is followed by a known example, every time',async({page})=>{
   await visit(page);
-  await expect(box(page,'Fillo me dy barna bashkë').locator('.text')).toContainText('Losartani është ARB.');
+  await expect(box(page,'Fillo me dy barna bashkë').locator('.text')).toHaveText('Në vend të ARB (losartan) mund të japësh ACEi (enalapril).Kurrë të dyja bashkë.');
   const dialog=await read(page,'Fillo me dy barna bashkë');
   await expect(dialog).toContainText('ACEi (enalapril) ose ARB (losartan)');
   await expect(dialog).toContainText('CCB (amlodipinë)');
-  await expect(dialog.locator('.explain .eg').filter({hasText:'losartan'})).toHaveCount(1);
+  // Named again further down, the group has its example again.
+  expect(await dialog.locator('.explain .eg').filter({hasText:'losartan'}).count()).toBeGreaterThan(1);
   await dialog.locator('.explain [data-term=ACEi]').first().click();
   await expect(dialog).toContainText('Enalapril, ramipril, lisinopril, perindopril');
   await dialog.locator('.substance').click();
-  await expect(dialog).toContainText('Ramipril · C09AA05');
+  await expect(dialog).toContainText('ACEi (ramipril) · C09AA05');
   await page.keyboard.press('Escape');
   // A group named in the box itself is explained there, above the click on the whole box.
   await box(page,'Fillo me dy barna bashkë').locator('[data-term=ARB]').click();
-  await expect(dialog).toContainText('Losartan · 50 mg · 1 herë në ditë');
+  await expect(dialog.locator('h2')).toHaveText('ARB (losartan)');
+  await expect(dialog).toContainText('ARB (losartan) · 50 mg · 1 herë në ditë');
   await page.keyboard.press('Escape');
   await page.goto('http://localhost/clinical-pathways.html?icd=I10&source=nice');
   await steps(page);
-  // ACEi and ARB come twice in the text, the examples only once.
-  await expect(page.locator('.step-row').filter({has:page.locator('[data-node=ras]')}).locator('.text .eg')).toHaveText([' (enalapril)',' (losartan)']);
+  // ACEi and ARB come twice in the text, each time with the example.
+  await expect(page.locator('.step-row').filter({has:page.locator('[data-node=ras]')}).locator('.text .eg')).toHaveText([' (enalapril)',' (losartan)',' (enalapril)',' (losartan)']);
+});
+// A group of medicines without its example behind it.
+const unnamed=new RegExp('(?<![\\p{L}/-])(?:'+core.groups.map(g=>g[0]).join('|')+')(?![\\p{L}/-])(?! \\()','giu');
+for (const [name,query] of [['esc','?icd=I10'],['nice','?icd=I10&source=nice'],['e10','?icd=E10'],['e11','?icd=E11']]) test('every medicine group of '+name+' stands with its example: page, explanations, short explanations and monographs',async({page})=>{
+  expect('Jep ARB ose CCB (amlodipinë), kurrë ACEi.'.match(unnamed)).toEqual(['ARB','ACEi']);
+  await page.goto('http://localhost/clinical-pathways.html'+query);
+  await expect(page.locator('.flow .box').first()).toBeVisible();
+  const read=await page.evaluate(()=>{
+    const all=(s,root=document)=>[...root.querySelectorAll(s)], dialog=document.getElementById('term-dialog'), tip=document.getElementById('tooltip');
+    const found=[], done=new Set(), detail=document.getElementById('detail');
+    // Everything folded is opened, so all of the page has a text.
+    for (const d of all('details',detail)) d.open=true;
+    found.push(['page',detail.innerText],...all('[aria-label]',detail).map(e=>['label',e.getAttribute('aria-label')]),...all('option',detail).map(o=>['option',o.textContent]));
+    const terms=root=>{
+      for (const b of all('.term',root)) {
+        const key=b.dataset.term+b.textContent;
+        if (done.has(key)) continue;
+        done.add(key);
+        if (!dialog.open) {
+          b.onmouseenter();
+          found.push(['short '+key,tip.innerText]);
+          b.onmouseleave();
+        }
+        b.click();
+        found.push(['term '+key,dialog.innerText]);
+        // The monographs behind the term: its example and a second medicine of the group.
+        for (const s of ['.primary','.substance']) {
+          b.click();
+          const drug=all(s,dialog).at(-1);
+          if (!drug) continue;
+          drug.click();
+          found.push(['monograph '+key,dialog.innerText]);
+        }
+      }
+    };
+    terms(detail);
+    dialog.close();
+    for (const b of all('.open[aria-haspopup],[data-dose],.open-drug',detail)) {
+      b.click();
+      const inside=dialog.cloneNode(true);
+      found.push([b.getAttribute('aria-label') || b.innerText,dialog.innerText],...all('[aria-label]',inside).map(e=>['label',e.getAttribute('aria-label')]));
+      dialog.close();
+    }
+    return found;
+  });
+  // Page, short explanations, terms, monographs and boxes are all among them.
+  expect(read.length).toBeGreaterThan(80);
+  expect(read.filter(([,text])=>!text).map(([where])=>where)).toEqual([]);
+  expect(read.flatMap(([where,text])=>(text.replace(/\s+/g,' ').match(unnamed) || []).map(word=>where+': '+word))).toEqual([]);
+});
+test('the table of medicines names each one once, with its dose beside it',async({page})=>{
+  await page.goto('http://localhost/clinical-pathways.html?icd=E11');
+  await page.locator('.all-meds summary').click();
+  const row=atc=>page.locator('.med-row[data-atc='+atc+']');
+  await expect(row('A10BH01')).toHaveText('DPP-4i (sitagliptinë)100 mg1 herë në ditëeGFR 30–44: 50 mg. eGFR <30: 25 mg.');
+  // Behind a brand stands the substance.
+  await expect(row('A10AE04')).toContainText('Insulinë bazale (Semglee)10 njësi1 herë në ditëInsulinë glargine. Semglee 100 njësi/mL');
+  await row('A10AE04').getByRole('button',{name:'Insulinë bazale (Semglee), 10 njësi, 1 herë në ditë'}).click();
+  await expect(page.locator('#term-dialog h2')).toHaveText('Insulinë bazale (Semglee) · A10AE04');
+});
+test('the short explanation names the medicine with its dose and leaves the text free',async({page})=>{
+  await page.setViewportSize({width:1280,height:820});
+  await visit(page);
+  const tip=page.locator('#tooltip'), sentence=box(page,'Fillo me dy barna bashkë').locator('.text p').first();
+  await expect(async()=>{
+    await page.mouse.move(2,2);
+    await sentence.locator('[data-term=ARB]').hover();
+    await expect(tip).toBeVisible({timeout:400});
+  }).toPass({timeout:8000});
+  await expect(tip.locator('strong')).toHaveText('ARB (losartan)');
+  await expect(tip).toContainText('50 mg, 1 herë në ditë');
+  await expect(tip).toContainText('Jo në shtatzëni. Jo bashkë me ACEi (enalapril).');
+  await expect(tip).toContainText('Kliko për më shumë.');
+  // A long explanation shows its first sentences. The click shows it all.
+  const long=page.locator('#steps [data-term=measure]').first();
+  await steps(page);
+  await expect(async()=>{
+    await page.mouse.move(2,2);
+    await long.hover();
+    await expect(tip).toBeVisible({timeout:400});
+  }).toPass({timeout:8000});
+  await expect(tip.locator('span')).toHaveText('Pas 5 minutash pushim ulur, përdor aparat të validuar dhe manshetë të përshtatshme. …');
+  await long.click();
+  await expect(page.locator('#term-content')).toContainText('Në vizitën e parë mat të dy krahët.');
+  // Wherever the word stands in the window, the whole text around it stays readable.
+  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11']) {
+    await page.goto('http://localhost/clinical-pathways.html'+query);
+    await expect(page.locator('.flow .box').first()).toBeVisible();
+    const seen=await page.evaluate(()=>{
+      const tip=document.getElementById('tooltip'), wrong=[];
+      let shown=0;
+      for (const d of document.querySelectorAll('#detail details')) d.open=true;
+      for (const b of document.querySelectorAll('#detail .term')) for (const block of ['start','center','end']) {
+        b.scrollIntoView({block,behavior:'instant'});
+        b.onmouseenter();
+        const t=tip.getBoundingClientRect(), s=(b.closest('.text') || b.closest('p') || b).getBoundingClientRect();
+        shown++;
+        if (tip.hidden || t.left<0 || t.right>innerWidth || t.top<0 || t.bottom>innerHeight) wrong.push(['outside',block,b.dataset.term,s.top,t.top,t.bottom]);
+        if (t.left<s.right && t.right>s.left && t.top<s.bottom && t.bottom>s.top) wrong.push(['covers',block,b.dataset.term,s.top,s.bottom,t.top,t.bottom]);
+        if (tip.innerText.length>320) wrong.push(['long',b.dataset.term,tip.innerText.length]);
+        b.onmouseleave();
+      }
+      return {shown,wrong};
+    });
+    expect(seen.shown).toBeGreaterThan(20);
+    expect(seen.wrong.slice(0,6)).toEqual([]);
+  }
+  // On the dark page it has an edge that stands out from the boxes behind it.
+  const contrast=await page.evaluate(()=>{
+    document.documentElement.dataset.theme='dark';
+    const light=color=>{const [r,g,b]=color.match(/[\d.]+/g).map(n=>{const v=n/255;return v<=.04045 ? v/12.92 : ((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+    const tip=getComputedStyle(document.getElementById('tooltip')), behind=getComputedStyle(document.querySelector('.flow .box'));
+    if (tip.borderTopStyle!=='solid') return 0;
+    const [a,b]=[light(tip.borderTopColor),light(behind.backgroundColor)].sort((x,y)=>y-x);
+    return (a+.05)/(b+.05);
+  });
+  expect(contrast).toBeGreaterThan(3);
 });
 
+for (const width of [320,1280,1440]) test('the medicines of a step stand in line under each other at '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11']) {
+    await page.goto('http://localhost/clinical-pathways.html'+query);
+    await expect(page.locator('.flow .drug').first()).toBeVisible();
+    const seen=await page.evaluate(()=>{
+      const wrong=[];
+      for (const d of document.querySelectorAll('.flow details')) d.open=true;
+      for (const row of document.querySelectorAll('.flow .give')) {
+        const all=[...row.querySelectorAll('.drug')].map(d=>d.getBoundingClientRect()), edge=row.getBoundingClientRect(), text=row.innerText.replace(/\s+/g,' ');
+        all.forEach((d,i)=>{
+          if (i && d.top>=all[i-1].bottom-1 && Math.abs(d.left-edge.left)>1) wrong.push('shifted '+Math.round(d.left-edge.left)+': '+text);
+          if (d.right>edge.right+1) wrong.push('too wide: '+text);
+        });
+        // The group and its example are each kept whole.
+        for (const part of row.querySelectorAll('.drug b span')) if (part.getClientRects().length>1) wrong.push('broken: '+part.textContent);
+      }
+      return wrong;
+    });
+    expect(seen).toEqual([]);
+  }
+});
 test('medicines step by step: an example, whether it works and what to add',async({page})=>{
-  const pair=['Losartan50 mg, 1 herë në ditë','Amlodipinë5 mg, 1 herë në ditë'];
+  const pair=['ARB (losartan)50 mg, 1 herë në ditë','CCB (amlodipinë)5 mg, 1 herë në ditë'];
   for (const [query,first,last] of [['',5,'doksazosin'],['&source=nice',4,'shkaqet dytësore']]) {
     await page.goto('http://localhost/clinical-pathways.html?icd=I10'+query);
     const part=page.locator('#cp-treatment'), numbered=part.locator('.box').filter({has:page.locator('.step-no')});
     await expect(numbered).toHaveCount(first);
     await expect(numbered.first().locator('.drug')).toHaveText(pair);
-    await expect(numbered.first()).toContainText('enalapril, që është ACEi');
+    await expect(numbered.first()).toContainText('Në vend të ARB (losartan) mund të japësh ACEi (enalapril).');
     await expect(numbered.first()).toContainText('Kurrë të dyja bashkë.');
     const third=box(page,'Shto barin e tretë');
-    await expect(third.locator('.drug:not(.before)')).toHaveText(['Indapamid1,5 mg, 1 herë në ditë']);
-    await expect(third.locator('.before')).toHaveText(['Losartanvazhdon','Amlodipinëvazhdon']);
+    await expect(third.locator('.drug:not(.before)')).toHaveText(['Diuretik (indapamid)1,5 mg, 1 herë në ditë']);
+    await expect(third.locator('.before')).toHaveText(['ARB (losartan)vazhdon','CCB (amlodipinë)vazhdon']);
     await expect(part.locator('.lane > .step').last()).toContainText(last);
     // Every "does it work" goes on with yes and leads to the next medicine with no.
     for (const step of await part.locator('.step').filter({has:page.locator('.spine > .ask h3').getByText(/^A ra /)}).all()) {

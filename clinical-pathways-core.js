@@ -10,9 +10,8 @@
     const match = /^\{(\w+)(?:\|([^{}]+))?\}$/.exec(part);
     return match ? {key:match[1], label:match[2] || match[1]} : {label:part};
   });
-  // One thought per line. A dot after an abbreviation is followed by a lower-case letter and stays put.
   // One thought per line. A question stays with its answer, and a list item stays whole.
-  const lines = text => String(text || '').split('\n').flatMap(s => s.startsWith('• ') ? [s] : s.split(/(?<=[.!])\s+(?=[\p{Lu}{≥≤<>])/u))
+  const lines = text => String(text || '').split('\n').flatMap(s => s.startsWith('• ') ? [s] : s.split(/(?<=[.!])(?<!p\.sh\.)\s+(?=[\p{Lu}{≥≤<>])/u))
     .map(s => s.trim()).filter(Boolean)
     .map(s => s.startsWith('• ') ? {item:true, text:s.slice(2)} : {text:s});
   // The label already names the medicine: spironolakton, spironolaktonin.
@@ -38,6 +37,62 @@
     // A pathway with its own formulary never inherits classes from hypertension.
     return (graph.classes || data.classes)[key] || (graph.id === 'nice' ? data.terms : graph.terms)?.[key];
   }
+  // Words that name a group of medicines: the word, its card in the open guide, and a medicine everybody knows.
+  const groups = [
+    ['GIP/GLP-1 RA','tirze','Mounjaro'],
+    ['GLP-1 RA','glp1','Ozempic'],
+    ['SGLT2i','sglt2','empagliflozinë'],
+    ['DPP-4i','dpp4','sitagliptinë'],
+    ['sulfonilure(?:ja|në|s|të)?','sulf','gliklazid'],
+    ['glitazon(?:i|in|it)?','pio','pioglitazon'],
+    ['insulin(?:ë|a|ën|ës) bazale','basal','Semglee'],
+    ['insulin(?:ë|a|ën|ës) (?:e|të|së) shpejt(?:ë|ës)','bolus','NovoRapid'],
+    ['ACEi','ACEi','enalapril'],
+    ['ARB','ARB','losartan'],
+    ['CCB','CCB','amlodipinë'],
+    ['MRA','MRA','spironolakton'],
+    ['ARNI','ARNI','sakubitril/valsartan'],
+    ['alfa/beta-bllokues(?:i|in|it)?','','labetalol'],
+    ['beta-bllokues(?:i|in|it)?','beta','bisoprolol'],
+    ['alfa-bllokues(?:i|in|it)?','alpha','doksazosin'],
+    ['NSAID','','ibuprofen'],
+    ['kortikosteroide(?:t)?','','prednizolon']
+  ];
+  const words = new RegExp('(?<![\\p{L}/-])('+groups.map(g=>'('+g[0]+')').join('|')+')(?![\\p{L}/-])','iu');
+  const written = /^ \(([^()]+)\)/;
+  // A text in pieces. Every group carries its example, each time it is named: ARB (losartan).
+  // An example written in the text itself comes first, so another medicine of the group can stand there.
+  function parts(data, graph, text) {
+    const list = [];
+    const push = (label,key,eg) => {
+      const last = list.at(-1), own = last?.group && written.exec(label);
+      if (own) {
+        last.eg = own[1];
+        // A card shows the dose of its own example, so another medicine of the group stands without it.
+        if (last.key && own[1] !== term(data,graph,last.key).eg) delete last.key;
+        label = label.slice(own[0].length);
+      }
+      if (label) list.push({label, ...(key ? {key} : {}), ...(eg !== undefined ? {group:true,eg} : {})});
+    };
+    for (const t of tokens(text)) {
+      if (t.key) {
+        const eg = term(data,graph,t.key)?.eg;
+        if (eg && !same(t.label,eg)) push(t.label,t.key,eg);
+        else push(t.label,t.key);
+        continue;
+      }
+      for (let rest = t.label; rest;) {
+        const m = words.exec(rest);
+        if (!m) { push(rest); break; }
+        if (m.index) push(rest.slice(0,m.index));
+        const [,key,eg] = groups[m.slice(2).findIndex(x => x !== undefined)];
+        push(m[0],(graph.classes || data.classes)[key] ? key : '',eg);
+        rest = rest.slice(m.index+m[0].length);
+      }
+    }
+    return list;
+  }
+  const say = (data, graph, text) => parts(data,graph,text).map(p => p.label+(p.eg ? ' ('+p.eg+')' : '')).join('');
   function reference(graph, ref) {
     if (graph.links) {
       if (Object.hasOwn(graph.links,ref)) return graph.links[ref];
@@ -103,5 +158,5 @@
     const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
     return stamp[1] === hex ? stamp[0] : null;
   }
-  return {tokens, lines, same, approved, match, directory, term, reference, compile, verifiedRow};
+  return {tokens, lines, same, approved, match, directory, term, groups, parts, say, reference, compile, verifiedRow};
 });

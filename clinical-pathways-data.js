@@ -321,7 +321,7 @@ window.DRxPathwayData = {
     },
     "eGFR": {
       "title": "Shkalla e vlerësuar e filtrimit glomerular",
-      "body": "Tregon sa mirë filtrojnë veshkat. Vlera e ulët rrit rrezikun e hiperkalemisë gjatë përdorimit të spironolaktonit.",
+      "body": "Tregon sa mirë filtrojnë veshkat. Vlera e ulët rrit rrezikun e hiperkalemisë gjatë përdorimit të MRA.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_49"
     },
     "ACR": {
@@ -371,7 +371,7 @@ window.DRxPathwayData = {
     },
     "Na": {
       "title": "Natriumi në gjak",
-      "body": "Kur shtoni një diuretik në hapin 4, kontrolloni natriumin, kaliumin dhe funksionin e veshkave brenda 1 muaji. Përsëritini sipas nevojës.",
+      "body": "Kur shtoni diuretik (spironolakton) në hapin 4, kontrolloni natriumin, kaliumin dhe funksionin e veshkave brenda 1 muaji. Përsëritini sipas nevojës.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_50"
     },
     "adherence": {
@@ -381,7 +381,7 @@ window.DRxPathwayData = {
     },
     "resistant": {
       "title": "Hipertensioni rezistent",
-      "body": "Tensioni mbetet mbi objektiv me dozat optimale të toleruara të tri barnave. Kombinimi përfshin një ACEi ose ARB, një bllokues të kanaleve të kalciumit dhe një diuretik të ngjashëm me tiazidet.",
+      "body": "Tensioni mbetet mbi objektiv me dozat optimale të toleruara të tri barnave. Kombinimi përfshin ACEi ose ARB, bashkë me CCB dhe diuretik të ngjashëm me tiazidet (indapamid).",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_4_46"
     },
     "disc": {
@@ -458,74 +458,86 @@ window.DRxPathwayData = {
   "classes": {
     "ACEi": {
       "eg": "enalapril",
+      "label": "ACEi",
       "group": "Enalapril, ramipril, lisinopril, perindopril",
       "title": "Frenuesit e enzimës konvertuese të angiotenzinës",
       "body": "Ulin formimin e angiotenzinës II dhe çlirimin e aldosteronit. Mos i kombino me ARB.",
+      "care": "Jo në shtatzëni. Jo bashkë me ARB.",
       "atc": "C09AA02",
       "also": "C09AA05",
       "url": "https://www.medicines.org.uk/emc/product/2671/smpc"
     },
     "ARB": {
       "eg": "losartan",
+      "label": "ARB",
       "group": "Losartan, valsartan, telmisartan, kandesartan",
       "title": "Bllokuesit e receptorëve të angiotenzinës II",
       "body": "Bllokojnë receptorin AT₁, duke ulur ngushtimin e enëve të gjakut. Mos i kombino me ACEi.",
+      "care": "Jo në shtatzëni. Jo bashkë me ACEi.",
       "atc": "C09CA01",
       "url": "https://www.medicines.org.uk/emc/product/7799/smpc"
     },
     "CCB": {
       "eg": "amlodipinë",
+      "label": "CCB",
       "group": "Amlodipinë, lerkanidipinë",
       "title": "Bllokuesit e kanaleve të kalciumit",
-      "body": "Amlodipina, një dihidropiridinë, ul hyrjen e kalciumit në muskulaturën e lëmuar të arterieve dhe i zgjeron ato.",
+      "body": "Dihidropiridinat ulin hyrjen e kalciumit në muskulaturën e lëmuar të arterieve dhe i zgjerojnë ato.",
       "atc": "C08CA01",
       "url": "https://www.medicines.org.uk/emc/product/4717/smpc"
     },
     "thiazide": {
       "eg": "indapamid",
+      "label": "Diuretik",
       "group": "Indapamid",
       "title": "Diuretikët e ngjashëm me tiazidet",
-      "body": "Indapamidi ul ripërthithjen e natriumit në veshka dhe rrit nxjerrjen e tij me urinën.",
+      "body": "Ulin ripërthithjen e natriumit në veshka dhe e rrisin nxjerrjen e tij me urinën.",
       "atc": "C03BA11",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
     },
     "TZD": {
       "eg": "indapamid",
+      "label": "Diuretik",
       "group": "Hidroklorotiazid, indapamid",
       "title": "Diuretikë tiazidikë ose të ngjashëm me tiazidet",
-      "body": "Rrisin nxjerrjen e natriumit në urinë. Indapamidi është diuretik i ngjashëm me tiazidet.",
+      "body": "Rrisin nxjerrjen e natriumit në urinë. Këtu shembulli është diuretik i ngjashëm me tiazidet (indapamid).",
       "atc": "C03BA11",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc"
     },
     "MRA": {
       "eg": "spironolakton",
+      "label": "MRA",
       "group": "Spironolakton, eplerenon",
       "title": "Antagonistët e receptorit mineralokortikoid",
-      "body": "Spironolaktoni bllokon veprimin e aldosteronit dhe ul humbjen e kaliumit. Rreziku i hiperkalemisë rritet në dëmtim renal.",
+      "body": "Bllokojnë veprimin e aldosteronit dhe e ulin humbjen e kaliumit. Rreziku i hiperkalemisë rritet në dëmtim renal.",
       "atc": "C03DA01",
       "url": "https://www.medicines.org.uk/emc/product/12015/smpc"
     },
     "alpha": {
       "eg": "doksazosin",
+      "label": "Alfa-bllokues",
       "group": "Doksazosin",
-      "title": "Alfa-bllokuesit",
+      "title": "Bllokuesit e receptorëve alfa-1",
       "body": "Bllokon në mënyrë selektive receptorët α1 adrenergjikë, zgjeron enët e gjakut dhe ul presionin arterial.",
       "atc": "C02CA04",
       "url": "https://www.medicines.org.uk/emc/product/4076/smpc"
     },
     "beta": {
       "eg": "bisoprolol",
+      "label": "Beta-bllokues",
       "group": "Bisoprolol, metoprolol, nebivolol",
-      "title": "Beta-bllokuesit",
+      "title": "Bllokuesit e receptorëve beta",
       "body": "Bllokon në mënyrë selektive receptorët β1, ngadalëson ritmin e zemrës dhe ul aktivitetin e reninës plazmatike. Mekanizmi i plotë antihipertensiv mbetet i paqartë.",
       "atc": "C07AB07",
       "url": "https://www.medicines.org.uk/emc/product/14905/smpc"
     },
     "ARNI": {
       "eg": "sakubitril/valsartan",
+      "label": "ARNI",
       "group": "Sakubitril/valsartan",
       "title": "Frenues i neprilizinës dhe bllokues i receptorit të angiotenzinës II",
       "body": "Sakubitrili pengon zbërthimin e peptideve natriuretike. Valsartani bllokon receptorin AT₁. Kjo kartelë vlen vetëm për insuficiencë kardiake simptomatike kronike me fraksion ejeksioni të reduktuar te të rriturit.",
+      "care": "Vetëm për insuficiencë kardiake, jo për hipertension.",
       "atc": "C09DX04",
       "url": "https://www.medicines.org.uk/emc/product/7751/smpc"
     }
@@ -535,7 +547,7 @@ window.DRxPathwayData = {
       "atc": "C09AA02",
       "name": "Enalapril",
       "form": "Tabletë orale 5 mg",
-      "start": "Në hipertension të lehtë 5–10 mg/ditë. Sipas shkallës së hipertensionit deri në 20 mg/ditë. Me diuretik në dozë të lartë, mungesë kripe ose lëngjesh, hipertension renovaskular ose të rëndë, 5 mg/ditë ose më pak nën mbikëqyrje.",
+      "start": "Në hipertension të lehtë 5–10 mg/ditë. Sipas shkallës së hipertensionit deri në 20 mg/ditë. Me diuretik (furosemid) në dozë të lartë, mungesë kripe ose lëngjesh, hipertension renovaskular ose të rëndë, 5 mg/ditë ose më pak nën mbikëqyrje.",
       "max": "Doza e zakonshme e mbajtjes është 20 mg/ditë. Maksimumi 40 mg/ditë.",
       "frequency": "Një herë në ditë, me ose pa ushqim.",
       "duration": "Trajtim mirëmbajtjeje pa afat të përcaktuar në SmPC.",
@@ -543,7 +555,7 @@ window.DRxPathwayData = {
       "renal": "Sipas klirensit të kreatininës në mL/min. Mbi 30 deri nën 80, fillo me 5–10 mg/ditë. Mbi 10 deri në 30, fillo me 2,5 mg/ditë. Në 10 ose më pak, 2,5 mg në ditët e dializës.",
       "hepatic": "SmPC-ja nuk jep dozë të veçantë. Ndërprite në verdhëz ose rritje të theksuar të enzimave të mëlçisë.",
       "contra": "Alergji ndaj ACEi, histori angioedeme nga ACEi, angioedemë e trashëguar ose idiopatike. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III. Kujdes i veçantë në stenozë të arterieve renale.",
-      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe antiinflamatorët josteroidë.",
+      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe NSAID.",
       "monitor": "Presioni arterial, kaliumi dhe funksioni renal para fillimit dhe gjatë trajtimit, sidomos pas rritjes së dozës.",
       "source": "SmPC UK · Enalapril Maleate Tablets 5 mg · Dexcel · §§4.1–4.6",
       "url": "https://www.medicines.org.uk/emc/product/2671/smpc",
@@ -558,7 +570,7 @@ window.DRxPathwayData = {
       "atc": "C09AA05",
       "name": "Ramipril",
       "form": "Tabletë orale 2,5 mg",
-      "start": "Zakonisht 2,5 mg/ditë. Me diuretik që vazhdohet ose aktivizim të theksuar të sistemit reninë–angiotensinë, 1,25 mg/ditë nën mbikëqyrje. Te të moshuarit e brishtë shqyrto 1,25 mg.",
+      "start": "Zakonisht 2,5 mg/ditë. Me diuretik (indapamid) që vazhdohet ose aktivizim të theksuar të sistemit reninë–angiotensinë, 1,25 mg/ditë nën mbikëqyrje. Te të moshuarit e brishtë shqyrto 1,25 mg.",
       "max": "10 mg/ditë me funksion renal dhe hepatik normal. Doza mund të dyfishohet çdo 2–4 javë sipas përgjigjes.",
       "frequency": "Zakonisht një herë në ditë, në të njëjtën orë.",
       "duration": "Trajtim mirëmbajtës pa afat të përcaktuar në SmPC.",
@@ -566,7 +578,7 @@ window.DRxPathwayData = {
       "renal": "Sipas klirensit të kreatininës në mL/min. Në 30 deri nën 60, maksimumi 5 mg/ditë. Në 10 deri nën 30, fillo me 1,25 mg/ditë, maksimumi 5 mg/ditë. Për hemodializë ose vlera më të ulëta kërko vlerësim individual.",
       "hepatic": "Fillimi vetëm nën mbikëqyrje të afërt. Maksimumi 2,5 mg/ditë.",
       "contra": "Alergji ndaj ACEi, histori angioedeme, hipotension ose paqëndrueshmëri hemodinamike, stenozë domethënëse e të dy arterieve renale ose e arteries së veshkës së vetme funksionale. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III.",
-      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe antiinflamatorët josteroidë.",
+      "interactions": "Mos e kombino me ARB për hipertension. Me sakubitril/valsartan kërkohet ndarje ≥36 orë në të dy drejtimet. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Kujdes me kaliumin, litiumin dhe NSAID.",
       "monitor": "Presioni arterial, kaliumi dhe funksioni renal para fillimit dhe gjatë trajtimit, sidomos pas rritjes së dozës.",
       "source": "SmPC UK · Ramipril 2.5 mg Tablets · Zentiva · §§4.1–4.6",
       "url": "https://www.medicines.org.uk/emc/product/8065/smpc",
@@ -589,7 +601,7 @@ window.DRxPathwayData = {
       "renal": "Te të rriturit nuk kërkohet ndryshim i dozës fillestare, edhe në hemodializë. Kujdes në stenozën e arterieve renale.",
       "hepatic": "Shqyrto dozë më të ulët në histori dëmtimi hepatik. Kundërindikohet në dëmtim të rëndë.",
       "contra": "Alergji ndaj përbërësve ose dëmtim i rëndë hepatik. Mos e fillo në shtatzëni. Kundërindikohet në tremujorët II–III.",
-      "interactions": "Mos e kombino me ACEi për hipertension. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Rrezik hiperkalemie me suplemente kaliumi, diuretikë që ruajnë kaliumin ose trimetoprim. Kujdes me litiumin dhe antiinflamatorët josteroidë.",
+      "interactions": "Mos e kombino me ACEi për hipertension. Aliskireni kundërindikohet në diabet ose filtracion glomerular <60 mL/min/1,73 m². Rrezik hiperkalemie me suplemente kaliumi, diuretikë që ruajnë kaliumin (spironolakton) ose trimetoprim. Kujdes me litiumin dhe NSAID.",
       "monitor": "Presioni arterial, kaliumi dhe funksioni renal, sidomos në dehidrim, dëmtim renal ose pas ndryshimit të dozës.",
       "source": "SmPC UK · Cozaar 50 mg · Organon · §§4.1–4.6",
       "url": "https://www.medicines.org.uk/emc/product/7799/smpc",
@@ -602,7 +614,7 @@ window.DRxPathwayData = {
     },
     "C08CA01": {
       "atc": "C08CA01",
-      "name": "Amlodipine",
+      "name": "Amlodipinë",
       "form": "Tabletë orale 5 mg",
       "start": "Zakonisht 5 mg/ditë.",
       "max": "10 mg/ditë sipas përgjigjes. Rrite dozën me kujdes te të moshuarit.",
@@ -625,7 +637,7 @@ window.DRxPathwayData = {
     },
     "C03BA11": {
       "atc": "C03BA11",
-      "name": "Indapamide",
+      "name": "Indapamid",
       "form": "Vetëm tabletë 1,5 mg me çlirim të zgjatur",
       "start": "1,5 mg/ditë, vetëm për këtë formulim.",
       "max": "1,5 mg/ditë sipas skemës së SmPC-së. Dozat më të larta shtojnë humbjen e kripës pa përmirësuar efektin në presion.",
@@ -635,7 +647,7 @@ window.DRxPathwayData = {
       "renal": "Kundërindikohet kur klirensi i kreatininës është <30 mL/min. Te të moshuarit përdoret kur funksioni renal është normal ose vetëm pak i dëmtuar.",
       "hepatic": "Kundërindikohet në dëmtim të rëndë ose encefalopati hepatike.",
       "contra": "Hipokalemi, alergji ndaj indapamidit ose sulfonamideve të tjera, dëmtim i rëndë renal apo hepatik ose encefalopati hepatike.",
-      "interactions": "Kombinimi me litium nuk rekomandohet. Hipokalemia shton rrezikun e aritmive me digoksinë dhe barna që zgjasin intervalin QT. Kujdes me antiinflamatorët josteroidë gjatë dehidrimit.",
+      "interactions": "Kombinimi me litium nuk rekomandohet. Hipokalemia shton rrezikun e aritmive me digoksinë dhe barna që zgjasin intervalin QT. Kujdes me NSAID gjatë dehidrimit.",
       "monitor": "Natriumi para fillimit dhe rregullisht më pas. Kaliumi gjatë javës së parë, më shpesh te grupet me rrezik të lartë. Kontrollo funksionin renal dhe glukozën te personat me diabet.",
       "source": "SmPC UK · Indapamide Krka 1.5 mg prolonged-release · §§4.1–4.5",
       "url": "https://www.medicines.org.uk/emc/product/14490/smpc",
@@ -648,7 +660,7 @@ window.DRxPathwayData = {
     },
     "C03DA01": {
       "atc": "C03DA01",
-      "name": "Spironolactone",
+      "name": "Spironolakton",
       "form": "Tabletë e veshur me film. SmPC-ja e cituar nuk e përfshin hipertensionin rezistent.",
       "start": "Vetëm si shtesë pas konfirmimit të rezistencës dhe vlerësimit specialistik. Ky përdorim nuk është i miratuar në SmPC-në e cituar.",
       "max": "E papërcaktuar për këtë indikacion në SmPC.",
@@ -657,8 +669,8 @@ window.DRxPathwayData = {
       "pediatric": "Ky algoritëm nuk mbulon hipertensionin pediatrik. Për fëmijët kërkohet specialist pediatrik.",
       "renal": "Kundërindikohet në insuficiencë renale akute, dëmtim të konsiderueshëm renal ose anuri. Rreziku i hiperkalemisë rritet me uljen e filtracionit glomerular.",
       "hepatic": "Në dëmtim të rëndë kërkohet kujdes dhe monitorim i lëngjeve dhe elektroliteve. Në cirrozë të dekompensuar rrezikohet acidozë metabolike.",
-      "contra": "Hiperkalemi, sëmundja Addison, alergji ndaj përbërësve, anuri, insuficiencë renale akute ose dëmtim i konsiderueshëm renal. Mos e kombino me eplerenon ose diuretikë të tjerë që ruajnë kaliumin.",
-      "interactions": "ACEi, ARB, trimetoprimi, antiinflamatorët josteroidë dhe produktet me kalium mund të shkaktojnë hiperkalemi të rëndë. Vlerëso ndërveprimet para shtimit.",
+      "contra": "Hiperkalemi, sëmundja Addison, alergji ndaj përbërësve, anuri, insuficiencë renale akute ose dëmtim i konsiderueshëm renal. Mos e kombino me MRA (eplerenon) ose me diuretikë të tjerë që ruajnë kaliumin (amilorid).",
+      "interactions": "ACEi, ARB, trimetoprimi, NSAID dhe produktet me kalium mund të shkaktojnë hiperkalemi të rëndë. Vlerëso ndërveprimet para shtimit.",
       "monitor": "Kontrollo natriumin, kaliumin dhe funksionin renal. Ndiq intervalet e udhëzuesit të zgjedhur.",
       "source": "SmPC UK · Spironolactone 12.5 mg · ADVANZ · §§4.1–4.5",
       "url": "https://www.medicines.org.uk/emc/product/12015/smpc",
@@ -674,7 +686,7 @@ window.DRxPathwayData = {
     "C02CA04": {
       "class": "alpha",
       "atc": "C02CA04",
-      "name": "Doxazosin",
+      "name": "Doksazosin",
       "mechanism": "Bllokon në mënyrë selektive receptorët α1 adrenergjikë, zgjeron enët e gjakut dhe ul presionin arterial.",
       "form": "Tabletë e zakonshme 2 mg, pa çlirim të zgjatur. Vetëm produkti i cituar është konfirmuar për ndarje në dy doza të barabarta.",
       "start": "Për hipertension, 1 mg/ditë. Pas 1–2 javësh mund të rritet në 2 mg/ditë sipas përgjigjes. Verifiko fortësinë ose ndarjen e tabletës në SmPC-në vendore.",
@@ -723,18 +735,18 @@ window.DRxPathwayData = {
     },
     "C09DX04": {
       "atc": "C09DX04",
-      "name": "Sacubitril / valsartan",
+      "name": "Sakubitril/valsartan",
       "form": "Entresto · Tableta të veshura me film. Mos i ndaj ose shtyp.",
       "indication": "Vetëm për insuficiencë kardiake kronike simptomatike me fraksion ejeksioni të reduktuar te të rriturit (HFrEF). Nuk është hap për hipertensionin primar.",
-      "start": "Zakonisht 49 mg/51 mg për marrje, dy herë në ditë. Pa ACEi/ARB paraprak ose me doza të ulëta, 24 mg/26 mg dy herë në ditë dhe dyfishim çdo 3–4 javë sipas tolerancës. Në presion sistolik 100–110 mmHg shqyrto nisje me 24 mg/26 mg dy herë në ditë.",
+      "start": "Zakonisht 49 mg/51 mg për marrje, dy herë në ditë. Pa ACEi ose ARB paraprak ose me doza të ulëta, 24 mg/26 mg dy herë në ditë dhe dyfishim çdo 3–4 javë sipas tolerancës. Në presion sistolik 100–110 mmHg shqyrto nisje me 24 mg/26 mg dy herë në ditë.",
       "max": "Objektivi është 97 mg/103 mg për marrje, dy herë në ditë. Nga doza e zakonshme, dyfishim pas 2–4 javësh nëse tolerohet.",
       "frequency": "Dy herë në ditë, me ose pa ushqim.",
       "duration": "Trajtim afatgjatë sipas tolerancës, pa afat fiks në SmPC.",
       "pediatric": "Jashtë kësaj flete. Skema pediatrike varet nga pesha dhe formulimi. Këto tableta nuk përshtaten nën 40 kg.",
       "renal": "Në eGFR 30–60 mL/min/1,73 m² shqyrto gjysmën e dozës fillestare. Nën 30 rekomandohet gjysma me kujdes të veçantë. Nuk rekomandohet në sëmundje renale terminale.",
       "hepatic": "Në Child-Pugh B ose AST/ALT mbi dyfishin e kufirit të sipërm përdor gjysmën e dozës fillestare me kujdes. Në Child-Pugh C, cirrozë biliare ose kolestazë kundërindikohet.",
-      "contra": "Mos e nis me sistolik <100 mmHg ose kalium >5,4 mmol/L. Kundërindikohet me ACEi, në angioedemë nga ACEi/ARB, trashëgimore ose idiopatike, alergji, dëmtim të rëndë hepatik dhe tremujorët II–III. Shmange gjatë shtatzënisë.",
-      "interactions": "Ndaji ACEi dhe ARNI me të paktën 36 orë në të dy drejtimet. Mos shto ARB tjetër. Aliskireni kundërindikohet në diabet ose eGFR <60. Kujdes me diuretikë që kursejnë kalium, suplemente kaliumi, antiinflamatorë josteroidë dhe litium.",
+      "contra": "Mos e nis me sistolik <100 mmHg ose kalium >5,4 mmol/L. Kundërindikohet me ACEi, në angioedemë nga ACEi ose ARB, trashëgimore ose idiopatike, alergji, dëmtim të rëndë hepatik dhe tremujorët II–III. Shmange gjatë shtatzënisë.",
+      "interactions": "Ndaji ACEi dhe ARNI me të paktën 36 orë në të dy drejtimet. Mos shto ARB tjetër. Aliskireni kundërindikohet në diabet ose eGFR <60. Kujdes me diuretikë që ruajnë kaliumin (spironolakton), suplemente kaliumi, NSAID dhe litium.",
       "monitor": "Presioni arterial, kaliumi, kreatinina, funksioni renal dhe toleranca gjatë fillimit e rritjes së dozës.",
       "source": "SmPC UK · Entresto · Novartis · §§4.1–4.6, 5.1",
       "url": "https://www.medicines.org.uk/emc/product/7751/smpc",
@@ -743,7 +755,7 @@ window.DRxPathwayData = {
       "example": {
         "amount": "49/51 mg",
         "times": 2,
-        "note": "24/26 mg dy herë në ditë pa trajtim të mëparshëm me ACEi/ARB ose pas dozave të ulëta."
+        "note": "24/26 mg dy herë në ditë pa trajtim të mëparshëm me ACEi ose ARB, ose pas dozave të ulëta."
       }
     }
   },
@@ -1475,7 +1487,7 @@ window.DRxPathwayData = {
           "title": "Individualizo fillimin dhe synimin",
           "body": "Diskuto përfitimet dhe rreziqet. Shqyrto monoterapi me dozë të ulët, rritje të ngadaltë dhe objektiv të personalizuar. Ndiq nga afër tolerancën.",
           "chapter": "baseline",
-          "details": "Në moshën ≥85 vjeç ose brishtësi mesatare deri të rëndë, shqyrto {CCB} me veprim të gjatë, {ACEi} ose {ARB}. Nëse duhet dhe tolerohet, shqyrto më pas diuretik me dozë të ulët. Këshillo {lifestyle|mënyrën e jetesës}.",
+          "details": "Në moshën ≥85 vjeç ose brishtësi mesatare deri të rëndë, shqyrto {CCB} me veprim të gjatë, {ACEi} ose {ARB}. Nëse duhet dhe tolerohet, shqyrto më pas {TZD|diuretik} me dozë të ulët. Këshillo {lifestyle|mënyrën e jetesës}.",
           "refs": [
             "§8.3.5",
             "§8.5.2",
@@ -1487,7 +1499,7 @@ window.DRxPathwayData = {
           "id": "dual",
           "kind": "therapy",
           "title": "Hapi 1 · Dy barna",
-          "body": "({ACEi} ose {ARB}) + ({CCB} ose {TZD|diuretik tiazidik ose i ngjashëm}). Fillo me doza të ulëta dhe {lifestyle|masa të jetesës}.",
+          "body": "{ACEi} ose {ARB}, bashkë me {CCB} ose {TZD|diuretik tiazidik ose të ngjashëm}. Fillo me doza të ulëta dhe {lifestyle|masa të jetesës}.",
           "chapter": "baseline",
           "details": "Për shumicën e të rriturve me hipertension të konfirmuar fillo trajtimin pa vonesë, pavarësisht rrezikut kardiovaskular. Prefero kombinimin në një tabletë kur është i përshtatshëm. Mos kombino {ACEi} me {ARB}.",
           "refs": [
@@ -1517,7 +1529,7 @@ window.DRxPathwayData = {
           "id": "triple",
           "kind": "therapy",
           "title": "Hapi 2 · Tri barna",
-          "body": "({ACEi} ose {ARB}) + {CCB} + {TZD|diuretik tiazidik ose i ngjashëm}. Fillo me doza të ulëta, mundësisht në një tabletë.",
+          "body": "{ACEi} ose {ARB}, bashkë me {CCB} dhe {TZD|diuretik tiazidik ose të ngjashëm}. Fillo me doza të ulëta, mundësisht në një tabletë.",
           "chapter": "control1",
           "details": "",
           "refs": [
@@ -1601,7 +1613,7 @@ window.DRxPathwayData = {
           "title": "Dyshim për hipertension rezistent?",
           "body": "Në ordinancë, sistolik ≥140 ose diastolik ≥90 {mmHg} pavarësisht {lifestyle|masave të jetesës} dhe {trio|tri barnave në dozat maksimale të toleruara}.",
           "chapter": "resistant",
-          "details": "Në {eGFR} <30 mL/min/1,73 m² nevojitet diuretik i ansës i titruar në mënyrë të përshtatshme për të përcaktuar rezistencën.",
+          "details": "Në {eGFR} <30 mL/min/1,73 m² nevojitet diuretik i ansës (furosemid), i titruar në mënyrë të përshtatshme për të përcaktuar rezistencën.",
           "refs": [
             "§7.5",
             "Tab. 10",
@@ -1639,7 +1651,7 @@ window.DRxPathwayData = {
         {
           "id": "renal",
           "kind": "decision",
-          "title": "Plotësohen kushtet për spironolakton?",
+          "title": "Plotësohen kushtet për MRA (spironolakton)?",
           "body": "{eGFR} ≥30 mL/min/1,73 m² dhe {K|K⁺} ≤4,5 mmol/L. Verifiko kundërindikacionet dhe ndërveprimet.",
           "chapter": "resistant",
           "details": "",
@@ -1652,7 +1664,7 @@ window.DRxPathwayData = {
           "id": "labs",
           "kind": "caution",
           "title": "Plotëso analizat para vendimit",
-          "body": "Mat kaliumin dhe vlerëso funksionin renal. Pa këto vlera, përshtatshmëria për spironolakton mbetet e papërcaktuar.",
+          "body": "Mat kaliumin dhe vlerëso funksionin renal. Pa këto vlera, përshtatshmëria për {MRA} mbetet e papërcaktuar.",
           "chapter": "resistant",
           "details": "",
           "refs": [
@@ -1662,8 +1674,8 @@ window.DRxPathwayData = {
         {
           "id": "add",
           "kind": "therapy",
-          "title": "Shto spironolakton në dozë të ulët",
-          "body": "Shto {MRA|spironolakton} në dozë të ulët. Kontrollo elektrolitet dhe funksionin renal shpejt pas fillimit dhe shpesh në vazhdim.",
+          "title": "Shto MRA (spironolakton) në dozë të ulët",
+          "body": "Shto {MRA} në dozë të ulët. Kontrollo elektrolitet dhe funksionin renal shpejt pas fillimit dhe shpesh në vazhdim.",
           "chapter": "resistant",
           "details": "Rreziku i hiperkalemisë rritet me {ACEi} ose {ARB}. Verifiko nëse indikacioni mbulohet nga autorizimi i produktit konkret.",
           "refs": [
@@ -1687,7 +1699,7 @@ window.DRxPathwayData = {
           "id": "alternative",
           "kind": "caution",
           "title": "Provo bar tjetër",
-          "body": "Nuk e toleron spironolaktonin? Jep eplerenon. Mund të shtosh edhe {beta|beta-bllokues}, nëse nuk e merr.",
+          "body": "Nuk e toleron {MRA}? Jep MRA (eplerenon). Mund të shtosh edhe {beta|beta-bllokues}, nëse nuk e merr.",
           "chapter": "resistant",
           "details": "Antagonistët steroidë të receptorit mineralokortikoid kundërindikohen në {eGFR} <30 mL/min/1,73 m². Kontrollo kaliumin dhe kundërindikacionet përpara çdo zgjedhjeje.",
           "refs": [
@@ -1699,8 +1711,8 @@ window.DRxPathwayData = {
         {
           "id": "refer",
           "kind": "caution",
-          "title": "Mos jep spironolakton",
-          "body": "Kaliumi është i lartë? Shto {beta|beta-bllokues}. {eGFR} është <30? Zëvendëso indapamidin me diuretik të ansës.",
+          "title": "Mos jep MRA (spironolakton)",
+          "body": "Kaliumi është i lartë? Shto {beta|beta-bllokues}. {eGFR} është <30? Zëvendëso {TZD|diuretikun} me diuretik të ansës (furosemid).",
           "chapter": "resistant",
           "details": "",
           "refs": [
@@ -1989,12 +2001,12 @@ window.DRxPathwayData = {
         },
         "trio": {
           "title": "Kombinimi i trefishtë",
-          "body": "Një frenues i enzimës konvertuese të angiotenzinës ose një bllokues i receptorit të angiotenzinës, bashkë me bllokues dihidropiridinik të kanaleve të kalciumit dhe diuretik tiazidik ose të ngjashëm. Në filtracion glomerular <30 mL/min/1,73 m², për vlerësimin e rezistencës nevojitet diuretik i ansës i titruar siç duhet. ESC 2024 · §7.5, Tab. 10, Fig. 18.",
+          "body": "ACEi ose ARB, bashkë me CCB dhe diuretik tiazidik ose të ngjashëm (indapamid). Në filtracion glomerular <30 mL/min/1,73 m², për vlerësimin e rezistencës nevojitet diuretik i ansës (furosemid), i titruar siç duhet. ESC 2024 · §7.5, Tab. 10, Fig. 18.",
           "url": "https://doi.org/10.1093/eurheartj/ehae178"
         },
         "eGFR": {
           "title": "Shkalla e vlerësuar e filtrimit glomerular",
-          "body": "Tregues i funksionit renal në mL/min/1,73 m². Përdoret në zgjedhjen e diuretikut dhe vlerësimin e rrezikut të hiperkalemisë. ESC 2024 · §7.4.3, §9.13.3.",
+          "body": "Tregues i funksionit renal në mL/min/1,73 m². Përdoret në zgjedhjen e diuretikut (indapamid ose furosemid) dhe vlerësimin e rrezikut të hiperkalemisë. ESC 2024 · §7.4.3, §9.13.3.",
           "url": "https://doi.org/10.1093/eurheartj/ehae178"
         },
         "pseudo": {
@@ -2004,7 +2016,7 @@ window.DRxPathwayData = {
         },
         "K": {
           "title": "Kaliumi në gjak",
-          "body": "Në hipertension rezistent, spironolaktoni kufizohet te personat me kalium ≤4,5 mmol/L dhe filtracion glomerular të vlerësuar ≥30 mL/min/1,73 m². Rritja e kaliumit mund të jetë e rrezikshme. ESC 2024 · §9.13.3.",
+          "body": "Në hipertension rezistent, MRA kufizohet te personat me kalium ≤4,5 mmol/L dhe filtracion glomerular të vlerësuar ≥30 mL/min/1,73 m². Rritja e kaliumit mund të jetë e rrezikshme. ESC 2024 · §9.13.3.",
           "url": "https://doi.org/10.1093/eurheartj/ehae178"
         }
       }

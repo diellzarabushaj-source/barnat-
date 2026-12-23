@@ -155,25 +155,25 @@ a.go{position:relative;z-index:1;width:max-content;max-width:100%;text-decoratio
 .cp .examples h2{font-size:22px;margin:8px 0}
 .matrix{background:var(--cp-paper);margin-top:14px;border:1px solid var(--cp-rule);border-radius:14px;overflow:hidden}
 .med-row,.cp .open-drug{display:grid;align-items:center;gap:6px 18px;text-align:left}
-.med-row{grid-template-columns:145px 1fr;padding:13px 18px}
+.med-row{grid-template-columns:225px 1fr;padding:13px 18px}
 .med-row+.med-row{border-top:1px solid var(--cp-rule)}
-.med-row .term{justify-self:start}.med-row small{grid-column:2;font-size:12px}
-.cp .open-drug{grid-template-columns:1.2fr 1fr 1fr auto;min-height:32px;cursor:pointer;color:var(--cp-ink)}
+.med-row>p{font-size:15px;line-height:1.4;color:var(--cp-ink)}.med-row small{grid-column:2;font-size:12px}
+.cp .open-drug{grid-template-columns:1fr 1.5fr auto;min-height:32px;cursor:pointer;color:var(--cp-ink)}
 .open-drug b{color:var(--cp-teal)}.open-drug svg{color:var(--cp-indigo)}
-.cp .hf{margin-top:22px;background:var(--cp-paper);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}
+.cp .hf{margin-top:22px;background:var(--cp-paper);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}.cp .hf>h3{margin-top:0}
 /* The medicines of a step. */
 .give{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:9px 0 7px}
 .give i{font-style:normal;color:var(--cp-sub);font-weight:600}.who{color:var(--cp-ink);font-size:15px;font-weight:560}
 .pair{display:inline-flex;align-items:center;gap:8px}.pair i{flex:none}
 .drug{display:inline-grid;padding:5px 11px 6px;border-radius:9px;background:color-mix(in srgb,var(--cp-teal) 12%,var(--cp-paper));color:var(--cp-teal)}
-.drug b{font-size:15.5px;font-weight:670;white-space:nowrap}.cp .drug small{font-size:13.5px;font-weight:520;color:inherit;overflow-wrap:normal}
-.drug.before{display:inline-flex;align-items:baseline;gap:7px;background:var(--cp-tint);color:var(--cp-sub)}
+.drug b{font-size:15.5px;font-weight:670;line-height:1.25}.drug b span{white-space:nowrap}.cp .drug small{font-size:13.5px;font-weight:520;color:inherit;overflow-wrap:normal}
+.drug.before{background:var(--cp-tint);color:var(--cp-sub)}
+.side .drug{padding-inline:8px}.side .drug b{font-size:15px}
 :is(.all-meds,.all-steps){margin-top:26px}:is(.all-meds,.all-steps) summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px;font-weight:650;list-style:none}:is(.all-meds,.all-steps) summary::-webkit-details-marker{display:none}
 .all-meds.first{margin-top:4px}.all-steps{scroll-margin-top:44px}
 .cp :is(.all-meds,.all-steps) summary svg{transition:transform .2s}:is(.all-meds,.all-steps)[open] summary svg{transform:rotate(90deg)}
 .cp :is(.explain .lead,.indication){font-weight:600;color:var(--cp-ink)}
 /* Dosing: rows that open a full explanation, and one example worked out in figures. */
-.eg{color:var(--cp-sub);font-weight:480}
 .cp .examples h3{font-size:17px;margin:28px 0 0}.cp .examples h3+.muted{margin-top:5px}
 .cp .dose-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px 18px;width:100%;min-height:60px;padding:14px 18px;text-align:left;color:var(--cp-ink);transition:background .16s}
 .dose-row+.dose-row,.pairs+.dose-row{border-top:1px solid var(--cp-rule)}
@@ -223,7 +223,10 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 .refs{display:flex;flex-wrap:wrap;gap:12px}.cp summary{cursor:pointer;font-weight:600;color:var(--cp-indigo)}
 .products a,.local{border-top:1px solid var(--cp-rule);padding-top:13px}.products small{display:block}
 .cp .products>*,.cp .local>*{margin:10px 0}
-#tooltip{position:fixed;max-width:min(375px,90vw);color:white;background:#172141;z-index:1000;padding:12px 15px;border-radius:10px;font-size:13px;pointer-events:none;box-shadow:0 6px 28px #17214129}
+#tooltip{position:fixed;max-width:min(340px,90vw);color:white;background:#172141;z-index:1000;padding:12px 15px 11px;border-radius:10px;font-size:13.5px;line-height:1.42;pointer-events:none;box-shadow:0 6px 28px #17214129}
+#tooltip>*{display:block}#tooltip>*+*{margin-top:4px}#tooltip strong{font-size:15.5px;font-weight:680}
+html[data-theme=dark] #tooltip{background:#263459;border:1px solid #7889bd}
+#tooltip .dose{font-weight:660}#tooltip :is(.long,small){color:#b9c3ea}#tooltip small{margin-top:8px;font-size:12.5px}
 @media(max-width:800px){
   #detail{padding:17px 13px 104px}.cp .flow{padding:0 0 22px}
   .topbar-actions .cp-action span{display:none}.cp-action{padding:4px;min-width:32px}
@@ -234,9 +237,7 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   .cp .notice{font-size:11px}.cp .source{gap:4px}
   .cp .pl-feature .population{font-size:12px}#path-title{font-size:22px}
   .med-row{grid-template-columns:1fr;justify-items:start;gap:4px;padding:13px}.med-row small{grid-column:1}
-  .cp .open-drug{width:100%;grid-template-columns:minmax(0,1fr) auto auto;gap:9px;font-size:13px}
-  .cp .med-row[data-atc^="A10"] .open-drug,.cp .med-row[data-atc="H04AA01"] .open-drug{grid-template-columns:1fr 1fr;gap:5px}
-  .med-row:is([data-atc^="A10"],[data-atc="H04AA01"]) .open-drug strong{grid-column:1/-1}
+  .cp .open-drug{width:100%;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
   .cp .open-drug svg{display:none}.cp .hf{padding:14px}
   .step-row{grid-template-columns:1fr;padding:13px}
   .cp .dose-row{padding:13px;gap:10px}.dose-row .brand{grid-column:1;grid-row:2;justify-self:start}.dose-row svg{grid-row:1/3;grid-column:2}

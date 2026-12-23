@@ -107,7 +107,7 @@
   treat('diuretic','therapy','Alternativë kur CCB nuk tolerohet',
     'Për shembull në edemë, ofro {thiazide|diuretik të ngjashëm me tiazidet}. Rishiko përgjigjen dhe tolerancën.',
     '1.4.36 1.4.38 1.4.39', {'Në objektiv':'target','Pa kontroll':'review'},
-    'Prefero një bar si indapamidi kur nis ose ndryshon diuretikun. Te personat tashmë të kontrolluar mirë me hidroklorotiazid ose bendroflumetiazid, vazhdo trajtimin ekzistues.');
+    'Kur nis ose ndryshon diuretikun, prefero atë të ngjashëm me tiazidet (indapamid). Te personat tashmë të kontrolluar mirë me hidroklorotiazid ose bendroflumetiazid, vazhdo trajtimin ekzistues.');
   treat('addRas','therapy','Hapi 2 · Shto një bar',
     'Kur nuk arrihet objektivi me {ACEi} ose {ARB}, kontrollo {adherence|marrjen e rregullt}. Nëse duhet, shto {CCB} ose {thiazide|diuretik të ngjashëm me tiazidet}.',
     '1.4.40 1.4.41 1.4.44', {'Në objektiv':'target','Pa kontroll':'optimize','Intolerancë':'review'});
@@ -122,7 +122,7 @@
     'Rishiko tolerancën, dozat, {adherence|marrjen e rregullt}, matjet dhe indikacionet shoqëruese para ndryshimit të terapisë.',
     '1.4.31 1.4.40 1.4.44 1.4.47');
   treat('triple','therapy','Hapi 3 · Kombinimi i trefishtë',
-    '({ACEi} ose {ARB}) + {CCB} + {thiazide|diuretik i ngjashëm me tiazidet}. Mos kombino ACEi me ARB.',
+    '{ACEi} ose {ARB}, bashkë me {CCB} dhe {thiazide|diuretik të ngjashëm me tiazidet}. Mos kombino ACEi me ARB.',
     '1.4.34 1.4.45 1.4.46', {'Në objektiv':'target','Pa kontroll':'resistance','Intolerancë':'review'});
   treat('resistance','decision','Rezistencë e konfirmuar?',
     'Mbi objektiv me tre barnat në doza optimale të toleruara. Konfirmo me {ABPM} ose {HBPM}, vlerëso {postural|ortostatizmin} dhe {adherence|marrjen e rregullt}.',
@@ -131,11 +131,11 @@
     'Për {resistant|hipertension rezistent} të konfirmuar shto barin e katërt. Mat së pari {K|kaliumin} dhe funksionin renal.',
     '1.4.48 1.4.49 1.4.51', {'≤4,5 mmol/L':'spirono','>4,5 mmol/L':'blocker','Asnjëri nuk mund të jepet':'refer'},
     'Në vend të barit të katërt NICE lejon edhe këshillimin me specialistin.');
-  treat('spirono','caution','Shqyrto spironolakton në dozë të ulët',
-    'Me {K|kalium} ≤4,5 mmol/L, shqyrto {MRA|spironolaktonin}. Kujdes për hiperkalemi në {eGFR} të ulët. Verifiko indikacionin e produktit.',
+  treat('spirono','caution','Shqyrto MRA (spironolakton) në dozë të ulët',
+    'Me {K|kalium} ≤4,5 mmol/L, shqyrto {MRA}. Kujdes për hiperkalemi në {eGFR} të ulët. Verifiko indikacionin e produktit.',
     '1.4.49 1.4.50', {'Nëse shtohet':'labs'});
   treat('labs','action','Kontroll brenda muajit të parë',
-    'Pas diuretikut shtesë mat {Na|natriumin}, {K|kaliumin} dhe funksionin renal brenda 1 muaji, pastaj sipas nevojës.',
+    'Pas diuretikut shtesë (spironolakton) mat {Na|natriumin}, {K|kaliumin} dhe funksionin renal brenda 1 muaji, pastaj sipas nevojës.',
     '1.4.50 1.4.52', {'Në objektiv':'target','Pa kontroll me 4 barna':'refer'});
   treat('blocker','therapy','Shqyrto një bllokues',
     'Kur kaliumi është >4,5 mmol/L, shqyrto {alpha|alfa-bllokues} ose {beta|beta-bllokues}.',
