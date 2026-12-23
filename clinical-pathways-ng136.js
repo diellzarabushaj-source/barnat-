@@ -21,13 +21,14 @@
   const treat = add.bind(null, 'initiate');
   const follow = add.bind(null, 'target');
 
-  assess('triage','decision','Kërkohet vlerësim specialistik sot?',
+  assess('triage','decision','A ka urgjencë hipertensive?',
     '{severe|Hipertension i rëndë} me {alarm|shenja alarmi}, ose dyshim për {pheo|feokromocitomë} në çdo vlerë të tensionit.',
     '1.5.2 1.5.3', {Po:'today', Jo:'severe'},
-    'Në ordinancë, sistolik ≥180 ose diastolik ≥120 {mmHg} me {retinal|hemorragji retinale}, {disc|papiledemë}, konfuzion të ri, dhimbje gjoksi, shenja të insuficiencës kardiake ose {kidney|dëmtim akut renal}. Simptomat kërcënuese për jetën kërkojnë vlerësim urgjent edhe nën këto pragje.');
-  assess('today','urgent','Referim brenda ditës',
-    'Vlerësim specialistik po sot. Në rrezik për jetën, aktivizo urgjencën pa pritur matje të tjera.',
-    '1.5.2 1.5.3');
+    'Në ordinancë, sistolik ≥180 ose diastolik ≥120 {mmHg} me {retinal|hemorragji retinale}, {disc|papiledemë}, konfuzion të ri, dhimbje gjoksi, shenja të insuficiencës kardiake ose {kidney|dëmtim akut renal}. Simptomat kërcënuese për jetën trajtohen si urgjencë edhe nën këto pragje.');
+  assess('today','urgent','Trajto urgjencën tani',
+    'Gjej organin e prekur dhe ul tensionin sipas tij. Dyshon për {pheo|feokromocitomë}? Mos jep vetëm beta-bllokues.',
+    '1.5.2 1.5.3', {},
+    'NICE kërkon që ky pacient të vlerësohet nga specialisti po atë ditë dhe nuk jep doza. Barnat dhe dozat te pjesa e urgjencës vijnë nga ESC, një përmbledhje e BJA Education dhe SmPC-të.');
   assess('severe','decision','A është tensioni në nivel të rëndë?',
     'Në ordinancë, sistolik ≥180 ose diastolik ≥120 {mmHg}, pa shenjat e mësipërme.',
     '1.5.1 1.5.2', {Po:'organs', Jo:'office'});
@@ -35,17 +36,17 @@
     'Kryej {tests|ekzaminimet} sa më shpejt. Mos e trajto rezultatin e panjohur si mungesë dëmtimi.',
     '1.5.1 1.3.3', {Po:'immediate', Jo:'week', 'Pa rezultat':'pending'});
   assess('pending','caution','Plotëso vlerësimin urgjent',
-    'Kërko {damage|dëmtimin e organeve}. Nëse shfaqen {alarm|shenja alarmi}, nevojitet vlerësim specialistik sot.',
+    'Kërko {damage|dëmtimin e organeve}. Nëse shfaqen {alarm|shenja alarmi}, trajtoje si urgjencë.',
     '1.5.1 1.5.2 1.3.3');
   assess('immediate','caution','Shqyrto fillimin e menjëhershëm',
-    'Në dëmtim të dokumentuar pa kritere referimi po atë ditë, shqyrto trajtimin pa pritur {ABPM} ose {HBPM}.',
+    'Organet janë dëmtuar, por nuk ka shenja alarmi? Shqyrto barnat menjëherë, pa pritur {ABPM} ose {HBPM}.',
     '1.5.1 1.4.29 1.4.31', {'Pas vendimit klinik':'scope'});
   assess('week','action','Rivlerësim brenda 7 ditëve',
     'Përsërit matjen në ordinancë brenda 7 ditëve ose shqyrto {ABPM} dhe siguro kontroll klinik brenda 7 ditëve. Nëse nuk tolerohet, përdor {HBPM}.',
     '1.5.1 1.2.6 1.2.7');
 
   diagnose('office','decision','A është TA në ordinancë ≥140/90?',
-    'Pas {measure|matjes së saktë}, sistolik ≥140 ose diastolik ≥90 {mmHg}. Kjo degë vlen pas përjashtimit të {severe|hipertensionit të rëndë} dhe urgjencës.',
+    'Pas {measure|matjes së saktë}, sistolik ≥140 ose diastolik ≥90 {mmHg}. Ky hap vlen pas përjashtimit të {severe|hipertensionit të rëndë} dhe urgjencës.',
     '1.2.1 1.2.2 1.2.3 1.5.1', {Po:'outside', Jo:'negative'},
     'Përsërit matjen. Kur dy vlerat dallojnë ndjeshëm, mat për herë të tretë. Shëno vlerën më të ulët nga dy matjet e fundit.');
   diagnose('outside','action','Konfirmo jashtë ordinancës',
@@ -62,7 +63,7 @@
   diagnose('workup','action','Vlerëso organet dhe rrezikun',
     '{tests|Analizat dhe ekzaminimet} për të gjithë. Vlerëso {risk|rrezikun kardiovaskular} me matje nga ordinanca dhe këshillo {lifestyle|mënyrën e jetesës}.',
     '1.3.1 1.3.2 1.3.3 1.4.1 1.2.13 1.4.14', {'Përcakto stadin':'initiate'},
-    'Urina për {ACR} dhe hematuri. Në gjak kontrollo {HbA1c}, elektrolitet, kreatininën, {eGFR}, kolesterolin total dhe {HDL}. Ekzamino {fundus|fundusin} dhe bëj {EKG} me 12 derivacione. Nën 40 vjeç ose kur ka dyshim për {secondary|shkak dytësor}, shqyrto vlerësimin specialistik.');
+    'Urina për {ACR} dhe hematuri. Në gjak kontrollo {HbA1c}, elektrolitet, kreatininën, {eGFR}, kolesterolin total dhe {HDL}. Ekzamino {fundus|fundusin} dhe bëj {EKG} me 12 derivacione. Nën 40 vjeç ose kur ka dyshim, kërko {secondary|shkakun dytësor}.');
 
   treat('initiate','decision','Cili stad është konfirmuar?',
     'Pas përjashtimit të urgjencës, krahaso ordinancën me mesataren jashtë saj. Vlerëso {persistent|qëndrueshmërinë} e vlerave të larta.',
@@ -80,16 +81,16 @@
   treat('individual','caution','Vendim individual për stadin 1',
     'Shqyrto barna nën 60 vjeç me rrezik <10%, ose mbi 80 vjeç kur {TA} në ordinancë është mbi 150/90. Vlerëso {frailty|brishtësinë} dhe sëmundjet shoqëruese.',
     '1.4.11 1.4.12 1.4.13 1.4.14', {'Kur zgjidhet bari':'scope','Pa bar':'annual'},
-    'Rreziku 10-vjeçar mund të nënvlerësojë rrezikun gjatë jetës. Për moshën saktësisht 80 vjeç, rekomandimi 1.4.13 nuk vendos prag automatik. Nën 40 vjeç shqyrto vlerësim specialistik për shkaqe dytësore dhe raportin afatgjatë të përfitimit me rrezikun.');
+    'Rreziku 10-vjeçar mund të nënvlerësojë rrezikun gjatë jetës. Për moshën saktësisht 80 vjeç, rekomandimi 1.4.13 nuk vendos prag automatik. Nën 40 vjeç kërko shkaqet dytësore dhe peshoje përfitimin afatgjatë me rrezikun. NICE e këshillon këtë bashkë me specialistin.');
   treat('offer','therapy','Stadi 2 · Ofro trajtim',
     'Për {stage2|stadin 2} të qëndrueshëm, ofro terapi dhe këshillim për {lifestyle|jetesën} në çdo moshë madhore. Individualizo në {frailty|brishtësi} apo shumë sëmundje.',
     '1.4.9 1.4.11 1.4.14', {'Kur pranohet':'scope','Pa bar':'annual'},
-    'Nën 40 vjeç shqyrto vlerësim specialistik për shkaqe dytësore dhe balancën afatgjatë të përfitimit me rrezikun.');
+    'Nën 40 vjeç kërko shkaqet dytësore dhe peshoje përfitimin afatgjatë me rrezikun. NICE e këshillon këtë bashkë me specialistin.');
   treat('scope','decision','Nevojitet udhëzim i veçantë?',
     'Shtatzëni, planifikim ose gjidhënie, diabet tip 1, {CKD|sëmundje kronike renale} ose {CVD|sëmundje kardiovaskulare} me indikacion specifik.',
     '1.4.29 1.4.31 1.4.37', {Po:'special', Jo:'first'});
-  treat('special','caution','Ndiq udhëzimin përkatës',
-    'Shih {preg|shtatzëninë dhe gjidhënien}, {type1|diabetin tip 1}, {renal|veshkat} ose {heart|insuficiencën kardiake}. Mos përdor {ACEi} ose {ARB} në shtatzëni.',
+  treat('special','caution','Zgjidh barin sipas gjendjes',
+    '{preg|Shtatzënia}, {type1|diabeti tip 1}, {renal|veshkat} dhe {heart|insuficienca kardiake} kërkojnë barna të caktuara. Mos përdor {ACEi} ose {ARB} në shtatzëni.',
     '1.4.29 1.4.30 1.4.31 1.4.37', {},
     'Në sëmundje kardiovaskulare, trajto fillimisht indikacionet specifike. Nëse tensioni ende nuk kontrollohet, shqyrto trajtimin shtesë sipas NG136. Për shenja të insuficiencës kardiake shih edhe rekomandimin 1.4.37.');
   treat('first','decision','Hapi 1 · Cili grup përshtatet?',
@@ -127,8 +128,9 @@
     'Mbi objektiv me tre barnat në doza optimale të toleruara. Konfirmo me {ABPM} ose {HBPM}, vlerëso {postural|ortostatizmin} dhe {adherence|marrjen e rregullt}.',
     '1.4.46 1.4.47 1.4.48', {Po:'potassium','Jo ose e paqartë':'review'});
   treat('potassium','decision','Hapi 4 · Sa është kaliumi?',
-    'Për {resistant|hipertension rezistent} të konfirmuar shqyrto specialistin ose barin e katërt. Verifiko {K|kaliumin} dhe funksionin renal.',
-    '1.4.48 1.4.49 1.4.51', {'≤4,5 mmol/L':'spirono','>4,5 mmol/L':'blocker','Specialisti':'refer'});
+    'Për {resistant|hipertension rezistent} të konfirmuar shto barin e katërt. Mat së pari {K|kaliumin} dhe funksionin renal.',
+    '1.4.48 1.4.49 1.4.51', {'≤4,5 mmol/L':'spirono','>4,5 mmol/L':'blocker','Asnjëri nuk mund të jepet':'refer'},
+    'Në vend të barit të katërt NICE lejon edhe këshillimin me specialistin.');
   treat('spirono','caution','Shqyrto spironolakton në dozë të ulët',
     'Me {K|kalium} ≤4,5 mmol/L, shqyrto {MRA|spironolaktonin}. Kujdes për hiperkalemi në {eGFR} të ulët. Verifiko indikacionin e produktit.',
     '1.4.49 1.4.50', {'Nëse shtohet':'labs'});
@@ -138,14 +140,15 @@
   treat('blocker','therapy','Shqyrto një bllokues',
     'Kur kaliumi është >4,5 mmol/L, shqyrto {alpha|alfa-bllokues} ose {beta|beta-bllokues}.',
     '1.4.51 1.4.52', {'Në objektiv':'target','Pa kontroll me 4 barna':'refer'});
-  treat('refer','caution','Këshillim specialistik',
-    'Mund të kërkohet për rezistencë të konfirmuar. Kërkoje nëse tensioni nuk kontrollohet me 4 barna në dozat optimale të toleruara.',
-    '1.4.48 1.4.52');
+  treat('refer','caution','Kërko shkakun',
+    'Tensioni nuk kontrollohet me 4 barna në dozat optimale të toleruara? Kontrollo prapë {adherence|marrjen e barnave}, matjet jashtë ordinancës dhe {secondary|shkaqet dytësore}.',
+    '1.4.48 1.4.52', {},
+    'Në këtë hap NICE kërkon edhe mendimin e specialistit të hipertensionit.');
 
   follow('target','decision','Cili është objektivi i tensionit?',
     'Në {T2|diabet tip 2}, moshë ≥80 vjeç ose simptoma, kontrollo {postural|hipotensionin ortostatik}. Kur rënia është domethënëse ose ka simptoma, përdor matjet në këmbë.',
     '1.4.16 1.4.20 1.4.21 1.4.22', {'Nën 80 vjeç':'young','≥80 vjeç':'older','Veshkat ose tipi 1':'otherTargets'},
-    'Objektivat e zakonshme vlejnë me ose pa sëmundje kardiovaskulare. Në sëmundje kronike renale ose diabet tip 1 zgjidh degën e posaçme. Në shtatzëni shih {preg|NG133}.');
+    'Objektivat e zakonshme vlejnë me ose pa sëmundje kardiovaskulare. Në sëmundje kronike renale ose diabet tip 1 synimi është i veçantë, sipas {ACR}. Në shtatzëni shih {preg|NG133}.');
   follow('young','action','Nën 80 vjeç',
     'Në ordinancë <140/90 {mmHg}. Gjatë zgjimit me {ABPM} ose në {HBPM} <135/85 mmHg. Përjashto rastet me objektiva të posaçme.',
     '1.4.20 1.4.22 1.4.23', {'Ndjekja':'annual'});

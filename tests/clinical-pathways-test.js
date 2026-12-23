@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const core = require('../clinical-pathways-core');
+const acute = require('../clinical-pathways-acute');
 const context = {window:{}};
 vm.runInNewContext(fs.readFileSync(require.resolve('../clinical-pathways-data'),'utf8'),context);
 const data = context.window.DRxPathwayData;
@@ -68,7 +69,6 @@ vm.runInNewContext(fs.readFileSync(require.resolve('../clinical-pathways-sheet')
 for (const g of [esc,nice]) test(g.id+' one caption per node and only hypertension medicines',()=>{
   const layout=context.window.DRxSheets[g.id];
   const ids=Array.from(g.nodes,n=>n.id).sort();
-  assert.deepEqual(Array.from(layout.rows.flat()).sort(),ids);
   assert.deepEqual(Object.keys(layout.caption).sort(),ids);
   for (const caption of Object.values(layout.caption)) {
     assert.ok(caption.trim());
@@ -112,11 +112,10 @@ test('E10 is a separate draft with a complete, connected and referenced sheet',(
   assert.equal(core.approved(dm1,ng17),false);
   const nodes=core.compile(data,ng17);
   const ids=[...nodes.keys()].sort();
-  assert.deepEqual(ng17.sheet.rows.flat().sort(),ids);
   assert.deepEqual(Object.keys(ng17.sheet.caption).sort(),ids);
   for(const n of nodes.values()){
     assert.ok(ng17.sheet.caption[n.id]);
-    for(const ref of n.refs) assert.match(core.reference(ng17,ref),/^https:\/\/www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk)\//);
+    for(const ref of n.refs) assert.match(core.reference(ng17,ref),/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk|diabetes\.org\.uk)|pmc\.ncbi\.nlm\.nih\.gov|mydiabetesmyway\.scot\.nhs\.uk)\//,n.id+' '+ref);
     if (n.kind==='urgent') assert.equal(n.next.length,0);
     if (n.kind==='decision') assert.ok(n.next.length>=2);
   }
@@ -160,6 +159,97 @@ test('E10 checks local evidence for the exact substance, product, strength and f
   }
   assert.equal(data.ks.index.H04AA01,undefined);
 });
+const ng28 = require('../clinical-pathways-ng28');
+const dm2 = data.catalog.find(x=>x.id==='dm2');
+const step=id=>core.compile(data,ng28).get(id);
+test('E11 is a separate draft with a complete, connected and referenced sheet',()=>{
+  assert.equal(dm2.guides[0],ng28.id);
+  for (const q of ['E11','type 2 diabetes','diabeti tip 2','T2DM']) assert.equal(core.match(dm2,q,'Endokrinologji'),true);
+  assert.equal(core.match(dm2,'E10',''),false);
+  assert.equal(core.match(dm1,'E11',''),false);
+  assert.equal(core.approved(dm2,ng28),false);
+  const nodes=core.compile(data,ng28), ids=[...nodes.keys()].sort();
+  assert.deepEqual(Object.keys(ng28.sheet.caption).sort(),ids);
+  for (const n of nodes.values()) {
+    for (const ref of n.refs) assert.match(core.reference(ng28,ref),/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk|gov\.uk|diabetes\.org\.uk)|pmc\.ncbi\.nlm\.nih\.gov)\//,n.id+' '+ref);
+    if (n.kind==='urgent') assert.equal(n.next.length,0);
+    if (n.kind==='decision') assert.ok(n.next.length>=2);
+  }
+  assert.throws(()=>core.compile(data,{...ng28,links:{}}));
+  // One page per chapter: the link opens the page where the recommendation stands.
+  for (const [ref,chapter] of [['1.5.7','Blood-glucose-management'],['1.13.1','Initial-medicines'],['1.20.2','How-to-introduce-medicines'],['1.24.6','Reviewing-medicines'],['1.25.1','Further-medication'],['1.33.1','Insulin-based-treatments'],['1.43.3','Complications']])
+    assert.equal(core.reference(ng28,ref),'https://www.nice.org.uk/guidance/ng28/chapter/'+chapter+'#ng28-'+ref.replaceAll('.','_'));
+  assert.equal(core.reference(ng28,'1.99.1'),null);
+  assert.equal(core.term(data,ng28,'ACEi'),undefined);
+  assert.equal(core.term(data,nice,'metformin'),undefined);
+});
+test('E11 keeps emergencies, comorbidities and unsafe combinations apart',()=>{
+  const go=(id,label)=>step(id).next.find(e=>e.label===label).to;
+  assert.equal(go('triage','Shenja të rënda'),'hospital');
+  assert.equal(go('swallow','Jo'),'rescue');
+  assert.equal(go('type','Po'),'type1');
+  for (const id of ['hospital','rescue','type1','vision']) assert.equal(step(id).next.length,0);
+  assert.match(step('hospital').body,/ketonet.*pothuajse normale/);
+  // Other diseases are asked for before the first medicine.
+  assert.deepEqual(step('other').next.map(e=>e.to).sort(),['first','frail','heart','kidney','weight']);
+  assert.match(step('first').body,/500 mg me darkën.*\n.*2000 mg.*\neGFR nën 30\? Mos e jep/);
+  assert.match(step('kidney').body,/30–44.*1000 mg.*\neGFR 20–29: pa metforminë.*25 mg.*\neGFR nën 20/);
+  assert.match(step('heart').body,/0,25 mg në javë për 4 javë, pastaj 0,5 mg.*\n.*1 mg/);
+  assert.match(step('add').body,/Merr Ozempic ose Mounjaro\? Mos e jep/);
+  assert.match(step('add2').body,/Pioglitazoni nuk jepet në insuficiencë kardiake/);
+  assert.match(step('insulin').body,/Vazhdo metforminën.*\nNdale barnat që jepeshin vetëm për glukozën/);
+  assert.match(step('response').body,/48 mmol\/mol \(6,5%\).*\n.*53 mmol\/mol \(7%\)/);
+  assert.doesNotMatch(JSON.stringify([ng28.sheet.flow,acute.ng28]),/ARNI|Entresto/);
+  for (const m of Object.values(ng28.meds)) for (const field of ['form','indication','start','max','duration','frequency','renal','hepatic','pediatric','contra','interactions','monitor','date','url']) assert.ok(m[field]?.trim(),m.atc+' '+field);
+  assert.deepEqual(ng28.sheet.examples.map(k=>core.term(data,ng28,k).atc).sort(),Object.keys(ng28.meds).sort());
+});
+test('E11 doses agree between the steps, the special cases and the monographs',()=>{
+  const d=ng28.sheet.dosing, items=[...d.cases.items,...d.day.figures];
+  assert.equal(new Set(items.map(i=>i.id)).size,items.length);
+  // A special case stands in one place: a box of the flowchart opens it, or the list under it does.
+  const opened=new Set(boxes(ng28.sheet).map(b=>b.open));
+  for (const i of d.cases.items) assert.notEqual(d.list.includes(i.id),opened.has(i.id),i.id);
+  for (const i of items) {
+    assert.ok(i.title && i.more.length && i.refs.length,i.id);
+    assert.ok((i.short || '').length<70,i.id);
+    for (const r of i.refs) assert.match(core.reference(ng28,r) || '',/^https:\/\//,i.id+' '+r);
+    for (const [head,text] of i.more) {
+      assert.ok(head.trim() && text.trim());
+      for (const t of core.tokens(text)) if (t.key) assert.ok(core.term(data,ng28,t.key)?.url,t.key);
+    }
+  }
+  const text=id=>JSON.stringify(items.find(i=>i.id===id));
+  // 80 kg: 0,1–0,2 units per kg hold the fixed start of 10 units, and each step adds 2.
+  const start=Number(d.day.figures[0].value), raise=Number(d.day.figures[1].value);
+  assert.ok(start>=80*0.1 && start<=80*0.2);
+  assert.match(text('startDose'),/80 kg × 0,1 = 8 njësi\. 80 kg × 0,2 = 16 njësi/);
+  for (const n of [start,start+raise]) assert.match(text('raise'),new RegExp(n+' njësi, glukoza në mëngjes [\\d,]+ mmol/L: kalo në '+(n+raise)));
+  assert.equal(ng28.meds.A10AE04.example.amount,start+' njësi');
+  assert.equal(d.day.doses,undefined);
+  assert.match(d.note,/Nuk është dozë për një pacient/);
+  // The kidney table repeats the monographs.
+  assert.match(text('renal'),/eGFR 30–44.*1000 mg.*50 mg/);
+  assert.match(ng28.meds.A10BA02.renal,/30–44: maksimumi 1000 mg.*<30: e kundërindikuar/);
+  assert.match(ng28.meds.A10BH01.renal,/30–44: 50 mg.*<30 ose dializë: 25 mg/);
+  assert.match(ng28.meds.A10BK03.renal,/<20: mos e fillo/);
+  assert.match(text('together'),/Ozempic\} ose \{tirze\|Mounjaro\} me \{dpp4\|sitagliptinë\}/);
+  assert.match(text('hf'),/Pioglitazoni/);
+});
+test('E11 checks local evidence for modified-release products of the named examples',async()=>{
+  for (const [atc,activeSubstance,pdid,tradeName,strength,form,index] of [
+    ['A10BA02','metformin hydrochloride','751','GLUCOPHAGE XR','500 mg','Prolonged-release tablet',2367],
+    ['A10BK03','Empagliflozin','770','ZINOVIA','10 mg','Film coated tablet',3186],
+    ['A10BB09','Gliclazide','1691','Diab MR','30 mg','Modified-release tablet',3102],
+    ['A10BJ06','Semaglutide','837','Ozempic','0.25 mg','Solution for injection',2517]
+  ]) {
+    const row={atc,activeSubstance,pdid,tradeName,strength,form,qualityStatus:'published'};
+    assert.equal(await core.verifiedRow(data,atc,row),index,tradeName);
+    for (const patch of [{strength:'5 mg'},{form:'Tablet'},{activeSubstance:activeSubstance+'; sitagliptin'},{qualityStatus:'draft'}])
+      assert.equal(await core.verifiedRow(data,atc,{...row,...patch}),null,tradeName);
+  }
+  // Immediate-release metformin has another schedule and is not offered for the XR example.
+  assert.equal(data.ks.index.A10BA02['747'],undefined);
+});
 test('directory covers each specialty and diagnosis once and keeps the source order intact',()=>{
   const ids=data.catalog.map(i=>i.id);
   const all=core.directory(data.catalog);
@@ -168,8 +258,8 @@ test('directory covers each specialty and diagnosis once and keeps the source or
   const chapters=[...new Set(all.map(i=>i.category))];
   assert.equal(chapters.length,10);
   assert.deepEqual(chapters.flatMap(c=>Array.from(core.directory(data.catalog,'',c),i=>i.id)).sort(),Array.from(ids).sort());
-  assert.deepEqual(Array.from(core.directory(data.catalog,'','','diagram'),i=>i.icd),['E10','I10']);
-  assert.equal(core.directory(data.catalog,'tip 2','Endokrinologji','pending').length,1);
+  assert.deepEqual(Array.from(core.directory(data.catalog,'','','diagram'),i=>i.icd),['E10','E11','I10']);
+  assert.equal(core.directory(data.catalog,'tip 2','Endokrinologji','pending').length,0);
   assert.equal(core.directory(data.catalog,'E10','Kardiologji').length,0);
   assert.equal(core.directory(data.catalog,'urgjence').length,4);
   assert.equal(core.directory(data.catalog,'e panjohur').length,0);
@@ -177,36 +267,129 @@ test('directory covers each specialty and diagnosis once and keeps the source or
   assert.deepEqual(data.catalog.map(i=>i.id),ids);
 });
 
-const map = require('../clinical-pathways-map');
 const sheetOf = context.window.DRxSheets;
-const layouts = [[esc,sheetOf.esc],[nice,sheetOf.nice],[ng17,ng17.sheet]];
-for (const [g,layout] of layouts) test(g.id+' mind map keeps every step and link, without overlaps',()=>{
-  const ids=layout.branches.flatMap(b=>b.nodes);
-  assert.deepEqual(Array.from(ids).sort(),Array.from(g.nodes,n=>n.id).sort());
-  const parts=layout.branches.map(b=>map.structure(b,g.edges));
-  const inner=parts.flatMap(p=>p.inner);
-  for (const part of parts) {
-    assert.deepEqual([...part.order].sort(),Array.from(part.branch.nodes).sort());
-    part.order.forEach((id,i)=>{ if (part.parent[id]) assert.ok(part.order.indexOf(part.parent[id])<i); });
+const layouts = [[esc,sheetOf.esc],[nice,sheetOf.nice],[ng17,ng17.sheet],[ng28,ng28.sheet]];
+const all = steps => Array.from(steps).flatMap(b=>[b,...b.side || []]);
+function boxes(layout) { return Array.from(layout.flow).flatMap(part=>all(part.steps)); }
+const lanes = part => part.lanes.flatMap(l=>[...all(l.steps),...l.organs?.items || []]);
+const dosingItems = d => [...d?.lines?.items || [],d?.adjust?.item,d?.meal?.item,...d?.cases.items || []].filter(Boolean);
+const label = text => core.tokens(text).map(t=>t.label).join('');
+const address = (g,r) => Array.isArray(r) ? r[1] : core.reference(g,r);
+for (const [g,layout] of layouts) test(g.id+' flowchart: every step has a box, every question has both answers',()=>{
+  const nodes=core.compile(data,g), items=new Set(dosingItems(layout.dosing).map(i=>i.id)), flow=Array.from(layout.flow);
+  assert.deepEqual(flow.map(p=>p.id),['diagnosis','treatment']);
+  assert.deepEqual([...new Set(boxes(layout).flatMap(b=>b.nodes || []))].sort(),[...nodes.keys()].sort());
+  assert.equal(flow[0].steps[0].type,'start');
+  assert.notEqual(flow[1].steps.at(-1).type,'ask');
+  for (const b of boxes(layout)) {
+    assert.match(b.type,/^(start|ask|do|med|ok|care|red|end)$/,b.title);
+    assert.ok(b.title.length<=36,b.title);
+    assert.ok(label(b.say || '').length<=150,b.title);
+    // Short full sentences, so the box is understood without a click.
+    for (const line of label(b.say || '').split('\n').filter(Boolean)) assert.match(line,/^(?:[^a-zë]|eGFR).*[.?:]$/,b.title+': '+line);
+    for (const t of core.tokens([b.say,...(b.more || []).flat()].join(' '))) if (t.key) assert.ok(core.term(data,g,t.key),t.key);
+    if (b.go) assert.ok(b.go==='acute' || acute[g.id].lanes.some(l=>'acute-'+l.id===b.go),b.go);
+    else if (b.type!=='start') assert.ok(b.nodes?.length || b.more?.length || b.open || b.item,b.title);
+    if (b.open) assert.ok(items.has(b.open),b.open);
+    if (b.item) assert.ok(acute.items[b.item],b.item);
+    if (b.guide) assert.ok(data.catalog.find(i=>i.icd===b.guide[1])?.guides?.length,b.guide[1]);
+    if (b.who) assert.equal(b.who.length,b.give.length);
+    for (const r of b.refs || []) assert.match(address(g,r) || '',/^https:\/\//,b.title+' '+r);
   }
-  // Closed cards, open cards and one very tall card.
-  const title=new Map(g.nodes.map(n=>[n.id,n.title.length]));
-  for (const size of [id=>({w:204,h:50+22*Math.ceil(title.get(id)/20)}),()=>({w:312,h:280}),id=>({w:312,h:id===ids[2]?900:90})]) {
-    const plan=map.arrange(parts,{w:220,h:110},(id,pill)=>pill?{w:130,h:46}:size(id),{w:1200,h:900});
-    const boxes=[...Object.entries(plan.boxes),...Object.entries(plan.pills),['hub',plan.hub]];
-    assert.equal(Object.keys(plan.boxes).length,g.nodes.length);
-    boxes.forEach(([a,p],i)=>{
-      assert.ok(p.x+plan.dx>=0 && p.y+plan.dy>=0 && p.x+plan.dx+p.w<=plan.w+1 && p.y+plan.dy+p.h<=plan.h+1,a);
-      for (const [b,q] of boxes.slice(i+1)) assert.ok(p.x>=q.x+q.w || q.x>=p.x+p.w || p.y>=q.y+q.h || q.y>=p.y+p.h,a+' × '+b);
+  for (const part of flow) for (const b of part.steps) {
+    if (b.type!=='ask') { assert.equal(b.down,undefined,b.title); continue; }
+    assert.match(b.title,/\?$/);
+    assert.match(b.down,/^(Po|Jo)$/,b.title);
+    // The other answer leads aside. A box without an answer is a remark and asks its own question.
+    const aside=b.side.filter(s=>s.when);
+    assert.ok(aside.length && aside.every(s=>s.when===(b.down==='Po' ? 'Jo' : 'Po')),b.title);
+    for (const s of b.side) if (!s.when) assert.match(s.title,/\?/,b.title);
+  }
+});
+test('medicines step by step: one named example with its dose, then the question whether it works',()=>{
+  const steps={esc:5,nice:4,ng17:4,ng28:6};
+  for (const [g,layout] of layouts) {
+    const meds=g.meds || data.meds, list=Array.from(Array.from(layout.flow)[1].steps);
+    assert.equal(list.filter(b=>b.step).length,steps[g.id],g.id);
+    list.forEach((b,i)=>{
+      if (!b.step) return;
+      // Every numbered step but the last is followed by "is the goal reached", with "go on" for yes.
+      const next=list[i+1];
+      if (next.step) {
+        // The one exception: the second medicine of type 2 diabetes does not wait for a result.
+        assert.equal(g.id,'ng28');
+        assert.match(next.say,/^Mos e prit HbA1c/);
+      } else if (list.slice(i+1).some(x=>x.step)) {
+        assert.equal(next.type,'ask',b.title);
+        assert.equal(next.down,'Jo');
+        assert.match(next.side[0].title,/^Vazhdo njësoj$/,b.title);
+      }
     });
-    const drawn=plan.wires.filter(w=>w.from).map(w=>w.from+'>'+w.to);
-    assert.deepEqual(drawn.sort(),Array.from(inner,e=>e.from+'>'+e.to).sort());
-    assert.equal(plan.wires.filter(w=>w.trunk).length,parts.length);
-    assert.ok(plan.wires.every(w=>!/NaN|undefined/.test(w.d)));
-    const known=map.arrange(parts,{w:220,h:110},(id,pill)=>pill?{w:130,h:46}:size(id),{w:1200,h:900},2);
-    assert.equal(known.right,2);
+    for (const b of boxes(layout)) for (const key of [...(b.give || []).flat(),...b.added ? [b.added] : []]) {
+      const c=core.term(data,g,key), m=meds[c.atc];
+      assert.ok(c.eg && (m.example || m.study).amount,key);
+    }
   }
-  assert.ok(g.edges.length>inner.length);
+  // The dose shown for a group is the dose of the medicine that is named.
+  const names={losartan:'Losartan',amlodipinë:'Amlodipine',indapamid:'Indapamide',spironolakton:'Spironolactone',bisoprolol:'Bisoprolol',doksazosin:'Doxazosin'};
+  for (const [,layout] of layouts.slice(0,2)) for (const key of boxes(layout).flatMap(b=>(b.give || []).flat())) {
+    const c=data.classes[key];
+    assert.equal(data.meds[c.atc].name,names[c.eg],key);
+  }
+});
+test('a number in a box stands in the explanation that the box opens',()=>{
+  const numbers=text=>label(text).replace(/(\d)\.(\d)/g,'$1,$2').match(/\d+(?:,\d+)?/g) || [];
+  for (const [g,layout] of layouts) {
+    const nodes=core.compile(data,g), items=new Map(dosingItems(layout.dosing).map(i=>[i.id,i]));
+    const told=b=>JSON.stringify([(b.open ? items.get(b.open) : b.item ? acute.items[b.item] : b).more || '',(b.nodes || []).map(id=>{
+      const n=nodes.get(id);
+      return [n.title,n.body,n.details || '',layout.caption[id]];
+    }),b.go ? acute[g.id] : '']);
+    // The number of a step ("hapi 2") is a place in the chart, not a clinical value.
+    const shown=b=>[b.title,b.say,b.aim,...(b.chips || []).flat()].filter(Boolean).join(' ').replace(/hapi \d/g,'');
+    const check=(b,question,where)=>{
+      const own=b.nodes || b.more || b.open || b.item, said=numbers(told(own ? b : question));
+      for (const n of numbers(shown(b))) assert.ok(said.includes(n),where+' · '+b.title+': '+n);
+    };
+    for (const steps of [...Array.from(layout.flow,p=>p.steps),...acute[g.id].lanes.flatMap(l=>[l.steps,l.organs?.items || []])])
+      for (const b of steps) for (const x of all([b])) if (x.type!=='start') check(x,b,g.id);
+  }
+});
+test('the guides treat: no text sends the patient away instead of telling what to do',()=>{
+  const away=/(^|[^a-zë])(dërgoj?e|dërgoji|refero(je|ji|ni)?|ambulanc[a-zë]*|thirr(ni)? (urgjencën|194|112))(?![a-zë])/i;
+  for (const [g,layout] of layouts) for (const text of [JSON.stringify([g.nodes,g.classes,layout.caption,layout.heads,layout.flow,layout.dosing]),JSON.stringify(acute[g.id])]) assert.doesNotMatch(text,away,g.id);
+  assert.match('Refero po atë ditë.',away);
+  assert.doesNotMatch(JSON.stringify(acute.items)+JSON.stringify(data.terms || data.glossary || ''),away);
+});
+test('emergencies: treatment in order with doses, sources and a calculation that adds up',()=>{
+  assert.deepEqual(Object.fromEntries(layouts.map(([g])=>[g.id,acute[g.id].lanes.map(l=>l.id)])),
+    {esc:['pressure'],nice:['pressure'],ng17:['hypo','dka','sick'],ng28:['hypo','dka','hhs']});
+  for (const [g] of layouts) for (const l of acute[g.id].lanes) {
+    for (const b of all(l.steps)) if (b.more || b.refs) assert.ok(b.more?.length && b.refs?.length,b.title);
+    for (const b of l.steps) if (b.type==='ask') {
+      assert.match(b.title,/\?$/);
+      // An answer without its own text opens the text of its question.
+      assert.ok(b.more?.length && b.refs?.length,b.title);
+    } else if (b.type!=='start') assert.ok(b.more?.length && b.refs?.length,b.title);
+    for (const b of lanes({lanes:[l]})) {
+      for (const [name,address] of b.refs || []) { assert.ok(name); assert.match(address,/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk|diabetes\.org\.uk)|pmc\.ncbi\.nlm\.nih\.gov|mydiabetesmyway\.scot\.nhs\.uk|doi\.org)\//,b.title); }
+      for (const [head,text] of b.more || []) assert.ok(head.trim() && text.trim(),b.title);
+      assert.ok((b.say || '').length<=110,b.title);
+    }
+    for (const o of l.organs?.items || []) assert.ok(o.aim && o.chips.length && o.more.length && o.refs.length,o.title);
+  }
+  const lane=id=>JSON.stringify([...acute.ng17.lanes,...acute.ng28.lanes].find(l=>l.id===id)), kg=80;
+  const says=(id,...parts)=>parts.forEach(p=>assert.ok(lane(id).includes(p),id+': '+p));
+  says('dka','0,1 × 80 kg = '+kg*0.1+' njësi në orë','pra '+kg*0.05+' njësi për 80 kg','Për 80 kg janë '+kg*0.15+'–'+kg*0.3+' njësi','Për 80 kg janë '+kg*0.5+'–'+kg*0.6+' njësi');
+  says('hhs','2 × 145 + 40 + 15 = '+(2*145+40+15)+' mOsm/kg','80 kg × 100 ml = '+kg*100/1000+' litra','0,05 × 80 kg = '+kg*0.05+' njësi në orë','Për 80 kg janë '+kg*0.1+' njësi në orë');
+  says('sick','17 + 6 + 6 + 6 = '+(17+6+6+6)+' njësi','10% e 35 është 3,5','20% e 35 është '+35*0.2+' njësi');
+  // Low potassium comes before insulin, and low glucose is never treated with insulin.
+  const order=acute.ng17.lanes[1].steps.map(b=>b.title);
+  assert.ok(order.indexOf('Fillo lëngjet')<order.indexOf('Sa është kaliumi?') && order.indexOf('Sa është kaliumi?')<order.indexOf('Fillo insulinën në venë'));
+  const organs=JSON.stringify(acute.esc.lanes[0].organs);
+  for (const p of ['20 µg/min = '+20*60/100+' ml në orë','10 µg/min = '+10*60/100+' ml në orë','Për 80 kg janë '+kg*0.25+'–'+kg*0.5+' mg']) assert.ok(organs.includes(p),p);
+  assert.doesNotMatch(JSON.stringify([acute.esc,acute.nice]),/(?<!nifedipinë )nën gjuhë|ARNI|Entresto/i);
+  assert.doesNotMatch(JSON.stringify(acute.ng17),/hipertension|empagliflozinë.*rifillo menjëherë/i);
 });
 test('E10 short text keeps every number of the full text and adds none',()=>{
   const numbers=text=>[...new Set(core.tokens(text).map(t=>t.label).join('').match(/\d+(?:,\d+)?/g) || [])].sort();
@@ -227,7 +410,7 @@ test('hypertension short text adds no number and keeps those of the full text',(
   }
 });
 test('every medicine group names one example from its own formulary',async()=>{
-  for (const [classes,meds] of [[data.classes,data.meds],[ng17.classes,ng17.meds]]) for (const [key,c] of Object.entries(classes)) {
+  for (const [classes,meds] of [[data.classes,data.meds],[ng17.classes,ng17.meds],[ng28.classes,ng28.meds]]) for (const [key,c] of Object.entries(classes)) {
     assert.ok(c.eg,key);
     const m=meds[c.atc];
     // The example beside the name is the medicine whose dose opens. The Albanian spelling differs in c and x.
@@ -256,7 +439,7 @@ test('insulin dosing: every row is explained, referenced and adds up',()=>{
     }
     assert.ok((i.short || '').length<70,i.id);
   }
-  assert.deepEqual(d.lines.items.map(i=>i.id),['first','second','pump','third','emergency']);
+  assert.deepEqual(d.lines.items.map(i=>i.id),['first','second','pump','third']);
   const {basal,meal}=d.day.doses, total=70*0.5;
   assert.equal(basal+3*meal,total);
   assert.equal(basal,Math.floor(total/2));
@@ -268,50 +451,6 @@ test('insulin dosing: every row is explained, referenced and adds up',()=>{
   assert.match(text,/nuk ka renditje zyrtare/);
   assert.match(d.note,/Nuk janë dozë për një pacient/);
   assert.doesNotMatch(text,/hipertension|ACEi/i);
-});
-test('first view: every branch says in full sentences what its own steps say',()=>{
-  const numbers=text=>core.tokens(text).map(t=>t.label).join('').match(/\d+(?:[,/]\d+)*(?:–\d+)?/g) || [];
-  for (const [graph,layout] of layouts) {
-    const nodes=core.compile(data,graph);
-    for (const branch of layout.branches) {
-      assert.ok(branch.brief,branch.id);
-      assert.ok(core.tokens(branch.brief).map(t=>t.label).join('').length<=190,graph.id+' '+branch.id);
-      for (const line of branch.brief.split('\n')) assert.match(line,/^[^a-zë].*[.?]$/,line);
-      for (const t of core.tokens(branch.brief)) if (t.key) assert.ok(core.term(data,graph,t.key),t.key);
-      // A number of the short text stands in a step of the branch, so the two cannot drift apart.
-      const said=branch.nodes.map(id=>nodes.get(id).body+' '+(nodes.get(id).details || '')+' '+nodes.get(id).title+' '+layout.caption[id]).join(' ')+' '+JSON.stringify(layout.dosing || '');
-      for (const n of numbers(branch.brief)) for (const part of n.split('/')) assert.ok(said.includes(part),graph.id+' '+branch.id+' '+n);
-    }
-    for (const id of Object.keys(layout.heads)) assert.ok(nodes.has(id),id);
-    for (const label of Object.keys(layout.labels)) assert.ok(graph.edges.some(e=>e.label===label),label);
-    // A question keeps being a question: the answers on its arrows stay true.
-    for (const n of graph.nodes) if (n.next?.some?.(e=>e.label==='Po') || graph.edges.some(e=>e.from===n.id && e.label==='Po')) assert.match(layout.heads[n.id] || n.title,/\?$/,n.id);
-  }
-});
-test('medicines step by step: known steps, one example each, a next step for every failure',()=>{
-  for (const [graph,layout] of layouts) {
-    const nodes=core.compile(data,graph), meds=graph.meds || data.meds, dosing=layout.dosing;
-    const items=dosing ? new Set([...dosing.lines.items,dosing.adjust.item].map(i=>i.id)) : null;
-    layout.ladder.steps.forEach((step,i,all)=>{
-      if (step.open) assert.ok(items.has(step.open),step.open);
-      else {
-        for (const id of [step.node,...step.refs || []]) assert.ok(nodes.has(id),id);
-        for (const [,text] of step.more) for (const t of core.tokens(text)) if (t.key) assert.ok(core.term(data,graph,t.key),t.key);
-      }
-      for (const group of step.give) for (const key of group) {
-        const c=core.term(data,graph,key), m=meds[c.atc];
-        assert.ok(c.eg && (m.example || m.study).amount,key);
-      }
-      if (step.who) assert.equal(step.who.length,step.give.length);
-      if (i<all.length-1) assert.ok(step.ask && step.yes && step.no,step.title);
-      else assert.ok(step.end && !step.ask);
-    });
-  }
-  // The dose shown for a group is the dose of the medicine that is named.
-  for (const layout of [layouts[0][1],layouts[1][1]]) for (const step of layout.ladder.steps) for (const key of step.give.flat()) {
-    const c=data.classes[key], names={losartan:'Losartan',amlodipinë:'Amlodipine',indapamid:'Indapamide',spironolakton:'Spironolactone',bisoprolol:'Bisoprolol',doksazosin:'Doxazosin'};
-    assert.equal(data.meds[c.atc].name,names[c.eg],key);
-  }
 });
 test('text is split into one thought per line without losing a word',()=>{
   const words=text=>text.replace(/[•\s]+/g,' ').trim();

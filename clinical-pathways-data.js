@@ -16,6 +16,8 @@ window.DRxPathwayData = {
     },
     {
       "id": "dm2",
+      "guides": ["ng28"],
+      "aliases": "type 2 diabetes T2D T2DM DM2 diabeti tip 2",
       "title": "Diabeti mellitus tip 2",
       "icd": "E11",
       "category": "Endokrinologji",
@@ -309,7 +311,7 @@ window.DRxPathwayData = {
     },
     "pheo": {
       "title": "Feokromocitoma",
-      "body": "Tumor i rrallë i gjëndrës mbiveshkore që mund të shoqërohet me luhatje të tensionit, dhimbje koke, palpitacione, zbehje ose djersitje. Dyshimi kërkon vlerësim specialistik po atë ditë.",
+      "body": "Tumor i rrallë i gjëndrës mbiveshkore që mund të shoqërohet me luhatje të tensionit, dhimbje koke, palpitacione, zbehje ose djersitje. Vlerësohet po atë ditë. Beta-bllokuesi nuk jepet vetëm.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_3"
     },
     "postural": {
@@ -384,17 +386,17 @@ window.DRxPathwayData = {
     },
     "disc": {
       "title": "Papiledema",
-      "body": "Ënjtje e diskut të nervit optik. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "body": "Ënjtje e diskut të nervit optik. Në hipertension të rëndë është shenjë urgjence dhe trajtohet po atë ditë.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
     },
     "kidney": {
       "title": "Dëmtimi akut i veshkave",
-      "body": "Përkeqësim i papritur i funksionit të veshkave. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "body": "Përkeqësim i papritur i funksionit të veshkave. Në hipertension të rëndë është shenjë urgjence dhe trajtohet po atë ditë.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
     },
     "retinal": {
       "title": "Hemorragjia retinale",
-      "body": "Gjakderdhje në retinë. Në hipertension të rëndë kërkon vlerësim specialistik po atë ditë.",
+      "body": "Gjakderdhje në retinë. Në hipertension të rëndë është shenjë urgjence dhe trajtohet po atë ditë.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
     },
     "frailty": {
@@ -404,7 +406,7 @@ window.DRxPathwayData = {
     },
     "secondary": {
       "title": "Hipertensioni sekondar",
-      "body": "Tension i lartë për shkak të një gjendjeje tjetër ose të barnave. Kur shenjat ose simptomat sugjerojnë një shkak të tillë, konsideroni hetime specialistike.",
+      "body": "Tension i lartë për shkak të një gjendjeje tjetër ose të barnave. Kërkoje kur e sugjerojnë shenjat ose simptomat, p.sh. apne e gjumit, sëmundje e veshkave ose aldosteronizëm.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_2_13"
     },
     "fundus": {
@@ -419,7 +421,7 @@ window.DRxPathwayData = {
     },
     "alarm": {
       "title": "Shenjat e alarmit",
-      "body": "Hemorragji retinale, papiledemë, konfuzion i ri, dhimbje gjoksi, shenja të insuficiencës kardiake ose dëmtim akut renal. Në rrezik për jetën nevojitet urgjenca, pavarësisht tensionit.",
+      "body": "Hemorragji retinale, papiledemë, konfuzion i ri, dhimbje gjoksi, shenja të insuficiencës kardiake ose dëmtim akut renal. Në rrezik për jetën trajtoje si urgjencë, pavarësisht tensionit.",
       "url": "https://www.nice.org.uk/guidance/ng136/chapter/Recommendations#ng136-1_5_2"
     },
     "lifestyle": {
@@ -760,6 +762,52 @@ window.DRxPathwayData = {
       "scope": "Lista e çmimeve përmban numrat e certifikatave të autorizimit. Statusi aktual i autorizimit dhe stoku në farmaci mbeten të pakonfirmuara."
     },
     "index": {
+      "A10BH01": {
+        "630": [2643, "0ef82034653d53febb93a7ca18440e52831c6bdb9d3670601e4fffc543922a49"],
+        "632": [2642, "6847057bb7e74181f3764fe585d5c37d24ef30e3afd4a8e3c0bed27b5a5099d1"],
+        "635": [2641, "090c37429f091397661f94b98d393fb26a66831ca661f9b5c1224a10b57b5012"],
+        "685": [3200, "afc82bc519822a56f413a1a709d37702ee558125f11eb5877518c810729941b3"],
+        "687": [3199, "d6df5c4cea846ba001f07a92784272d06c9f4ba8865c5d1721e4863252018918"],
+        "3602": [2096, "43b8095d42e06d2524d7a29e052b16a8c051a65102e37ed3232cc9c396e98004"],
+        "3871": [671, "54efee5dd4a693fcd6d6ea15db39932f0cc4ad023a14f927b7d91b50dffe1453"],
+        "4392": [1924, "8a0d527b3539b90862fab4993db6e3714f404df513351d5ae32c48db670c78b8"],
+        "4393": [1923, "d475fafe7605f849ceef5c2faa2739ef6691d06cf09dfbf53757df24a555ca1f"]
+      },
+      "A10BK03": {
+        "770": [3186, "5851af461f859a56fc7ce07148b5c450f69d49eaacf60d1049674238cfacd192"],
+        "775": [3185, "2393efa25789023c6a2bc22df86b10ba3bd87ad1709365d64ae0c3f5b8854884"],
+        "2734": [2646, "9ecac3ec74c46091ca155538e384cb7601b6ac83cbd2a2f3ca41cf37047da97c"],
+        "2739": [2645, "86a14bc7c41cde878ea0c4853d7c56e973322b3e87229bc8b1741771a5dac7e7"],
+        "3721": [1505, "330427aa5af8e7230dbca28388c27ad412c2921aad9ab782bc3fc8b8bd6c5ace"],
+        "3722": [1504, "81de028e2fc2002a149e68d6403e0bbdc6c4a56847cbebc05e3b9c145a9b8a03"]
+      },
+      "A10BB09": {
+        "1691": [3102, "96b5f741526a665624a1f30fe81d0ca86cc30443b9ab93335595cf73e1cea8fd"],
+        "4347": [1940, "5cf6b54b3f726323e39f8ddf1dfc4071f4a7792dc6a096cc1bf1c04fe402d1f9"]
+      },
+      "A10BA02": {
+        "677": [3205, "60e8ee1ac34c9adcb79f1808c58b234c2f7b7a19df879c7640da02e4b46911e5"],
+        "751": [2367, "5b73f44a97d3100d4d5f46d8c4304aca249e24c93d7cf9292c6a8137cd03f0db"],
+        "778": [2366, "3b21e622c55b27e02cd01443d1ec6f2df31f6d79b8d05a10e0e14f4066cf3905"],
+        "786": [2365, "feffe3807d1df2c670aef01f34358d3d3476d71883e04303ff86b31fba566fbf"],
+        "8444": [4123, "3bc2df0612d05472a055ebe50d6c18d7c0a3134802cc874da497b2f2765be86a"],
+        "8445": [4122, "2993c0aba4249cfaa6922010ef350e24e7b88ca7eac87491a4268dcd34bbd5bb"]
+      },
+      "A10BJ06": {
+        "837": [2517, "64518b2d9bc18f6a5955500daef0b66d3b1ab1ffcc295f6e0111812a7c4223f2"],
+        "839": [2516, "07e1e50c2d2d7c2b214421884451bd6593171b309b9afe6f384a8bca8000d972"],
+        "840": [2515, "144bd4726a0f047ce137d8b74c2fcc291ef2a1ae02256270b2971f0fa383dd6c"]
+      },
+      "A10BG03": {
+        "1696": [3101, "df9685934de87a3452dfcec4b3f08a25bcccfef66e3cc1e469e385554a38c76b"],
+        "1699": [3100, "2161fdc408177f1fd5fab475299e2181a0067ca78723c325e33fd94b61b0545c"]
+      },
+      "A10BX16": {
+        "6810": [3552, "1d74a8e95caa0309725161a468825fddda745f16d236f8e9de37fe97a6f4623f"],
+        "6811": [3551, "465fb7f0ae4efd28e0dff2156aa65434c6076db3902c7b0b5274f9738a509de3"],
+        "6812": [3550, "d76ab6eee7dcb8762d1bdb96d20a61b0e4a584b0ba4caf233995f3b0b4840237"],
+        "6813": [3549, "8f37623cd2952e1d71a1050d2c798aae281813a2289d949198865ecce13ef405"]
+      },
       "A10AB05": {
         "844": [2510, "6fc64ebbba92964ec86c4a3c7ba8544568550763cce9dd8024f9426619e0407d"]
       },
@@ -1238,7 +1286,7 @@ window.DRxPathwayData = {
           "title": "Dyshim për emergjencë?",
           "body": "Nëse {TA} sistolik është ≥180 ose diastolik ≥110 {mmHg}, përjashto menjëherë {acute|dëmtimin akut të organeve}. Kërko {alarm|shenja alarmi} në çdo vlerë.",
           "chapter": "start",
-          "details": "Dhimbja e gjoksit, vështirësia në frymëmarrje, deficiti i ri neurologjik, ndryshimet e shikimit ose të vetëdijes kërkojnë vlerësim urgjent. Mos prit konfirmimin ambulator kur dyshohet emergjencë.",
+          "details": "Dhimbja e gjoksit, vështirësia në frymëmarrje, deficiti i ri neurologjik, ndryshimet e shikimit ose të vetëdijes mund të tregojnë dëmtim akut të organeve. Kërkoje menjëherë. Mos prit holterin.",
           "refs": [
             "§5.3.2",
             "§10.1",
@@ -1248,8 +1296,8 @@ window.DRxPathwayData = {
         {
           "id": "urgent",
           "kind": "urgent",
-          "title": "Vlerësim i menjëhershëm në spital",
-          "body": "Aktivizo urgjencën. Në emergjencë hipertensive, ulja e tensionit kërkon trajtim të kujdesshëm sipas organit të prekur dhe monitorim të afërt.",
+          "title": "Trajto urgjencën tani",
+          "body": "Gjej organin e prekur. Ul {TA|tensionin} me bar në venë, sipas organit, me matje të vazhdueshme. Mos e ul shpejt ose tepër.",
           "chapter": "start",
           "details": "",
           "refs": [
@@ -1352,7 +1400,7 @@ window.DRxPathwayData = {
           "id": "pending",
           "kind": "caution",
           "title": "Plotëso matjet",
-          "body": "Siguro matje të vlefshme brenda afatit për nivelin e tensionit. Nëse shfaqen {alarm|shenja alarmi}, kërko vlerësim urgjent.",
+          "body": "Siguro matje të vlefshme brenda afatit për nivelin e tensionit. Nëse shfaqen {alarm|shenja alarmi}, trajtoje si urgjencë.",
           "chapter": "start",
           "details": "",
           "refs": [
@@ -1394,8 +1442,8 @@ window.DRxPathwayData = {
         {
           "id": "special",
           "kind": "caution",
-          "title": "Përshtat terapinë sipas gjendjes",
-          "body": "Ndiq kapitullin përkatës dhe kërko këshillim specialistik sipas nevojës. Shmang {ACEi} dhe {ARB} në shtatzëni.",
+          "title": "Zgjidh barin sipas gjendjes",
+          "body": "Shtatzënia, zemra, insulti dhe veshkat kërkojnë barna të caktuara. Shmang {ACEi} dhe {ARB} në shtatzëni.",
           "chapter": "baseline",
           "details": "Në transplant renal ose filtracion shumë të ulët, cakto objektiv individual. Kur ka indikacion specifik si angina, infarkti i kaluar, insuficienca kardiake sistolike ose kontrolli i frekuencës kardiake, vlerëso shtimin e një beta-bllokuesi në çdo hap.",
           "refs": [
@@ -1565,7 +1613,7 @@ window.DRxPathwayData = {
           "id": "verify",
           "kind": "decision",
           "title": "Rezistencë e konfirmuar?",
-          "body": "Refero për vlerësim specialistik. Konfirmo me {ABPM} ose {HBPM}, kontrollo {adherence|marrjen e barnave} dhe përjashto {pseudo|pseudorezistencën} dhe {secondary|shkaqet dytësore}.",
+          "body": "Konfirmo me {ABPM} ose {HBPM}, kontrollo {adherence|marrjen e barnave} dhe përjashto {pseudo|pseudorezistencën} dhe {secondary|shkaqet dytësore}.",
           "chapter": "resistant",
           "details": "",
           "refs": [
@@ -1614,8 +1662,8 @@ window.DRxPathwayData = {
         {
           "id": "add",
           "kind": "therapy",
-          "title": "Shqyrto shtesën me specialistin",
-          "body": "Shqyrto {MRA|spironolakton} në dozë të ulët. Kontrollo elektrolitet dhe funksionin renal shpejt pas fillimit dhe shpesh në vazhdim.",
+          "title": "Shto spironolakton në dozë të ulët",
+          "body": "Shto {MRA|spironolakton} në dozë të ulët. Kontrollo elektrolitet dhe funksionin renal shpejt pas fillimit dhe shpesh në vazhdim.",
           "chapter": "resistant",
           "details": "Rreziku i hiperkalemisë rritet me {ACEi} ose {ARB}. Verifiko nëse indikacioni mbulohet nga autorizimi i produktit konkret.",
           "refs": [
@@ -1627,7 +1675,7 @@ window.DRxPathwayData = {
           "id": "monitor",
           "kind": "end",
           "title": "Vazhdo ndjekjen e afërt",
-          "body": "Përsërit shpesh kontrollet e kaliumit dhe funksionit renal. Ndiq presionin, simptomat dhe tolerancën bashkë me specialistin.",
+          "body": "Përsërit shpesh kontrollet e kaliumit dhe funksionit renal. Ndiq presionin, simptomat dhe tolerancën.",
           "chapter": "resistant",
           "details": "",
           "refs": [
@@ -1638,8 +1686,8 @@ window.DRxPathwayData = {
         {
           "id": "alternative",
           "kind": "caution",
-          "title": "Rishiko alternativat me specialistin",
-          "body": "Në intolerancë ndaj spironolaktonit shqyrto eplerenon vetëm nëse është i përshtatshëm. Mund të shqyrtohet beta-bllokues nëse nuk është përfshirë.",
+          "title": "Provo bar tjetër",
+          "body": "Nuk e toleron spironolaktonin? Jep eplerenon. Mund të shtosh edhe {beta|beta-bllokues}, nëse nuk e merr.",
           "chapter": "resistant",
           "details": "Antagonistët steroidë të receptorit mineralokortikoid kundërindikohen në {eGFR} <30 mL/min/1,73 m². Kontrollo kaliumin dhe kundërindikacionet përpara çdo zgjedhjeje.",
           "refs": [
@@ -1651,8 +1699,8 @@ window.DRxPathwayData = {
         {
           "id": "refer",
           "kind": "caution",
-          "title": "Alternativë specialistike",
-          "body": "Mos shto spironolakton kur kriteret mungojnë. Zgjidhja varet nga funksioni renal, kaliumi, sëmundjet shoqëruese dhe toleranca.",
+          "title": "Mos jep spironolakton",
+          "body": "Kaliumi është i lartë? Shto {beta|beta-bllokues}. {eGFR} është <30? Zëvendëso indapamidin me diuretik të ansës.",
           "chapter": "resistant",
           "details": "",
           "refs": [
@@ -1866,7 +1914,7 @@ window.DRxPathwayData = {
         },
         "acute": {
           "title": "Dëmtimi akut i organeve",
-          "body": "Shembuj janë ishemia akute e zemrës, diseksioni i aortës, insuficienca kardiake akute, encefalopatia dhe përkeqësimi akut renal. Kërko vlerësim të menjëhershëm. ESC 2024 · §10.1.1.",
+          "body": "Shembuj janë ishemia akute e zemrës, diseksioni i aortës, insuficienca kardiake akute, encefalopatia dhe përkeqësimi akut renal. Kërkoji menjëherë. ESC 2024 · §10.1.1.",
           "url": "https://doi.org/10.1093/eurheartj/ehae178"
         },
         "alarm": {

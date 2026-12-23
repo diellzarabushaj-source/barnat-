@@ -16,8 +16,11 @@
     'NHS · Diagnoza':'https://www.nhs.uk/conditions/type-1-diabetes/symptoms/',
     'NHS · Hipoglikemia':'https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/',
     'NHS · DKA':'https://www.nhs.uk/conditions/diabetic-ketoacidosis/',
+    'Konsensusi 2024 · Ketoacidoza':'https://pmc.ncbi.nlm.nih.gov/articles/PMC11343900/',
+    'JBDS 2023 · Hipoglikemia':'https://www.diabetes.org.uk/sites/default/files/2023-03/JBDS%2001%20Hypo%20Guideline%20with%20qr%20code.pdf',
+    'NG242 · Retinopatia':'https://www.nice.org.uk/guidance/ng242/chapter/Recommendations',
     'NG17 · Ndryshimet':'https://www.nice.org.uk/guidance/ng17/chapter/update-information',
-    'NG19 · 1.3.3':foot+'1_3_3', 'NG19 · 1.4.1':foot+'1_4_1', 'NG19 · 1.4.2':foot+'1_4_2',
+    'NG19 · 1.3.3':foot+'1_3_3', 'NG19 · 1.4.1':foot+'1_4_1', 'NG19 · 1.4.2':foot+'1_4_2', 'NG19 · 1.6':foot+'1_6_1',
     'SmPC · Semglee':smpc(100785), 'SmPC · NovoRapid':smpc(7920), 'SmPC · GlucaGen':smpc(1289),
     'SmPC · Tresiba':smpc(2944), 'SmPC · Toujeo':smpc(10277), 'SmPC · NovoMix 30':smpc(1600), 'SmPC · Glucophage':smpc(987),
     'NICE TA151 · Pompa':'https://www.nice.org.uk/guidance/ta151/chapter/1-Guidance',
@@ -94,9 +97,9 @@
   const term = (title,body,ref) => ({title,body,url:links[ref] || nice(ref)});
   const terms = {
     hypo:term('Hipoglikemia','Djersitje, uri, dridhje ose konfuzion. Në formë të rëndë mund të ketë konvulsione ose humbje të vetëdijes. Kontrollo glukozën nëse mundesh.','NHS · Hipoglikemia'),
-    DKA:term('Ketoacidoza diabetike','Mungesa e insulinës çon në grumbullim të ketoneve. Dhimbja e barkut, të vjellat, frymëmarrja e thellë, era frutore e frymës ose përgjumja kërkojnë vlerësim urgjent në këtë kontekst.','NHS · DKA'),
-    ketones:term('Ketonet në gjak','Sipas NHS, nën 0,6 mmol/L zakonisht është normale. Me 0,6–1,5 mmol/L rimate pas 2 orësh nëse pacienti ndihet mirë. Nëse nuk ndihet mirë kërko ndihmë tani. Pragjet janë për orientim, jo për konfirmimin e ketoacidozës.','NHS · DKA'),
-    sick:term('Plani gjatë sëmundjes','Kontrollo glukozën dhe ketonet. Mos e ndërprit insulinën bazale edhe pa ushqim. Ndrysho dozat vetëm sipas planit të dakorduar dhe kontakto ekipin në paqartësi.','NHS · DKA'),
+    DKA:term('Ketoacidoza diabetike','Mungesa e insulinës çon në grumbullim të ketoneve. Dhimbja e barkut, të vjellat, frymëmarrja e thellë, era frutore e frymës ose përgjumja e bëjnë të mundshme në këtë kontekst.','NHS · DKA'),
+    ketones:term('Ketonet në gjak','Sipas NHS, nën 0,6 mmol/L zakonisht është normale. Me 0,6–1,5 mmol/L rimate pas 2 orësh nëse pacienti ndihet mirë. Nëse nuk ndihet mirë, vlerësoje për ketoacidozë. Pragjet janë për orientim, jo për konfirmimin e saj.','NHS · DKA'),
+    sick:term('Plani gjatë sëmundjes','Kontrollo glukozën dhe ketonet. Mos e ndërprit insulinën bazale edhe pa ushqim. Insulina e shpejtë shtohet sipas ketoneve.','NHS · DKA'),
     antibodies:term('Autoantitrupat specifikë të diabetit','Rezultatet negative të rreme janë më të rralla në diagnozë. Matja sasiore e dy autoantitrupave të ndryshëm e ul këtë rrezik.','1.1.4'),
     peptide:term('Peptidi C','Ndihmon në vlerësimin e prodhimit vetjak të insulinës. Matet pa agjërim bashkë me glikeminë kur klasifikimi mbetet i paqartë dhe autoantitrupat janë negativë.','1.1.6'),
     carbs:term('Numërimi i karbohidrateve','Trajnimi për vlerësimin e karbohidrateve në vakte është pjesë e edukimit të strukturuar për përdorimin e insulinës.','1.4.1'),
@@ -109,101 +112,89 @@
     eGFR:term('Filtrimi glomerular i vlerësuar','Tregues i funksionit të veshkave. Vlerësoje bashkë me albuminurinë.','1.14.8'),
     TSH:term('Hormoni stimulues i tiroides','Matet çdo vit për të vlerësuar funksionin e tiroides.','1.14.34')
   };
-  const nodes = [], edges = [], rows = [], caption = {}, chapters = [];
+  const nodes = [], edges = [], caption = {}, chapters = [];
   let chapter;
   function section(id,label) {
     chapter=id;
     chapters.push({id,label});
   }
-  function row(...ids) { rows.push(ids); }
   function add(id,kind,title,body,details,refs,next={}) {
     nodes.push({id,chapter,kind,title,body,details,refs:refs.split('|')});
     for (const [label,to] of Object.entries(next)) edges.push({from:id,label,to});
   }
 
   section('triage','Urgjenca');
-  row('triage');
   add('triage','decision','A ka shenja urgjence?',
-    'Mat glukozën tani. {hypo|Hipoglikemi} <4 mmol/L ose simptoma? Të vjella, frymëmarrje e thellë, konfuzion ose ketone >3 mmol/L në gjak → dysho për {DKA} dhe refero menjëherë.',
-    'Në ulje të vetëdijes kërko ndihmë urgjente. Mos jep asgjë nga goja kur gëlltitja është e pasigurt. Në dyshim për ketoacidozë mos prit rezultatin e ketoneve për referim.',
+    'Mat glukozën tani. {hypo|Hipoglikemi} <4 mmol/L ose simptoma? Të vjella, frymëmarrje e thellë, konfuzion ose ketone >3 mmol/L në gjak → dysho për {DKA} dhe trajtoje menjëherë.',
+    'Mos jep asgjë nga goja kur gëlltitja është e pasigurt. Në dyshim për ketoacidozë fillo lëngjet menjëherë, mos prit rezultatin e ketoneve.',
     '1.9.10|1.9.11|1.10.2|NHS · Hipoglikemia|NHS · DKA|NHS · Diagnoza',
     {'Hipoglikemi':'swallow','Dyshim për DKA':'hospital','Asnjëra':'risk'});
-  row('swallow','hospital','risk');
   add('swallow','decision','A mund të gëlltisë pa rrezik?',
-    'Nëse jo, asgjë nga goja. Kërko ndihmë urgjente.',
+    'Nëse jo, asgjë nga goja. Jep glukozë në venë ose glukagon.',
     'Vlerëso vetëdijen. Në pavetëdije me frymëmarrje normale vendose në pozicion anësor të sigurisë.',
     '1.9.10|1.9.11|NHS · Hipoglikemia',{Po:'oral',Jo:'rescue'});
-  add('hospital','urgent','Urgjencë spitalore tani',
-    'Dyshim për {DKA}, {ketones|ketone} në gjak >3 mmol/L ose në urinë >2+. Mos prit analiza të tjera.',
-    'Kontrollo ketonet kur mundesh pa vonuar transferimin. Shenjat klinike mjaftojnë për dyshim edhe nëse ketonet nuk dihen. Ndiq protokollin spitalor për lëngjet, insulinën intravenoze dhe kaliumin.',
-    '1.10.2|1.10.4|1.10.5|1.10.7|1.10.9|NHS · DKA');
-  add('risk','decision','A duhet kontakt urgjent?',
+  add('hospital','urgent','Trajto ketoacidozën',
+    'Dyshim për {DKA}, {ketones|ketone} në gjak >3 mmol/L ose në urinë >2+. Fillo NaCl 0,9% dhe mat kaliumin. Pastaj jep insulinë në venë, 0,1 njësi/kg në orë.',
+    'Shenjat klinike mjaftojnë për dyshim edhe kur ketonet nuk dihen ende. Mat pH, bikarbonatin, kaliumin dhe kreatininën. Radha e plotë me doza është te pjesa e urgjencës.',
+    '1.10.2|1.10.4|1.10.5|1.10.7|1.10.9|NHS · DKA|Konsensusi 2024 · Ketoacidoza');
+  add('risk','decision','A rrezikon ketoacidozë?',
     'Në sëmundje ose glukozë të lartë mat {ketones|ketonet}. 1,6–3 mmol/L, 0,6–1,5 me gjendje të keqe ose glukozë e lartë që nuk ulet me insulinë?',
-    'Këto janë pragje orientuese të NHS për ketonet në gjak. Nëse kalojnë 3 mmol/L, ketonet urinare janë mbi 2+ ose dyshohet ketoacidozë, dërgo në urgjencë.',
+    'Këto janë pragje orientuese të NHS për ketonet në gjak. Nëse kalojnë 3 mmol/L, ketonet urinare janë mbi 2+ ose dyshohet ketoacidozë, trajtoje si ketoacidozë.',
     '1.10.1|NHS · DKA',{Po:'contact',Jo:'stage'});
-  row('oral','rescue','contact');
   add('oral','therapy','Karbohidrate me veprim të shpejtë',
     'P.sh. një gotë e vogël lëng frutash. Mat sërish glukozën pas 10–15 minutash. Nëse ende <4 mmol/L, përsërit dhe kontrollo pas 10 minutash.',
-    'Vetëm kur gëlltit pa rrezik. Kur simptomat përmirësohen dhe glukoza është mbi 4 mmol/L, jep karbohidrate me veprim më të gjatë ose vaktin e radhës. Në përkeqësim kërko urgjencën.',
-    '1.9.10|NHS · Hipoglikemia');
+    'Vetëm kur gëlltit pa rrezik. Kur simptomat përmirësohen dhe glukoza është mbi 4 mmol/L, jep karbohidrate me veprim më të gjatë ose vaktin e radhës. Nuk ngrihet as pas 3 herësh? Jep glukozë në venë.',
+    '1.9.10|NHS · Hipoglikemia|JBDS 2023 · Hipoglikemia');
   add('rescue','urgent','Hipoglikemi e rëndë',
-    'Asgjë nga goja. Urgjenca tani. Nëse disponohet, {glucagon|glukagon} 1 mg në muskul nga person i trajnuar. Rivlerëso pas 10 minutash.',
-    'Personeli i kualifikuar mund të përdorë glukozë intravenoze. Nëse vetëdija nuk përmirësohet dukshëm pas 10 minutash jepet glukozë intravenoze. Jep karbohidrate sapo gëlltitja të jetë e sigurt dhe mbikëqyr për rikthim.',
-    '1.9.11|NHS · Hipoglikemia|SmPC · GlucaGen');
-  add('contact','urgent','Kontakto ekipin tani',
-    'Kërko vlerësim urgjent edhe me ketone normale nëse glukoza e lartë nuk ulet me insulinë.',
-    'Ndiq {sick|planin gjatë sëmundjes}. Në shenja të ketoacidozës kërko menjëherë urgjencën spitalore.',
-    '1.7.23|NHS · DKA');
+    'Asgjë nga goja. Jep glukozë 20%, 100 ml në venë për 15 minuta. Pa rrugë venoze jep {glucagon|glukagon} 1 mg në muskul. Mat prapë pas 10 minutash.',
+    'Në vend të saj mund të japësh glukozë 10%, 200 ml. Ende nën 4 mmol/L? Përsërite. Jep karbohidrate sapo gëlltitja të jetë e sigurt dhe mbikëqyr për rikthim.',
+    '1.9.11|JBDS 2023 · Hipoglikemia|NHS · Hipoglikemia|SmPC · GlucaGen');
+  add('contact','urgent','Jep insulinë shtesë',
+    'Ketone 1,6–3 mmol/L: jep insulinë të shpejtë, 10% e dozës ditore. Mat prapë glukozën dhe ketonet pas 2 orësh. Insulina bazale nuk ndalet.',
+    'Ndiq {sick|planin gjatë sëmundjes}. Shembull: me 35 njësi në ditë, 10% janë 3–4 njësi. Në shenja të ketoacidozës trajtoje si ketoacidozë, edhe kur glukoza nuk është shumë e lartë.',
+    'NHS Scotland · Ditët e sëmundjes|1.7.23|NHS · DKA');
 
   section('stage','Diagnoza');
-  row('stage');
   add('stage','decision','Dyshim i ri apo diabet i njohur?',
     'Etje, urinim i shpeshtë, lodhje dhe rënie në peshë → kontroll i menjëhershëm i glukozës.',
-    'Te diabeti i njohur, me ketone në gjak 0,6–1,5 mmol/L dhe gjendje të mirë, rimati pas 2 orësh. Nëse ndihet keq kërko vlerësim urgjent.',
+    'Te diabeti i njohur, me ketone në gjak 0,6–1,5 mmol/L dhe gjendje të mirë, rimati pas 2 orësh. Nëse ndihet keq, vlerësoje për ketoacidozë.',
     '1.1.1|NHS · Diagnoza|NHS · DKA',{'Dyshim i ri':'newOnset','Tip 1 i njohur':'existing'});
-  row('newOnset','existing');
-  add('newOnset','action','Refero urgjent te specialisti',
-    'Hiperglikemi me dyshim për tip 1 → vlerësim spitalor zakonisht po atë ditë. Mos vono trajtimin për klasifikimin.',
+  add('newOnset','action','Fillo insulinën sot',
+    'Hiperglikemi me dyshim për tip 1 → mat {ketones|ketonet} dhe fillo insulinën po atë ditë. Mos vono trajtimin për klasifikimin.',
     'Ketoza, humbja e shpejtë në peshë dhe autoimuniteti e mbështesin dyshimin. Mos e përjashto vetëm nga mosha ose pesha. Te personat ≥60 vjeç me diabet të ri dhe humbje peshe vlerëso edhe mundësinë e kancerit të pankreasit.',
     '1.1.1|1.1.2|1.1.9|1.1.10|1.1.13|NHS · Diagnoza',{'Paralelisht':'classify'});
   add('existing','action','Rishiko skemën aktuale',
     'Vaktet, aktiviteti, injeksionet, matjet dhe hipoglikemitë. Mos e ndërprit insulinën bazale gjatë sëmundjes.',
-    'Kontrollo ndryshimet e barnave, funksionin renal, vendet e injektimit dhe problemet me pajisjen. Për pompë ose sistem hibrid ndiq planin e ekipit specialist.',
+    'Kontrollo ndryshimet e barnave, funksionin renal, vendet e injektimit dhe problemet me pajisjen. Kur ka pompë ose sistem hibrid, kontrollo edhe pajisjen.',
     '1.7.21|1.7.22|1.7.23|1.7.24|1.9.14|NHS · DKA',{'Skema e njohur':'education'});
-  row('classify');
   add('classify','decision','A mbetet i paqartë tipi?',
     'Mat {antibodies|autoantitrupat specifikë} në diagnozë. Rezultati negativ nuk e përjashton tipin 1.',
     'Rishiko nëse bëhet fjalë për një nëntip tjetër. Në diagnozën fillestare mos kërko rutinë peptidin C për konfirmim.',
     '1.1.3|1.1.4|1.1.5|1.1.6',{'Po':'uncertain','Tip 1 klinik':'plan'});
-  row('uncertain','plan');
-  add('uncertain','caution','Rivlerësim specialistik',
+  add('uncertain','caution','Shqyrto peptidin C',
     'Me autoantitrupa negativë, shqyrto {peptide|peptidin C} pa agjërim, me glikemi të njëkohshme. Trajtimi nuk pret rezultatin.',
     'Vlera dalluese e peptidit C rritet me kohën nga diagnoza. Rishiko klasifikimin gjatë ndjekjes. Nëse konfirmohet tipi 1, vazhdo planin e tij.',
     '1.1.6|1.1.7|1.1.8|1.1.13',{'Nëse tip 1':'regimen'});
-  add('plan','action','Plani i parë me ekipin',
-    'Fillo kujdesin pa vonesë. Refero për kontroll të retinës dhe vlerëso këmbët që në diagnozë.',
-    'Dakordo përdorimin e insulinës, matjet, ushqimin dhe kontaktin për ndihmë. Rishiko planin sipas nevojës gjatë javëve të para.',
+  add('plan','action','Kontrollo sytë dhe këmbët',
+    'Fillo kujdesin pa vonesë. Kontrollo retinën dhe këmbët që në diagnozë.',
+    'Dakordo përdorimin e insulinës, matjet dhe ushqimin. Rishiko planin sipas nevojës gjatë javëve të para.',
     '1.1.10|1.1.12|1.1.13|1.14.4|NG19 · 1.3.3',{'Trajtimi':'regimen'});
 
   section('regimen','Insulina');
-  row('regimen');
   add('regimen','therapy','Injeksione të shumta bazal–bolus',
     'Insulinë {basal|bazale} + {bolus|analog i shpejtë para vakteve}. Dozat individualizohen. Prek secilën klasë për shembullin.',
     'Në diagnozën e re mos fillo vetëm bazale, vetëm bolus ose përzierje dy herë në ditë. NG17 hoqi renditjen e insulinave bazale në dhjetor 2026. Glargina është shembull i produktit. Verifiko markën, përqendrimin dhe pajisjen.',
     '1.7.1|1.7.2|1.7.6|1.7.9|1.7.10|1.7.11|NG17 · Ndryshimet|SmPC · Semglee|SmPC · NovoRapid',
     {'Plani individual':'education'});
-  row('education');
   add('education','action','Aftësitë për çdo ditë',
     '{carbs|Numërimi i karbohidrateve}, rotacioni i vendeve të injektimit dhe {sick|plani gjatë sëmundjes}. Mos ndërprit bazalen edhe kur nuk ha.',
     'Mëso matjen e glukozës dhe trajtimin e hipoglikemisë që në fillim. Ofro edukim të strukturuar 6–12 muaj pas diagnozës ose më vonë nëse nuk është ofruar.',
     '1.3.1|1.3.2|1.4.1|1.6.25|1.7.19|1.7.23|1.9.10|NHS · DKA',{'Monitorimi':'sensor'});
   section('sensor','Monitorimi');
-  row('sensor');
   add('sensor','decision','Dëshiron dhe mund të përdorë sensor?',
     'Ofro zgjedhje të {CGM} sipas nevojave dhe preferencave.',
     'Ekipi me përvojë ofron trajnim. Rishiko përdorimin e sensorit dhe pengesat praktike.',
     '1.6.10|1.6.11|1.6.12|1.6.14|1.6.16',{Po:'continuous',Jo:'finger'});
-  row('continuous','finger');
   add('continuous','action','Sensor dhe glukometër rezervë',
     '{CGM} në kohë reale ose me skanim. Mbaj shirita për matje nga gishti.',
     'Përdor matjen kapilare kur glukoza ndryshon shpejt, pajisja dështon ose duhet kontrolluar saktësia e sensorit.',
@@ -212,20 +203,17 @@
     'Të paktën 4 herë në ditë, para çdo vakti dhe para gjumit.',
     'Mund të nevojiten matje më të shpeshta, veçanërisht gjatë sëmundjes, aktivitetit fizik ose episodeve të hipoglikemisë.',
     '1.6.19|1.6.20',{'Synimet':'goals'});
-  row('goals');
   add('goals','action','Objektivat për të rriturit',
     'Në zgjim 5–7 mmol/L. Para vakteve të tjera 4–7 mmol/L. Nëse matet ≥90 minuta pas ngrënies, 5–9 mmol/L.',
     'Dakordo objektivin para gjumit sipas vaktit dhe insulinës. Individualizo objektivin e hemoglobinës së glikuar pa shkaktuar hipoglikemi problematike.',
     '1.6.7|1.6.8|1.6.22|1.6.23|1.6.24',{'Rivlerëso':'response'});
-  row('response');
   add('response','decision','Si po ecën trajtimi?',
     '{HbA1c} çdo 3–6 muaj. NICE synon ≤48 mmol/mol (6,5%) nëse është e sigurt. Jepi përparësi parandalimit të hipoglikemisë.',
     'Individualizo synimin sipas punës, aktiviteteve, sëmundjeve shoqëruese dhe historisë së hipoglikemisë. Hipoglikemia akute trajtohet menjëherë.',
     '1.6.1|1.6.6|1.6.7|1.6.8|1.9.8',{'Hipoglikemi':'lows','Në synim':'stable','Jashtë synimit':'variable'});
-  row('lows','stable','variable');
   add('lows','caution','Hipoglikemi të përsëritura',
     'Rishiko dozat, vaktet, aktivitetin dhe {awareness|njohjen e hipoglikemisë}.',
-    'Në njohje të dëmtuar, përforco edukimin dhe shqyrto {pump|pompën} ose sensorin në kohë reale. Nëse vazhdojnë episode të rënda të përsëritura me njohje të dëmtuar, refero në qendër specialistike.',
+    'Në njohje të dëmtuar, përforco edukimin dhe shqyrto {pump|pompën} ose sensorin në kohë reale. Nëse vazhdojnë episode të rënda me njohje të dëmtuar, NICE këshillon trajtim në qendër specialistike.',
     '1.9.1|1.9.2|1.9.8|1.9.9|1.9.14|1.9.15',{'Vazhdojnë':'specialist','Stabilizohet':'annual'});
   add('stable','action','Vazhdo planin',
     'Rishiko matjet, tolerancën dhe nevojat për edukim.',
@@ -233,48 +221,45 @@
     '1.2.5|1.3.8|1.6.1',{'Ndjekja':'annual'});
   add('variable','caution','Kontroll i pamjaftueshëm',
     'Para ndryshimit kontrollo teknikën, vendet e injektimit, vetëmatjet dhe mënyrën e jetesës.',
-    'Rishiko shpërndarjen e dozave me ekipin. Në luhatje të paparashikueshme vlerëso edhe shëndetin mendor, faktorët socialë dhe shkaqet organike.',
+    'Rishiko shpërndarjen e dozave. Në luhatje të paparashikueshme vlerëso edhe shëndetin mendor, faktorët socialë dhe shkaqet organike.',
     '1.6.27|1.7.22|1.7.24|1.7.25',{'Vazhdon':'specialist','Stabilizohet':'annual'});
-  row('specialist');
-  add('specialist','action','Rivlerësim me diabetologun',
-    'Shqyrto {pump|pompën} ose {loop|sistemin hibrid} sipas kritereve. Hipoglikemi të rënda të përsëritura me njohje të dëmtuar → qendër specialistike.',
+  add('specialist','action','Shqyrto pompën',
+    'Shqyrto {pump|pompën} ose {loop|sistemin hibrid} sipas kritereve. Hipoglikemi të rënda që pacienti nuk i dallon mirë → ofro pompë ose sensor në kohë reale.',
     'Sipas NICE, sistemi hibrid është mundësi kur HbA1c ≥58 mmol/mol (7,5%) ose hipoglikemia kufizon rëndë veprimtarinë, pavarësisht menaxhimit optimal me pompë ose monitorim të vazhdueshëm. Kriteret vendore kërkojnë verifikim.',
     '1.7.24|1.7.25|1.9.8|1.9.9',{'Ndjekja':'annual'});
-  row('annual');
   add('annual','action','Kontroll të paktën çdo vit',
     'Tensioni, lipidet, {ACR}, {eGFR}, {TSH}, këmbët, vendet e injektimit dhe {awareness|njohja e hipoglikemisë}. Siguro ndjekjen e retinës.',
     'Vlerëso duhanpirjen, rrezikun kardiovaskular dhe nevojat për edukim. Kontrollo këmbët më shpesh sipas rrezikut. Mos prit vizitën vjetore për shenjat e alarmit.',
     '1.2.5|1.7.21|1.9.1|1.12.2|1.14.4|1.14.5|1.14.8|1.14.34|NG19 · 1.3.3',
     {'Humbje e papritur e shikimit':'vision','Pa këto shenja':'routine','Problem aktiv i këmbës':'foot'});
-  row('vision','routine','foot');
-  add('vision','urgent','Urgjencë okulistike',
-    'Humbja e papritur e shikimit kërkon vlerësim urgjent.',
-    'Vlerësim urgjent edhe për enë të reja në iris, hemorragji para retinës ose në trupin qelqor dhe shkëputje të retinës.',
-    '1.14.6');
+  add('vision','urgent','Humbje e papritur e shikimit',
+    'Mat shikimin në secilin sy. Kontrollo bebëzat dhe fundusin menjëherë.',
+    'Kërko enë të reja në iris, hemorragji para retinës ose në trupin qelqor dhe shkëputje të retinës. Okulisti e trajton po atë ditë me laser, injeksion në sy ose vitrektomi.',
+    '1.14.6|NG242 · Retinopatia');
   add('routine','end','Vazhdo ndjekjen individuale',
     'Dakordo vizitën e radhës dhe kontrollin e {HbA1c} pas 3–6 muajsh.',
     'Vlerëso më shpesh nëse po ndryshon shpejt kontrolli i glukozës.',
     '1.2.5|1.6.1|1.6.2');
-  add('foot','caution','Vlerëso këmbën menjëherë',
-    'Ulçerë me ethe, sepsë ose ishemi, dyshim për infeksion të thellë apo gangrenë → urgjencë spitalore.',
-    'Për çdo problem tjetër aktiv të këmbës diabetike, refero te ekipi përkatës brenda 1 dite pune sipas NICE NG19.',
-    'NG19 · 1.4.1|NG19 · 1.4.2');
+  add('foot','caution','Plagë në këmbë',
+    'Kontrollo pulset, ndjeshmërinë dhe sa e thellë është plaga. Merr mostër nga baza e saj. Fillo antibiotikun dhe hiqe peshën nga plaga.',
+    'Ulçerë me ethe ose sepsë, ishemi, infeksion i thellë apo gangrenë: fillo antibiotikun në venë dhe thirr kirurgun po atë ditë. Për problemet e tjera aktive NICE kërkon ekipin e këmbës diabetike brenda 1 dite pune.',
+    'NG19 · 1.4.1|NG19 · 1.4.2|NG19 · 1.6');
 
-  // Plain wording for the map. The full reference text stays in each step and opens with "i".
+  // Plain wording. The full reference text stays in each step.
   Object.assign(caption,{
-    triage:'Mat glukozën tani.\n{hypo|Hipoglikemi}: <4 mmol/L ose simptoma.\nDyshim për {DKA}, refero menjëherë: të vjella, frymëmarrje e thellë, konfuzion ose ketone >3 mmol/L në gjak.',
-    swallow:'Nëse jo: asgjë nga goja.\nKërko ndihmë urgjente.',
-    hospital:'Dyshim për {DKA}, ose {ketones|ketone} >3 mmol/L në gjak, ose >2+ në urinë.\nMos prit analiza të tjera.',
+    triage:'Mat glukozën tani.\n{hypo|Hipoglikemi}: <4 mmol/L ose simptoma.\nDyshim për {DKA}, trajtoje menjëherë: të vjella, frymëmarrje e thellë, konfuzion ose ketone >3 mmol/L në gjak.',
+    swallow:'Nëse jo: asgjë nga goja.\nJep glukozë në venë ose glukagon.',
+    hospital:'Dyshim për {DKA}, ose {ketones|ketone} >3 mmol/L në gjak, ose >2+ në urinë.\nFillo NaCl 0,9% dhe mat kaliumin.\nPastaj jep insulinë në venë, 0,1 njësi/kg në orë.',
     risk:'I sëmurë ose me glukozë të lartë? Mat {ketones|ketonet}.\nPo, nëse ka një nga këto:\n• ketone 1,6–3 mmol/L\n• ketone 0,6–1,5 mmol/L dhe ndihet keq\n• glukozë e lartë që nuk ulet me insulinë',
     oral:'Jep p.sh. një gotë të vogël lëng frutash.\nMate glukozën pas 10–15 minutash.\nEnde <4 mmol/L? Përsërite dhe kontrollo pas 10 minutash.',
-    rescue:'Asgjë nga goja.\nThirr urgjencën tani.\nNëse ka {glucagon|glukagon}: 1 mg në muskul nga person i trajnuar.\nRivlerëso pas 10 minutash.',
-    contact:'Kërko vlerësim urgjent edhe kur ketonet janë normale, nëse glukoza e lartë nuk ulet me insulinë.',
+    rescue:'Asgjë nga goja.\nJep glukozë 20%, 100 ml në venë për 15 minuta.\nNuk ka venë? Jep {glucagon|glukagon} 1 mg në muskul.\nMate prapë pas 10 minutash.',
+    contact:'Ketone 1,6–3 mmol/L: jep insulinë të shpejtë, 10% e dozës ditore.\nMat prapë glukozën dhe ketonet pas 2 orësh.\nInsulina bazale nuk ndalet.',
     stage:'Etje, urinim i shpeshtë, lodhje dhe rënie në peshë?\nMate glukozën menjëherë.',
-    newOnset:'Glukozë e lartë me dyshim për tip 1: vlerësim në spital, zakonisht po atë ditë.\nMos e vono trajtimin për të sqaruar tipin.',
+    newOnset:'Glukozë e lartë me dyshim për tip 1? Mat {ketones|ketonet} dhe fillo insulinën po sot.\nMos e vono trajtimin për të sqaruar tipin.',
     existing:'Shiko vaktet, aktivitetin, injeksionet, matjet dhe hipoglikemitë.\nMos e ndërprit insulinën bazale gjatë sëmundjes.',
     classify:'Mat {antibodies|autoantitrupat specifikë} në diagnozë.\nRezultati negativ nuk e përjashton tipin 1.',
     uncertain:'Autoantitrupa negativë? Shqyrto {peptide|peptidin C} pa agjërim, bashkë me glikeminë.\nTrajtimi nuk pret rezultatin.',
-    plan:'Fillo kujdesin pa vonesë.\nQë në diagnozë: refero për retinën dhe vlerëso këmbët.',
+    plan:'Fillo kujdesin pa vonesë.\nQë në diagnozë: kontrollo retinën dhe këmbët.',
     regimen:'Insulinë {basal|bazale} + {bolus|analog i shpejtë para vakteve}.\nDoza caktohet për secilin pacient.',
     education:'{carbs|Numërimi i karbohidrateve}, ndërrimi i vendit të injeksionit dhe {sick|plani gjatë sëmundjes}.\nMos e ndërprit bazalen edhe kur nuk ha.',
     sensor:'Ofro {CGM|sensor të glukozës (CGM)} sipas nevojave dhe dëshirës së pacientit.',
@@ -285,36 +270,52 @@
     lows:'Rishiko dozat, vaktet dhe aktivitetin.\nA i dallon pacienti {awareness|shenjat e hipoglikemisë}?',
     stable:'Rishiko matjet, tolerancën dhe nevojat për edukim.',
     variable:'Para se ta ndryshosh planin, kontrollo teknikën, vendet e injektimit, vetëmatjet dhe mënyrën e jetesës.',
-    specialist:'Shqyrto {pump|pompën} ose {loop|sistemin hibrid} sipas kritereve.\nHipoglikemi të rënda të përsëritura që pacienti nuk i dallon mirë: qendër specialistike.',
+    specialist:'Shqyrto {pump|pompën} ose {loop|sistemin hibrid} sipas kritereve.\nHipoglikemi të rënda që pacienti nuk i dallon mirë? Ofro pompë ose sensor në kohë reale.',
     annual:'Tensioni, lipidet, {ACR}, {eGFR} dhe {TSH}.\nKëmbët, vendet e injektimit dhe {awareness|njohja e hipoglikemisë}.\nSiguro ndjekjen e retinës.',
-    vision:'Humbja e papritur e shikimit kërkon vlerësim urgjent.',
+    vision:'Mat shikimin në secilin sy.\nKontrollo bebëzat dhe fundusin menjëherë.',
     routine:'Cakto vizitën e radhës dhe kontrollin e {HbA1c} pas 3–6 muajsh.',
-    foot:'Dërgo në urgjencë spitalore për:\n• ulçerë me ethe, sepsë ose ishemi\n• dyshim për infeksion të thellë\n• gangrenë'
+    foot:'Kontrollo pulset, ndjeshmërinë dhe sa e thellë është plaga.\nMerr mostër nga baza e saj.\nFillo antibiotikun dhe hiqe peshën nga plaga.'
   });
-  const branches = [
-    {id:'alarm',title:'Urgjenca',
-        brief:'Glukoza është nën 4 mmol/L? Jep lëng frutash. Nuk gëlltit? Jep {glucagon|glukagon} dhe thirr urgjencën.\nVjell ose merr frymë thellë? Dërgoje menjëherë në spital.',
-        nodes:['triage','swallow','hospital','risk','oral','rescue','contact']},
-    {id:'diagnosis',title:'Diagnoza',
-        brief:'Etje, urinim i shpeshtë, rënie në peshë dhe glukozë e lartë?\nDërgoje urgjent te specialisti. Mos e vono trajtimin.',
-        nodes:['stage','newOnset','existing','classify','uncertain','plan']},
-    {id:'insulin',title:'Insulina',
-        brief:'Fillo me dy insulina: {basal|Semglee} 1 herë në ditë dhe {bolus|NovoRapid} para çdo vakti.\nSemglee nuk ndalet as kur pacienti nuk ha.',
-        nodes:['regimen','education']},
-    {id:'measuring',title:'Monitorimi',
-        brief:'Glukoza matet me {CGM|sensor} ose nga gishti.\nSynimi është 5–7 mmol/L në zgjim dhe 4–7 para vakteve.',
-        nodes:['sensor','continuous','finger','goals']},
-    {id:'review',title:'Rishikimi',
-        brief:'Mat {HbA1c} çdo 3–6 muaj.\nFunksionon? Vazhdo njësoj.\nNuk funksionon? Kontrollo si injekton, pastaj ndrysho planin.',
-        nodes:['response','lows','stable','variable','specialist']},
-    {id:'yearly',title:'Kontrolli vjetor',
-        brief:'Një herë në vit kontrollo sytë, këmbët, veshkat, tensionin dhe lipidet.',
-        nodes:['annual','vision','routine','foot']}
+  // Two columns of one flowchart. A box names the steps of the graph it stands for.
+  const still = {type:'ask',title:'A erdhi glukoza në synim?',say:'5–7 mmol/L në zgjim dhe 4–7 para vakteve.',nodes:['goals'],down:'Jo',side:[{when:'Po',type:'ok',title:'Vazhdo njësoj',nodes:['stable']}]};
+  const flow = [
+    {id:'diagnosis',title:'Diagnoza',steps:[
+      {type:'start',title:'Dyshim për diabet tip 1'},
+      {type:'ask',title:'A ka shenja urgjence?',say:'Glukozë nën 4, të vjella, frymëmarrje e thellë, konfuzion ose ketone mbi 3 mmol/L.',nodes:['triage'],down:'Jo',
+        side:[{when:'Po',type:'red',title:'Trajto urgjencën tani',say:'Hipoglikemi ose ketoacidozë.',nodes:['swallow','rescue','oral','hospital'],go:'acute'}]},
+      {type:'ask',title:'A janë ketonet 1,6–3 mmol/L?',say:'Ose glukoza e lartë nuk ulet me insulinë.',nodes:['risk'],down:'Jo',
+        side:[{when:'Po',type:'red',title:'Jep insulinë shtesë',say:'10% e dozës ditore, si insulinë e shpejtë. Mat prapë pas 2 orësh.',nodes:['contact'],go:'acute-sick'}]},
+      {type:'ask',title:'A është diabet i ri?',say:'Etje, urinim i shpeshtë, rënie në peshë dhe glukozë e lartë.',nodes:['stage'],down:'Po',
+        side:[{when:'Jo',type:'do',title:'Kontrollo insulinën që merr',say:'Shiko si injekton, si e mat dhe a ka hipoglikemi.\nVazhdo te hapi 2.',nodes:['existing']}]},
+      {type:'do',title:'Fillo insulinën sot',say:'Mat ketonet dhe autoantitrupat. Mos e prit rezultatin për ta filluar trajtimin.',nodes:['newOnset']},
+      {type:'ask',title:'A është i paqartë tipi?',say:'Autoantitrupat negativë nuk e përjashtojnë tipin 1.',nodes:['classify'],down:'Jo',
+        side:[{when:'Po',type:'do',title:'Shqyrto peptidin C',say:'Mate bashkë me glukozën. Insulina vazhdon.',nodes:['uncertain']}]},
+      {type:'do',title:'Kontrollo sytë dhe këmbët',say:'Bëje që në diagnozë, jo pas një viti.',nodes:['plan']}
+    ]},
+    {id:'treatment',title:'Insulina hap pas hapi',steps:[
+      {type:'med',step:true,title:'Fillo me dy insulina',give:[['basal','bolus']],nodes:['regimen'],open:'first',
+        say:'Shembull për 70 kg: 17 njësi Semglee dhe nga 6 njësi NovoRapid para 3 vakteve.',
+        side:[{type:'do',title:'Mësoja pacientit',say:'Injektimin, karbohidratet, hipoglikeminë dhe matjen: me sensor, ose 4 herë në ditë nga gishti.',nodes:['education','sensor','continuous','finger']}]},
+      still,
+      {type:'med',step:true,title:'Rregullo dozën',open:'change',nodes:['goals'],
+        say:'E lartë në mëngjes? Rrite Semglee.\nE lartë para drekës? Rrite NovoRapidin e mëngjesit.\nE ulët? Ule po atë dozë.\nNdrysho 1–4 njësi njëherësh.',
+        side:[{type:'care',title:'Ka hipoglikemi të shpeshta?',say:'Ule dozën së pari. Pyete a i ndien shenjat.',nodes:['lows']}]},
+      {type:'ask',title:'A është HbA1c deri në 6,5%?',say:'Mate çdo 3–6 muaj. Synimi mund të jetë më i butë, kur ka hipoglikemi.',nodes:['response'],down:'Jo',side:[{when:'Po',type:'ok',title:'Vazhdo njësoj',nodes:['stable']}]},
+      {type:'med',step:true,title:'Ndërro insulinën bazale',give:[['ultra']],open:'second',nodes:['variable'],
+        say:'Kontrollo së pari si injekton. Pastaj jep Tresiba në vend të Semglee, sidomos kur ka hipoglikemi natën.'},
+      still,
+      {type:'med',step:true,title:'Shqyrto pompën',open:'pump',nodes:['specialist'],
+        say:'Kur HbA1c mbetet 8,5% ose më lart, ose kur hipoglikemitë ia pengojnë jetën e përditshme.'},
+      {type:'end',title:'Kontrollo një herë në vit',say:'Sytë, këmbët, veshkat, tensionin, lipidet dhe tiroiden.',nodes:['annual','routine'],
+        side:[{type:'red',title:'Humbje e papritur e shikimit',say:'Shiko fundusin tani. Okulisti e trajton sot.',nodes:['vision'],item:'eye'},
+          {type:'red',title:'Plagë në këmbë',say:'Merr mostër, fillo antibiotikun dhe hiqe peshën nga plaga.',nodes:['foot'],item:'foot'}]}
+    ]}
   ];
 
   // How the doses are worked out. Short rows on the page, the full text opens on a click.
   // One fixed example (70 kg) so that every figure can be checked by hand. See docs.
   const dosing = {
+    list:['lunch','switch','technique','third'],
     lines:{items:[
       {id:'first',tag:'Linja e parë',title:'Bazal–bolus',eg:'Semglee + NovoRapid',
         short:'Bazale 1 herë në ditë dhe e shpejtë para çdo vakti.',
@@ -322,7 +323,7 @@
           ['Kujt i jepet','Çdo të rrituri me diabet tip 1, që në diagnozë.\nMos fillo vetëm me bazale, vetëm me të shpejtë ose me përzierje.'],
           ['Çka jepet','• {basal|Bazale}: 1 herë në ditë, çdo ditë në të njëjtën orë\n• {bolus|E shpejtë}: menjëherë para çdo vakti\nNë të njëjtin grup është edhe Apidra (glulizinë).'],
           ['Cila bazale?','NICE i hoqi rekomandimet për zgjedhjen e bazales në dhjetor 2026. Tani nuk ka renditje zyrtare mes tyre.\n• Semglee (glarginë 100): 1 herë në ditë\n• Tresiba (degludek): kur ka hipoglikemi natën, orar të çrregullt ose kur injeksionin e jep dikush tjetër\n• Levemir (detemir): mos e fillo, sepse prodhimi ndalet në fund të dhjetorit 2026'],
-          ['Sa jepet','Shih shembullin për 70 kg, poshtë hapave.']],
+          ['Sa jepet','Shembull për 70 kg: 0,5 × 70 = 35 njësi në ditë.\n• bazale: 17 njësi\n• e shpejtë: nga 6 njësi para 3 vakteve\nMë poshtë shihet si llogaritet.']],
         refs:['1.7.1','1.7.2','1.7.10','1.7.11','NG17 · Ndryshimet','ADA 2026 · Kreu 9']},
       {id:'second',tag:'Linja e dytë',title:'Ndërro insulinën bazale',eg:'Tresiba',
         short:'Kontrollo teknikën. Pastaj ndërro bazalen ose shqyrto pompën.',
@@ -330,7 +331,7 @@
           ['Kur','{HbA1c} mbi synim, ose hipoglikemi që përsëriten.'],
           ['1. Kontrollo para se ta ndryshosh dozën','• teknikën dhe vendet e injektimit\n• si e mat glukozën dhe si i llogarit dozat\n• vaktet dhe mënyrën e jetesës\n• shëndetin mendor dhe problemet sociale'],
           ['2. Ndërro bazalen','Ka hipoglikemi natën ose orar të çrregullt? Shqyrto {ultra|degludekun}.\nKur kalon në Tresiba, shqyrto ulje 20% të dozës.'],
-          ['Nëse nuk mjafton','Shqyrto pompën bashkë me diabetologun.'],
+          ['Nëse nuk mjafton','Shqyrto pompën ose sistemin hibrid.'],
           ['Mos shto SGLT2','Dapagliflozina ose empagliflozina e rrisin rrezikun e {DKA|ketoacidozës} në diabetin tip 1.']],
         refs:['1.7.22','1.7.26','ADA 2026 · Kreu 9','SmPC · Tresiba']},
       {id:'pump',title:'Pompa dhe sistemi hibrid',
@@ -344,17 +345,9 @@
         more:[
           ['Kur','Kur disa injeksione në ditë nuk janë të mundura.\nNuk është fillimi i duhur te diagnoza e re.'],
           ['Çka jepet','Sipas NICE, shqyrto së pari përzierje humane, 2 herë në ditë.\nNëse shkakton hipoglikemi që e pengojnë jetën, provo përzierje analoge si NovoMix 30.'],
-          ['Sa jepet','Nevoja e zakonshme për të gjitha insulinat është 0,5–1,0 njësi/kg/ditë. NovoMix 30 e mbulon krejt ose një pjesë të saj.\nDozën dhe ndarjen i cakton ekipi, sipas glukozës para vakteve.'],
+          ['Sa jepet','Nevoja e zakonshme për të gjitha insulinat është 0,5–1,0 njësi/kg/ditë. NovoMix 30 e mbulon krejt ose një pjesë të saj.\nRregulloje dozën sipas glukozës para vakteve.'],
           ['Kufizimi','Vaktet duhet të jenë çdo ditë në të njëjtën orë dhe me sasi të ngjashme.\nHipoglikemia pasdite ose natën është më e shpeshtë.']],
-        refs:['1.7.2','1.7.13','1.7.14','SmPC · NovoMix 30','ADA 2026 · Kreu 9']},
-      {id:'emergency',tag:'Urgjencë',title:'Hipoglikemi e rëndë',eg:'GlucaGen HypoKit',
-        short:'Glukagon 1 mg në muskul. Thirr urgjencën.',
-        more:[
-          ['Kur','Pacienti nuk gëlltit pa rrezik ose e ka humbur vetëdijen.'],
-          ['Çka jepet','{glucagon|Glukagon} 1 mg në muskul, një dozë, nga person i trajnuar.\nAsgjë nga goja.'],
-          ['Pastaj','Kontrollo pas 10 minutash.\nNuk përgjigjet? Glukozë në venë nga personeli i kualifikuar.\nGëlltit pa rrezik? Jep karbohidrate nga goja.'],
-          ['Ketoacidoza','Nuk trajtohet me këtë skemë.\nKërkon spital dhe insulinë në venë sipas protokollit.']],
-        refs:['1.9.10','1.9.11','1.10.2','SmPC · GlucaGen']}
+        refs:['1.7.2','1.7.13','1.7.14','SmPC · NovoMix 30','ADA 2026 · Kreu 9']}
     ]},
     day:{title:'Sa njësi? Shembull: pacient me 70 kg',
       say:'Pesha × 0,5 jep 35 njësi në ditë. Gjysma është bazale, gjysma tjetër ndahet në 3 vakte.',
@@ -406,13 +399,6 @@
           ['Para se ta rritësh bazalen','Shiko glukozën gjatë natës. Nëse bie natën, mos e rrit.']],
         refs:['ADA 2026 · Kreu 9','1.6.22']}},
     cases:{title:'Kur të duhet më shumë',items:[
-      {id:'sick',title:'Pacienti është i sëmurë',short:'Bazalja nuk ndalet. Mat glukozën dhe ketonet.',
-        more:[
-          ['Gjithmonë','• Mos e ndal bazalen, edhe kur nuk ha\n• Mat glukozën dhe {ketones|ketonet} 4–6 herë në ditë, edhe natën\n• Sëmundje e rëndë ose ketone ≥1,6 mmol/L: çdo 2 orë'],
-          ['Insulinë e shpejtë shtesë, sipas planit me ekipin','• Ketone 1,6–3 mmol/L: 10% e dozës ditore dhe kontakto ekipin\n• Ketone >3 mmol/L: 20% e dozës ditore dhe urgjencë\nLër të paktën 2 orë mes dy dozave.'],
-          ['Shembull','Me 35 njësi në ditë, 10% është 3,5, pra 3–4 njësi. 20% është 7 njësi.'],
-          ['Urgjencë menjëherë','Të vjella, dhimbje e fortë barku, dehidrim, frymëmarrje e thellë ose përgjumje.']],
-        refs:['NHS Scotland · Ditët e sëmundjes','1.7.23','NHS · DKA']},
       {id:'switch',title:'Ndërrohet bazalja',short:'Disa ndërrime kërkojnë më pak njësi.',
         more:[
           ['Sa njësi','• NPH 2 herë në ditë → Semglee: ule 20–30%\n• Toujeo → Semglee: ule rreth 20%\n• Semglee → Toujeo: njësi për njësi, ndonjëherë 10–18% më shumë\n• Bazale tjetër → Tresiba: shqyrto ulje 20%'],
@@ -436,22 +422,8 @@
     source:{title:'Type 1 diabetes in adults: diagnosis and management',version:'NICE NG17',url:base,
       published:'2015-08-26',updated:'2022-08-17',sections:'1.1–1.4, 1.6–1.7, 1.9–1.10, 1.12 dhe 1.14. Ndryshim në dhjetor 2026 për insulinën bazale. NHS për triazhin dhe NG19 për këmbën diabetike.'},
     links,chapters,nodes,edges,classes,meds,terms,
-    sheet:{rows,branches,caption,dosing,doseStep:'regimen',examples:['basal','ultra','bolus','glucagon'],
-      ladder:{title:'Insulina hap pas hapi',intro:'Për çdo hap ka një shembull. Prek hapin për shpjegimin e plotë.',steps:[
-        {open:'first',title:'Fillo me dy insulina',give:[['basal','bolus']],
-          say:'Semglee jepet gjithmonë në të njëjtën orë. NovoRapid jepet menjëherë para vaktit.',
-          ask:'A është glukoza 5–7 mmol/L në zgjim dhe 4–7 para vakteve?',yes:'Vazhdo njësoj.',no:'Rregullo dozën.'},
-        {open:'change',title:'Rregullo dozën',give:[],
-          say:'Glukoza është e lartë në mëngjes? Rrite Semglee. Është e lartë para drekës? Rrite NovoRapidin e mëngjesit. Është e ulët? Ule po atë dozë. Ndrysho 1–4 njësi njëherësh.',
-          ask:'A erdhi glukoza në synim?',yes:'Vazhdo njësoj.',no:'Ndërro insulinën bazale.'},
-        {open:'second',title:'Ndërro insulinën bazale',give:[['ultra']],
-          say:'Kontrollo së pari si injekton. Pastaj shqyrto Tresiba në vend të Semglee, sidomos kur ka hipoglikemi natën.',
-          ask:'A erdhi glukoza në synim?',yes:'Vazhdo njësoj.',no:'Shqyrto pompën.'},
-        {open:'pump',title:'Shqyrto pompën, me diabetologun',give:[],
-          say:'Shqyrtohet kur HbA1c mbetet 8,5% ose më lart, ose kur hipoglikemitë ia pengojnë jetën e përditshme.',
-          end:'Gjatë gjithë kohës: insulina bazale nuk ndalet kurrë.'}]},
-      labels: {'Në synim':'Funksionon','Jashtë synimit':'Nuk funksionon','Paralelisht':'Njëkohësisht','Skema e njohur':'Pastaj','Trajtimi':'Pastaj','Plani individual':'Pastaj','Monitorimi':'Pastaj','Synimet':'Pastaj','Rivlerëso':'Pastaj','Ndjekja':'Pastaj'},
-      heads:{hospital:'Dërgoje menjëherë në spital',risk:'A duhet thirrur ekipi?',oral:'Jep lëng frutash ose sheqer',rescue:'Jep glukagon dhe thirr urgjencën',newOnset:'Dërgoje urgjent te specialisti',existing:'Kontrollo insulinën që merr',classify:'A është i paqartë tipi?',uncertain:'Shqyrto peptidin C',plan:'Fillo trajtimin pa vonesë',regimen:'Fillo me dy insulina',education:'Mësoja pacientit këto',sensor:'A do pacienti sensor?',goals:'Sa duhet të jetë glukoza?',response:'A funksionon trajtimi?',lows:'Rishiko dozat dhe vaktet',stable:'Funksionon: vazhdo njësoj',variable:'Kontrollo si injekton',specialist:'Dërgoje te diabetologu',annual:'Kontrollo një herë në vit',vision:'Dërgoje urgjent te okulisti',routine:'Cakto vizitën e radhës'},
+    sheet:{flow,caption,dosing,examples:['basal','ultra','bolus','glucagon'],
+      heads:{oral:'Jep lëng frutash ose sheqer',rescue:'Jep glukozë në venë ose glukagon',existing:'Kontrollo insulinën që merr',classify:'A është i paqartë tipi?',regimen:'Fillo me dy insulina',education:'Mësoja pacientit këto',sensor:'A do pacienti sensor?',goals:'Sa duhet të jetë glukoza?',response:'A funksionon trajtimi?',lows:'Rishiko dozat dhe vaktet',stable:'Funksionon: vazhdo njësoj',variable:'Kontrollo si injekton',annual:'Kontrollo një herë në vit',routine:'Cakto vizitën e radhës'},
       medsTitle:'Barnat e përmendura',
       medsIntro:'Përqendrimi në penë nuk është doza e injeksionit. Prek barin për kufizimet dhe monitorimin.',
       note:total,noteSource:'SmPC · NovoRapid'}

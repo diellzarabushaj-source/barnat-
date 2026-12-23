@@ -11,7 +11,9 @@
     return match ? {key:match[1], label:match[2] || match[1]} : {label:part};
   });
   // One thought per line. A dot after an abbreviation is followed by a lower-case letter and stays put.
-  const lines = text => String(text || '').split(/\n|(?<=[.?!])\s+(?=[\p{Lu}{≥≤<>])/u).map(s => s.trim()).filter(Boolean)
+  // One thought per line. A question stays with its answer, and a list item stays whole.
+  const lines = text => String(text || '').split('\n').flatMap(s => s.startsWith('• ') ? [s] : s.split(/(?<=[.!])\s+(?=[\p{Lu}{≥≤<>])/u))
+    .map(s => s.trim()).filter(Boolean)
     .map(s => s.startsWith('• ') ? {item:true, text:s.slice(2)} : {text:s});
   // The label already names the medicine: spironolakton, spironolaktonin.
   const same = (label,eg) => normalize(label).includes(normalize(eg).slice(0,-1));
@@ -37,9 +39,11 @@
     return (graph.classes || data.classes)[key] || (graph.id === 'nice' ? data.terms : graph.terms)?.[key];
   }
   function reference(graph, ref) {
-    if (graph.id === 'ng17') {
+    if (graph.links) {
       if (Object.hasOwn(graph.links,ref)) return graph.links[ref];
-      return /^1\.\d+\.\d+$/.test(ref) ? graph.source.url+'#ng17-'+ref.replaceAll('.','_') : null;
+      if (!/^1\.\d+\.\d+$/.test(ref)) return null;
+      // A guideline with one page per chapter tells where a recommendation stands.
+      return graph.recommendation ? graph.recommendation(ref) : graph.source.url+'#'+graph.id+'-'+ref.replaceAll('.','_');
     }
     return graph.id === 'nice' ? graph.source.url + '#ng136-' + ref.replaceAll('.','_') : graph.source.url;
   }
