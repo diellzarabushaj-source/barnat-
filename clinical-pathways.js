@@ -235,10 +235,17 @@
   // How a dose is worked out: short rows here, the whole explanation in the dialog.
   function explain(item) {
     const seen = new Set(), body = el('div','explain');
+    if (item.lead) body.append(el('p','lead',item.lead));
     for (const [head,text] of item.more) body.append(el('h3','',head),prose(text,seen));
     const refs = el('div','refs');
     for (const r of item.refs) refs.append(link(/^\d/.test(r) ? 'NICE '+r : r,core.reference(graph,r)));
-    openPanel(item.title,body,el('p','muted','Burimet'),refs);
+    // The medicines of the step with their dose, one tap away from the monograph.
+    const meds = (item.give || []).map(key=>formulary()[core.term(data,graph,key).atc]).map(m=>{
+      const box = sample(m);
+      box.append(btn('substance',m.name+' · SmPC dhe produktet',()=>drug(m)));
+      return box;
+    });
+    openPanel(item.title,...meds,body,el('p','muted','Burimet'),refs);
   }
   function opener(item,cls,...parts) {
     const b = btn(cls,'',()=>explain(item));
@@ -289,50 +296,73 @@
     mark('hour basal',22,'22:00');
     return box;
   }
+  // Give this. Works: go on. Does not work: add that.
+  function ladder(l) {
+    const box = el('ol','ladder');
+    l.steps.forEach((step,i)=>{
+      const li = el('li','rung'), item = step.open ? doses().get(step.open) : {id:step.node,title:step.title,more:step.more,give:step.give.flat(),
+        refs:[...new Set([step.node,...step.refs || []].flatMap(id=>nodes.get(id).refs))]};
+      const b = opener(item,'rung-card',el('span','rung-no',String(i+1)),el('strong','',step.title));
+      step.give.forEach((group,g)=>{
+        const row = el('span','give');
+        if (step.who) row.append(el('span','who',step.who[g]+':'));
+        group.forEach((key,k)=>{
+          const c = core.term(data,graph,key), m = formulary()[c.atc], ex = m.example || m.study;
+          const kept = step.added && step.added!==key, drug = el('span','drug'+(kept ? ' before' : ''));
+          const often = ex.schedule || ex.times+' herë në ditë';
+          drug.append(el('b','',c.eg[0].toUpperCase()+c.eg.slice(1)),el('small','',kept ? 'vazhdon' : /\d/.test(ex.amount) ? ex.amount+', '+often : often));
+          // The sign stays with its medicine when the row wraps.
+          const pair = el('span','pair');
+          if (k) pair.append(el('i','',step.either ? 'ose' : '+'));
+          pair.append(drug);
+          row.append(pair);
+        });
+        b.append(row);
+      });
+      b.append(el('span','say',step.say),icon('next'));
+      li.append(b);
+      if (step.ask) {
+        const then = el('div','then');
+        const answer = (cls,label,text) => {
+          const p = el('p',cls);
+          p.append(el('b','',label),' ',text);
+          return p;
+        };
+        const yes = answer('works',step.flow ? 'Po:' : 'Funksionon:',step.yes), no = answer('fails',step.flow ? 'Jo:' : 'Nuk funksionon:',step.no);
+        if (step.flow) { yes.className = 'on'; no.className = 'off'; }
+        then.append(el('p','ask',step.ask),...(step.flow ? [no,yes] : [yes,no]));
+        li.append(then);
+      }
+      if (step.end) li.append(el('p','rung-end',step.end));
+      box.append(li);
+    });
+    return [el('h2','',l.title),el('p','muted',l.intro),box];
+  }
+  const doses = () => {
+    const d = graph.sheet.dosing;
+    return new Map([...d.lines.items,d.adjust.item].map(i=>[i.id,i]));
+  };
   function dosing(d) {
-    const part = (cls,title,...children) => {
-      const s = el('section','dose-part '+cls);
-      s.append(el('h3','',title),...children);
-      return s;
-    };
-    const list = items => {
-      const box = el('div','matrix');
-      box.append(...items.map(doseRow));
-      return box;
-    };
     const figure = f => opener(f,'figure '+f.id,el('b','',f.value),el('strong','',f.unit),el('span','short',f.short));
     const day = el('div','matrix day'), sum = el('div','figures');
     const [total,...rest] = d.day.figures.map(figure);
     sum.append(total,el('i','','='),rest[0],el('i','','+'),rest[1]);
     day.append(sum,dayChart(d.day.doses));
-    const lunch = d.meal.item, line = [];
-    lunch.sum.forEach(([value,text],i)=>{
-      if (i) line.push(el('i','',i===lunch.sum.length-1 ? '=' : '+'));
-      const f = el('span','term-sum');
-      f.append(el('b','',value),el('span','short',text));
-      line.push(f);
-    });
-    const meal = opener(lunch,'dose-sum',...line,icon('next'));
-    meal.setAttribute('aria-label',lunch.sum.map(x=>x.join(' ')).join(', ')+'. '+lunch.title);
-    const pairs = el('dl','pairs');
-    for (const [when,what] of d.adjust.pairs) {
-      const row = el('div');
-      row.append(el('dt','',when),el('dd','',what));
-      pairs.append(row);
-    }
-    const change = el('div','matrix');
-    change.append(pairs,doseRow(d.adjust.item));
-    return [part('lines',d.lines.title,list(d.lines.items)),part('example',d.day.title,day),
-      part('example',d.meal.title,meal),part('adjust',d.adjust.title,change),
-      part('cases',d.cases.title,list(d.cases.items)),el('p','muted dose-note',d.note)];
+    const list = el('div','matrix'), items = doses();
+    list.append(...[items.get('emergency'),d.meal.item,...d.cases.items,items.get('third')].map(doseRow));
+    return [el('h3','',d.day.title),el('p','muted',d.day.say),day,el('p','muted dose-note',d.note),el('h3','',d.cases.title),list];
   }
   function exampleSheet(layout) {
     const group = el('section','examples');
     group.id = 'doses';
     group.tabIndex = -1;
-    group.append(el('h2','',layout.title || 'Barnat për hipertensionin'),
-      el('p','muted',layout.intro || 'Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
-    if (layout.dosing) group.append(...dosing(layout.dosing),el('h3','',layout.medsTitle),el('p','muted',layout.medsIntro));
+    group.append(...ladder(layout.ladder));
+    if (layout.dosing) group.append(...dosing(layout.dosing));
+    // The full table is a reference. It opens on request.
+    const table = el('details','all-meds'), title = el('summary','',layout.medsTitle || 'Të gjitha barnat dhe dozat');
+    title.append(icon('next'));
+    table.append(title,el('p','muted',layout.medsIntro || 'Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
+    group.append(table);
     const rows = el('div','matrix');
     for (const k of layout.examples) {
       const cls = core.term(data,graph,k);
@@ -351,18 +381,18 @@
       row.append(b,note);
       rows.append(row);
     }
-    group.append(rows);
+    table.append(rows);
     if (layout.note) {
       const note = el('aside','warning',layout.note);
       note.append(link(layout.noteSource,core.reference(graph,layout.noteSource)));
-      group.append(note);
+      table.append(note);
     }
     if (entry.id!=='htn') return group;
     // Different indication. Never add this example to a hypertension decision.
     const aside = el('aside','hf');
     const m = data.meds.C09DX04;
-    const title = el('h3','','Insuficiencë kardiake · HFrEF');
-    aside.append(title,el('p','',m.indication));
+    const name = el('h3','','Insuficiencë kardiake · HFrEF');
+    aside.append(name,el('p','',m.indication));
     const line = el('div','hf-line');
     line.append(termButton('ARNI','ARNI'),btn('substance',exampleText(m),()=>drug(m)));
     aside.append(line,el('p','',m.example.note),
@@ -370,7 +400,7 @@
       el('strong','','Pa ACEi ose ARB shtesë. Të paktën 36 orë ndërmjet ACEi dhe ARNI në të dy drejtimet.'),
       el('p','','Mos e nis me sistolik <100 mmHg ose K⁺ >5,4 mmol/L. Shih kufizimet renale dhe hepatike.'),
       link('EMA · Entresto §§4.1–4.5',m.ema));
-    group.append(aside);
+    table.append(aside);
     return group;
   }
 
@@ -430,22 +460,23 @@
     if (listed.length!==nodes.size || new Set(listed).size!==nodes.size || listed.some(id=>!nodes.has(id))) throw Error('Incomplete sheet');
     const parts = branches.map(b=>shape.structure(b,graph.edges));
     const drawn = new Set(parts.flatMap(p=>p.inner));
-    // The first step of a branch carries the branch number, the others 2.1, 2.2 …
+    const head = n => layout.heads?.[n.id] || n.title, said = edge => layout.labels?.[edge.label] || edge.label;
+    // The branch carries 2, its steps 2.1, 2.2 …
     const home = new Map(), number = new Map(), cells = new Map(), pills = new Map();
     parts.forEach((part,i)=>{
-      let k=0;
-      for (const id of part.order) {
+      part.order.forEach((id,k)=>{
         home.set(id,part);
-        number.set(id,!part.pill && id===part.roots[0] ? String(i+1) : (i+1)+'.'+(++k));
-      }
+        number.set(id,(i+1)+'.'+(k+1));
+      });
+      part.number = String(i+1);
       part.hue = part.branch.id==='alarm' ? 'alarm' : 'hue-'+(branches.slice(0,i).filter(b=>b.id!=='alarm').length%6+1);
     });
-    const place = id => number.get(id)+' '+(number.get(id).includes('.') ? nodes.get(id).title : home.get(id).branch.title);
+    const place = id => number.get(id)+' '+head(nodes.get(id));
     const go = (edge,cls,text) => {
       const b = btn(cls,text,()=>jump($('cp-'+edge.to)));
       b.dataset.to = edge.to;
       b.dataset.from = edge.from;
-      b.setAttribute('aria-label',nodes.get(edge.from).title+' · '+edge.label+' → '+nodes.get(edge.to).title);
+      b.setAttribute('aria-label',head(nodes.get(edge.from))+' · '+said(edge)+' → '+head(nodes.get(edge.to)));
       return b;
     };
 
@@ -453,7 +484,7 @@
     const stage = el('div','stage'), world = el('div','world');
     port.tabIndex = 0;
     port.setAttribute('role','group');
-    port.setAttribute('aria-label','Harta e '+entry.title+'. Lëviz me shigjeta, zmadho me + dhe −, 0 shfaq gjithë hartën.');
+    port.setAttribute('aria-label','Harta e '+entry.title+'. Lëviz me shigjeta, zmadho me + dhe −, 0 kthehet te pamja e shkurtër.');
     const ns = 'http://www.w3.org/2000/svg';
     const layer = cls => {
       const svg = document.createElementNS(ns,'svg');
@@ -463,20 +494,20 @@
     };
     const wires = layer('wires'), bridges = layer('bridges');
     const hub = btn('hub','',()=>overview());
-    hub.title = 'Shfaq gjithë hartën';
+    hub.title = 'Kthehu te pamja e shkurtër';
     hub.append(el('small','',entry.icd),el('strong','',entry.title));
     world.append(wires,bridges,hub);
 
     function build(id,part) {
-      const n = nodes.get(id), first = !part.pill && id===part.roots[0];
-      const cell = el('div','cell '+n.kind+' '+part.hue+(first?' first':''));
+      const n = nodes.get(id), title = head(n);
+      const cell = el('div','cell '+n.kind+' '+part.hue);
       cell.dataset.id = id;
       const lane = el('div','lane'), named = new Set();
       const incoming = graph.edges.filter(e=>e.to===id);
       const direct = incoming.filter(e=>drawn.has(e));
       for (const edge of direct) {
-        const b = go(edge,'label'+(named.has(edge.label)?' again':''),edge.label);
-        named.add(edge.label);
+        const b = go(edge,'label'+(named.has(said(edge))?' again':''),said(edge));
+        named.add(said(edge));
         if (direct.length>1) b.prepend(el('span','origin',number.get(edge.from)+' → '));
         lane.append(b);
       }
@@ -486,31 +517,30 @@
       node.dataset.node = id;
       node.id = 'cp-'+id;
       const face = btn('face','',()=>toggle(id));
-      face.setAttribute('aria-label',n.title);
+      face.setAttribute('aria-label',title);
       face.setAttribute('aria-controls','cp-text-'+id);
       face.setAttribute('aria-expanded','false');
-      const message = {title:n.title,body:core.lines(layout.caption[id]).map(l=>flat(l.text)).join(' ')};
+      const message = {title,body:core.lines(layout.caption[id]).map(l=>flat(l.text)).join(' ')};
       face.onmouseenter = () => { if (!cell.classList.contains('open')) preview(face,message); };
       face.onmouseleave = face.onblur = hideTip;
       const heading = el('header','node-heading');
       const h = el('h3');
       h.append(el('span','seq',number.get(id)));
-      if (first) h.append(el('span','branch-name',part.branch.title));
       if (['urgent','caution','therapy','end'].includes(n.kind)) h.append(icon(n.kind));
-      h.append(rich(n.title,'span'));
+      h.append(rich(title,'span'));
       const more = btn('info','i',()=>inspect(n));
-      more.setAttribute('aria-label','Detajet · '+n.title);
-      annotate(more,{title:n.title,body:flat(n.details || n.body)});
+      more.setAttribute('aria-label','Detajet · '+title);
+      annotate(more,{title,body:flat(n.details || n.body)});
       heading.append(h,more);
       const text = prose(layout.caption[id]);
       text.id = 'cp-text-'+id;
-      if (layout.doseStep===id) text.append(btn('dose-link','Si dozohet, me shembull ↓',()=>jump($('doses'))));
+      if (layout.doseStep===id) text.append(btn('dose-link','Shiko hapat dhe dozat ↓',()=>jump($('doses'))));
       const far = incoming.filter(e=>!drawn.has(e));
       if (far.length) {
         const from = el('p','from','Vjen nga ');
         for (const e of far) {
           const b = btn('origin-link',number.get(e.from),()=>jump($('cp-'+e.from)));
-          b.title = nodes.get(e.from).title+' · '+e.label;
+          b.title = head(nodes.get(e.from))+' · '+said(e);
           b.setAttribute('aria-label','Vjen nga '+b.title);
           from.append(b);
         }
@@ -520,7 +550,7 @@
       const exits = el('div','exits');
       for (const edge of n.next.filter(e=>!drawn.has(e))) {
         const b = go(edge,'cross','');
-        b.append(el('span','why',edge.label+' '),'→ ',el('b','',number.get(edge.to)),el('span','where',' '+place(edge.to).replace(/^\S+ /,'')));
+        b.append(el('span','why',said(edge)+' '),'→ ',el('b','',number.get(edge.to)),el('span','where',' '+place(edge.to).replace(/^\S+ /,'')));
         b.title = place(edge.to);
         b.classList.add(home.get(edge.to).hue);
         exits.append(b);
@@ -537,15 +567,23 @@
     for (const part of parts) {
       const group = el('section','branch');
       group.setAttribute('aria-label',part.branch.title);
-      if (part.pill) {
-        const pill = el('div','pill '+part.hue);
-        pill.append(el('span','seq',number.get(part.order[0]).split('.')[0]),part.branch.title);
-        pills.set(part.branch.id,pill);
-        group.append(pill);
-      }
+      // What to do, in full sentences. The steps open on request.
+      const pill = el('div','pill '+part.hue), name = el('h3');
+      const face = btn('face','',()=>unfold(part));
+      face.setAttribute('aria-label',part.branch.title+' · '+part.order.length+' hapa');
+      face.setAttribute('aria-expanded','false');
+      name.append(el('span','seq',part.number),part.branch.title);
+      const more = el('span','more');
+      more.append(el('span','','Shiko '+part.order.length+' hapat'),icon('next'));
+      const seen = new Set(), brief = el('div','text');
+      brief.append(...part.branch.brief.split('\n').map(line=>rich(line,'p',seen)));
+      pill.append(face,name,brief,more);
+      pill.id = 'cp-branch-'+part.branch.id;
+      pills.set(part.branch.id,pill);
+      group.append(pill);
       for (const id of part.order) {
         const cell = build(id,part);
-        cell.style.setProperty('--level',Math.min(3,part.level[id]+(part.pill?1:0)));
+        cell.style.setProperty('--level',Math.min(3,part.level[id]+1));
         group.append(cell);
       }
       world.append(group);
@@ -566,23 +604,52 @@
     };
     const percent = tool('percent',{title:'Madhësia reale'},'',()=>zoom(1));
     const texts = tool('texts',{title:'Hap tekstin e çdo kutie',text:'Hap tekstet'},'text',()=>showAll(!every));
-    const whole = tool('whole',{title:'Shfaq gjithë hartën',text:'E gjithë harta'},'fit',()=>overview());
+    const whole = tool('whole',{title:'Shfaq çdo hap',text:'Shiko krejt hapat'},'fit',()=>{
+      if (full || opening) return overview();
+      full = true;
+      show(all,true);
+    });
     const wide = tool('wide',{title:'Ekran i plotë',text:'Ekran i plotë'},'expand',()=>fill(!canvas.classList.contains('full')));
     tools.append(tool('zoom',{title:'Zvogëlo'},'minus',()=>zoom(at.s/1.25)),percent,
       tool('zoom',{title:'Zmadho'},'plus',()=>zoom(at.s*1.25)),whole,texts,wide);
-    const hint = el('p','map-hint','Kliko një kuti për ta lexuar. Tërhiq për të lëvizur.');
+    const hint = el('p','map-hint');
     const bar = el('div','map-bar');
     bar.append(hint,tools);
     frame.append(bar,port);
     canvas.append(frame);
 
     // State. `at` is what is on screen now: scale, centre and every position.
-    let chosen = null, every = false, outline = false, split, plan, at = {s:1,cx:0,cy:0}, frameId = 0, seen = '';
+    let chosen = null, opening = null, full = false, every = false, outline = false, printing = false, split, plan, at = {s:1,cx:0,cy:0}, frameId = 0, seen = '';
     const trail = id => {
       const out = [];
       for (let step=id; step; step=home.get(step).parent[step]) out.unshift(step);
       return out;
     };
+    const pieces = new Map([...cells,...[...pills].map(([id,pill])=>['pill '+id,pill])]);
+    const isOpen = part => full || every || printing || opening===part;
+    const current = () => chosen ? around(chosen) : opening && !full ? beside(opening) : all;
+    // Shows the steps of the open branches only and says what the next click does.
+    let shown = '';
+    function fold() {
+      const simple = !parts.some(isOpen);
+      for (const part of parts) {
+        const on = isOpen(part), pill = pills.get(part.branch.id);
+        for (const id of part.order) cells.get(id).hidden = !on;
+        pill.classList.toggle('unfolded',on);
+        pill.querySelector('.face').setAttribute('aria-expanded',String(on));
+        pill.querySelector('.more span').textContent = on ? 'Mbyll hapat' : 'Shiko '+part.order.length+' hapat';
+      }
+      canvas.classList.toggle('steps',full || every || printing);
+      whole.lastChild.textContent = simple ? 'Shiko krejt hapat' : 'Pamja e shkurtër';
+      whole.title = simple ? 'Shfaq çdo hap' : 'Kthehu te pamja e shkurtër';
+      whole.setAttribute('aria-label',whole.title);
+      texts.hidden = !(full || every);
+      hint.textContent = simple ? (outline ? 'Prek' : 'Kliko')+' një kuti për t’i parë hapat.' : outline ? 'Prek një hap për ta lexuar.' : 'Kliko një hap për ta lexuar. Tërhiq për të lëvizur.';
+      const now = parts.map(p=>isOpen(p) ? 1 : 0).join('')+canvas.classList.contains('full');
+      const changed = now!==shown;
+      shown = now;
+      return changed;
+    }
     function opened(ids) {
       for (const [id,cell] of cells) {
         const on = every || ids.includes(id);
@@ -595,14 +662,15 @@
       canvas.classList.toggle('lit',!!id);
       for (const [key,cell] of cells) cell.classList.toggle('on',steps.includes(key));
       for (const p of wires.children) {
-        const {start:from,end:to} = p.dataset;
-        p.classList.toggle('on',!!id && ((steps.includes(to) && (!from || steps.includes(from))) || from===id));
+        const {start:from,end:to,branch} = p.dataset;
+        p.classList.toggle('on',!!id && (branch ? home.get(id).branch.id===branch && (!to || steps.includes(to)) : (steps.includes(to) && steps.includes(from)) || from===id));
       }
       bridges.replaceChildren();
       if (!id || outline || !plan) return;
       for (const e of graph.edges.filter(e=>!drawn.has(e) && (e.from===id || e.to===id))) {
         const p = document.createElementNS(ns,'path');
-        p.setAttribute('d',shape.bridge(plan.boxes[e.from],plan.boxes[e.to]));
+        const spot = step => plan.boxes[step] || plan.pills[home.get(step).branch.id];
+        p.setAttribute('d',shape.bridge(spot(e.from),spot(e.to)));
         p.setAttribute('class',home.get(e.to).hue);
         bridges.append(p);
       }
@@ -622,7 +690,7 @@
       stage.style.top = o.y+'px';
       room.style.width = Math.max(box.w,w+2*v.mx)+'px';
       room.style.height = Math.max(box.h,h+2*v.my)+'px';
-      for (const [id,cell] of cells) cell.style.transform = 'translate('+v.pos[id][0]+'px,'+v.pos[id][1]+'px)';
+      for (const key in v.pos) pieces.get(key).style.transform = 'translate('+v.pos[key][0]+'px,'+v.pos[key][1]+'px)';
       for (const p of wires.children) p.setAttribute('d',v.lines[p.dataset.key]);
       port.scrollLeft = o.x+(v.dx+v.cx)*v.s-box.w/2;
       port.scrollTop = o.y+(v.dy+v.cy)*v.s-box.h/2;
@@ -650,7 +718,11 @@
         const v = {};
         for (const key of ['w','h','dx','dy','cx','cy','s','mx','my']) v[key] = mix(from[key],to[key],k);
         v.pos = {};
-        for (const id in to.pos) v.pos[id] = [mix(from.pos[id][0],to.pos[id][0],k),mix(from.pos[id][1],to.pos[id][1],k)];
+        for (const id in to.pos) {
+          // A step comes out of the card of its branch.
+          const old = from.pos[id] || from.pos['pill '+home.get(id)?.branch.id] || to.pos[id];
+          v.pos[id] = [mix(old[0],to.pos[id][0],k),mix(old[1],to.pos[id][1],k)];
+        }
         v.lines = {};
         for (const key in to.lines) v.lines[key] = mixLine(from.lines[key],to.lines[key],k);
         apply(v);
@@ -664,15 +736,15 @@
       for (const [id,cell] of cells) sizes.set(id,{w:cell.offsetWidth,h:cell.offsetHeight});
       for (const [id,pill] of pills) sizes.set('pill '+id,{w:pill.offsetWidth,h:pill.offsetHeight});
       const middle = {w:hub.offsetWidth,h:hub.offsetHeight}, box = portSize();
-      plan = shape.arrange(parts,middle,(id,pill)=>sizes.get(pill?'pill '+id:id),canvas.classList.contains('full') ? box : {w:box.w,h:screenful()*1.2},split);
+      plan = shape.arrange(parts.map(p=>isOpen(p) ? shape.unfolded(p) : shape.folded(p)),middle,(id,pill)=>sizes.get(pill?'pill '+id:id),canvas.classList.contains('full') ? box : {w:box.w,h:screenful()*1.2},split);
       split ??= plan.right;
       hub.style.transform = 'translate('+plan.hub.x+'px,'+plan.hub.y+'px)';
-      for (const [id,pill] of pills) pill.style.transform = 'translate('+plan.pills[id].x+'px,'+plan.pills[id].y+'px)';
       const to = {w:plan.w,h:plan.h,dx:plan.dx,dy:plan.dy,pos:{},lines:{}};
       for (const id in plan.boxes) {
         to.pos[id] = [plan.boxes[id].x,plan.boxes[id].y];
         cells.get(id).classList.toggle('west',plan.boxes[id].dir<0);
       }
+      for (const id in plan.pills) to.pos['pill '+id] = [plan.pills[id].x,plan.pills[id].y];
       const old = new Map([...wires.children].map(p=>[p.dataset.key,p]));
       wires.replaceChildren(...plan.wires.map(w=>{
         const key = (w.trunk?'hub':w.from || 'pill '+w.pill)+'>'+(w.to || 'pill '+w.pill);
@@ -680,6 +752,7 @@
         p.dataset.key = key;
         if (w.from) p.dataset.start = w.from;
         if (w.to) p.dataset.end = w.to;
+        if (w.pill) p.dataset.branch = w.pill;
         const part = w.to ? home.get(w.to) : parts.find(x=>x.branch.id===w.pill);
         p.setAttribute('class',part.hue+(w.trunk?' trunk':''));
         to.lines[key] = w.d;
@@ -689,7 +762,7 @@
     }
     // On a phone the whole map would be too small to read, so it opens around the disease.
     const all = box => {
-      const s = Math.min(1.1,box.w/plan.w,box.h/plan.h);
+      const s = Math.min(parts.some(isOpen) ? 1.1 : 1,box.w/plan.w,box.h/plan.h);
       if (box.w>=NARROW || s>=.45) return {s,mx:0,my:0,cx:plan.w/2-plan.dx,cy:0};
       return {s:.45,mx:0,my:0,cx:plan.right===parts.length ? box.w/.9-plan.hub.w/2-20 : 0,cy:0};
     };
@@ -706,6 +779,16 @@
       window.scrollBy({top:by,behavior:calm.matches || document.hidden ? 'instant' : 'smooth'});
       return seen(by);
     }
+    // An open branch with its first steps, large enough to read.
+    const beside = part => port => {
+      const spots = [plan.pills[part.branch.id],...part.order.map(id=>plan.boxes[id])], view = visible(port);
+      const x = Math.min(...spots.map(b=>b.x)), y = Math.min(...spots.map(b=>b.y));
+      const w = Math.max(...spots.map(b=>b.x+b.w))-x, h = Math.max(...spots.map(b=>b.y+b.h))-y;
+      const s = Math.max(.8,Math.min(1,(port.w-40)/w,(view.h-40)/h));
+      // Too wide for the window: start at the card of the branch.
+      const west = spots[0].dir<0, free = port.w/s-40, tall = h*s>view.h-40;
+      return {s,...margin(port),cx:w<=free ? x+w/2 : west ? x+w-free/2 : x+free/2,cy:(tall ? spots[0].y+spots[0].h/2 : y+h/2)+(port.h/2-view.top-view.h/2)/s};
+    };
     // The chosen step with its path and its answers, as large as reading needs.
     const around = id => port => {
       const view = visible(port), box = {w:port.w,h:view.h};
@@ -732,22 +815,22 @@
       const bend = (x,y,X,Y) => 'M'+x+' '+y+'V'+(Y-12)+'Q'+x+' '+Y+' '+(x+12)+' '+Y+'H'+X;
       const top = spot(hub);
       for (const part of parts) {
-        const lead = part.pill ? pills.get(part.branch.id) : cells.get(part.roots[0]).lastChild, r = spot(lead);
-        lines.push(['trunk '+part.hue,bend(9,top.y+top.h-4,r.x,r.y+22),'',part.pill?'':part.roots[0]]);
-        for (const id of part.order) {
+        const lead = pills.get(part.branch.id), r = spot(lead);
+        lines.push(['trunk '+part.hue,bend(9,top.y+top.h-4,r.x,r.y+22),'','',part.branch.id]);
+        if (isOpen(part)) for (const id of part.order) {
           const up = part.parent[id];
-          if (!up && !part.pill) continue;
           const a = spot(up ? cells.get(up).lastChild : lead), b = spot(cells.get(id).lastChild);
           if (up && b.x-a.x<8) lines.push([part.hue,'M'+(a.x+9)+' '+(a.y+a.h)+'V'+b.y,up,id]);
           else lines.push([part.hue,bend(a.x+9,a.y+a.h-2,b.x,b.y+20),up || '',id]);
         }
       }
-      wires.replaceChildren(...lines.reverse().map(([cls,d,from,to])=>{
+      wires.replaceChildren(...lines.reverse().map(([cls,d,from,to,branch])=>{
         const p = document.createElementNS(ns,'path');
         p.setAttribute('class',cls);
         p.setAttribute('d',d);
         if (from) p.dataset.start = from;
         if (to) p.dataset.end = to;
+        if (branch || !from) p.dataset.branch = branch || home.get(to).branch.id;
         return p;
       }));
     }
@@ -756,8 +839,10 @@
     function height() {
       if (canvas.classList.contains('full')) { port.style.height = ''; return; }
       const free = innerHeight-(port.getBoundingClientRect().top+scrollY)-14;
-      const wanted = plan ? plan.h*Math.min(port.clientWidth/plan.w,Math.max(.62,screenful()/plan.h)) : 0;
-      port.style.height = Math.round(Math.max(420,free,wanted))+'px';
+      const simple = !parts.some(isOpen);
+      const wanted = plan ? plan.h*Math.min(simple ? 1 : 9,port.clientWidth/plan.w,Math.max(simple ? .9 : .62,screenful()/plan.h)) : 0;
+      // The short view takes only the room it needs, so that the medicines below it are in sight.
+      port.style.height = Math.round(simple ? Math.max(360,wanted) : Math.max(420,free,wanted))+'px';
     }
     // One entry point for every change of size, text or view.
     function show(want,animate) {
@@ -765,28 +850,47 @@
       if (small!==outline) {
         outline = small;
         canvas.classList.toggle('outline',small);
-        hint.textContent = small ? 'Prek një kuti për ta lexuar.' : 'Kliko një kuti për ta lexuar. Tërhiq për të lëvizur.';
+        shown = '';
         for (const n of [stage,world,room,port,hub,...cells.values(),...pills.values()]) n.removeAttribute('style');
-        parts.forEach(part=>part.order.forEach(id=>cells.get(id).style.setProperty('--level',Math.min(3,part.level[id]+(part.pill?1:0)))));
+        parts.forEach(part=>part.order.forEach(id=>cells.get(id).style.setProperty('--level',Math.min(3,part.level[id]+1))));
         wires.replaceChildren();
         at = {s:1,cx:0,cy:0};
       }
-      canvas.classList.toggle('over',!outline && !every && !chosen);
+      const changed = fold();
+      canvas.classList.toggle('over',!outline && full && !every && !chosen);
       if (outline) { outlineWires(); return light(chosen); }
-      if (!port.style.height) height();
+      if (changed || !port.style.height) {
+        // The short view and the full one are balanced on their own. Opening one branch keeps the sides.
+        if (full || !opening) split = undefined;
+        solve(all);
+        height();
+      }
       move(solve(want),animate);
     }
-    let printing = false;
     function overview() {
-      chosen = null;
-      if (every) every = false;
+      chosen = opening = null;
+      full = every = false;
       mark();
       opened([]);
       show(all,true);
       trackSection();
     }
+    function unfold(part) {
+      if (dragged) return;
+      const close = opening===part || full;
+      if (close) { overview(); }
+      else {
+        opening = part;
+        chosen = null;
+        opened([]);
+        show(beside(part),true);
+        trackSection();
+      }
+      if (outline) pills.get(part.branch.id).scrollIntoView({block:close ? 'nearest' : 'start'});
+    }
     function choose(id) {
       chosen = id;
+      opening = home.get(id);
       opened(trail(id));
       show(around(id),true);
       trackSection();
@@ -802,8 +906,9 @@
       if (every) return choose(id);
       chosen = home.get(id).parent[id];
       if (chosen) return choose(chosen);
-      if (outline) { opened([]); return show(); }
-      overview();
+      opened([]);
+      show(current(),true);
+      trackSection();
     }
     function mark() {
       texts.lastChild.textContent = every ? 'Mbyll tekstet' : 'Hap tekstet';
@@ -811,11 +916,11 @@
       texts.setAttribute('aria-pressed',String(every));
     }
     function showAll(on) {
-      if (!on && !outline) return overview();
       every = on;
+      full = true;
       mark();
       opened([]);
-      show(around(chosen || parts[0].order[0]),true);
+      show(on ? around(chosen || parts[0].order[0]) : all,true);
     }
     function zoom(s,x,y,animate=true) {
       if (outline) return;
@@ -845,11 +950,11 @@
       seen = key;
       split = undefined;
       port.style.height = '';
-      show(chosen ? around(chosen) : all,false);
+      show(current(),false);
       if (outline) return;
       height();
       split = undefined;
-      show(chosen ? around(chosen) : all,false);
+      show(current(),false);
     }
 
     // Drag with the mouse, pinch with two fingers, Ctrl + wheel. One finger and the wheel scroll natively.
@@ -908,9 +1013,9 @@
     mind = {canvas,frame,fill,
       has:target=>!!target?.dataset?.node && cells.has(target.dataset.node),
       choose, outline:()=>outline,
-      chapter:()=>chosen && nodes.get(chosen).chapter,
+      chapter:()=>(chosen || opening) && nodes.get(chosen || opening.order[0]).chapter,
       resize:fit,
-      print(on) { printing = on; every = on; opened([]); seen = ''; fit(); }};
+      print(on) { printing = every = on; opened([]); seen = ''; fit(); }};
     mark();
     return canvas;
   }
@@ -950,9 +1055,17 @@
       let current=0;
       const map=mind && !mind.outline();
       if (map) current=Math.max(0,graph.chapters.findIndex(c=>c.id===mind.chapter()));
+      const folded=new Set();
       for (const option of picker.options) {
         if (map && option.value!=='doses') continue;
-        const target=$(option.value);
+        let target=$(option.value);
+        const card=target?.closest('.cell[hidden]')?.closest('.branch').querySelector('.pill');
+        if (card) {
+          // The steps are folded: the card of the branch stands for them.
+          if (folded.has(card)) continue;
+          folded.add(card);
+          target=card;
+        }
         if (!target || scrollY===0) continue;
         // scrollIntoView centers the box including its sticky-header allowance.
         const offset=parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
@@ -1259,7 +1372,7 @@
     if (tip.hidden && !dialog.open && mind?.canvas.classList.contains('full')) mind.fill(false);
     hideTip();
   });
-  window.addEventListener('beforeprint',()=>mind?.print(true));
+  window.addEventListener('beforeprint',()=>{ document.querySelectorAll('.all-meds').forEach(d=>{ d.open = true; }); mind?.print(true); });
   window.addEventListener('afterprint',()=>mind?.print(false));
   window.addEventListener('scroll',hideTip,true);
   window.addEventListener('resize',()=>{ hideTip(); mind?.resize(); });

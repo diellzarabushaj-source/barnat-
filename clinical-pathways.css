@@ -53,8 +53,17 @@ html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){
 .cp .hub{z-index:2;width:206px;padding:18px 16px 20px;border-radius:30px;background:#262a63;color:#fff;text-align:center;box-shadow:0 12px 30px #1c1e5429}
 .hub small{display:block;color:#cfcdf8!important;font-size:14px!important;font-weight:600;margin-bottom:3px}
 .hub strong{display:block;font-size:25px;line-height:1.16;font-weight:660;letter-spacing:-.03em;text-wrap:balance}
-.pill{z-index:2;white-space:nowrap;padding:13px 20px;border-radius:16px;background:var(--hue);color:#fff;font-size:18px;font-weight:660}
-.cp .pill .seq{color:#ffffffc4;margin-right:8px}
+/* A branch says in full sentences what to do. Its steps open beside it. */
+.pill{z-index:2;width:344px;padding:13px 18px 11px;border-radius:18px;background:var(--cp-paper);border:2px solid color-mix(in srgb,var(--line) 62%,var(--cp-paper));color:var(--cp-ink);transition:border-color .2s,box-shadow .2s}
+.pill:hover,.pill.unfolded{border-color:var(--line)}.pill:hover{box-shadow:0 10px 26px #17224f14}
+.cp .pill h3{font-size:20px;line-height:1.25;font-weight:680;letter-spacing:-.02em;color:var(--line);pointer-events:none;position:relative;margin:0}
+.pill .text{position:relative;pointer-events:none;margin-top:5px}.pill .text .term{pointer-events:auto}
+.cp .pill .text p{font-size:16px;line-height:1.42;color:var(--cp-ink);font-weight:440}.cp .pill .text p+p{margin-top:4px}
+.pill .more{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:14px;font-weight:640;color:var(--line);position:relative;pointer-events:none}
+.pill .more svg{width:15px;height:15px;transition:transform .2s}.pill.unfolded .more svg{transform:rotate(180deg)}
+.steps .pill{width:auto;white-space:nowrap;padding:14px 22px;background:var(--hue);border-color:transparent}
+.cp .steps .pill :is(h3,.seq){color:#fff}.cp .steps .pill h3{font-size:24px}.steps .pill :is(.text,.more){display:none}
+.cell[hidden],.tool[hidden]{display:none!important}
 .cell{width:max-content;max-width:204px;z-index:1}
 .cell:hover,.cell:focus-within{z-index:3}
 .cell.open{width:312px;max-width:none;z-index:2}
@@ -73,13 +82,6 @@ html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){
 .cell.urgent .node{background:color-mix(in srgb,#d3203f 9%,var(--cp-paper));border-color:color-mix(in srgb,#d3203f 48%,var(--cp-paper))}
 .cell.urgent .node-heading :is(h3,svg){color:var(--cp-red)}
 .cell.caution .node-heading svg{color:var(--cp-gold)}
-.cell.first{max-width:212px}.cell.first.open{max-width:none}
-.cell.first .node{background:var(--hue);border-color:transparent}
-.cell.first .node-heading :is(h3,.seq,svg),.cell.first .branch-name{color:#fff}
-.branch-name{font-weight:690;font-size:20px;letter-spacing:-.02em}.branch-name:after{content:"";display:block;height:3px}
-.cell.first .node-heading h3{font-weight:540;font-size:16.5px}
-.cell.first.open .node-heading h3{font-size:17px}
-.cp .cell.first .node-heading .term{color:#fff}
 .cp .info{display:none;place-items:center;border:1px solid var(--cp-rule);background:var(--cp-paper);font:italic bold 16px Georgia,serif;color:var(--line);width:32px;height:32px;border-radius:50%;flex:none}
 .cell.open .info{display:grid}
 .cp .info:hover{border-color:currentColor}
@@ -89,7 +91,6 @@ html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){
 .cp .cell .text p+p{margin-top:8px}
 .cp .cell .text .point{padding-left:16px;position:relative;margin-top:5px}
 .point:before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--line)}
-.cell.first.open .text{background:var(--cp-paper);margin:14px -11px -9px;padding:13px 14px 14px;border-radius:9px}
 .cp .num{font-weight:680;white-space:nowrap}
 .cp .cell .text .from{color:var(--cp-sub);font-size:13px;margin-top:11px}
 /* The answers that lead here sit on the top edge of the card. */
@@ -100,7 +101,6 @@ html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){
 .exits{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;position:relative;pointer-events:none}
 .cp .cross{pointer-events:auto;font-size:13.5px;font-weight:560;line-height:1.25;text-align:left;min-height:24px;padding:3px 9px;border-radius:8px;color:var(--line);background:color-mix(in srgb,var(--line) 10%,var(--cp-paper))}
 .cross b{font-weight:700}.cross .where{display:none}.cell.open .cross .where{display:inline}
-.cell.first .cross{background:var(--cp-paper)}
 .cp .origin-link{display:inline;font-size:13px;font-weight:660;color:var(--cp-indigo);padding:2px 6px;margin-left:3px;border-radius:6px;background:var(--cp-tint)}
 .map-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 18px;border-bottom:1px solid var(--cp-rule);position:sticky;top:calc(var(--drx-shell-topbar-height,60px) + 42px);z-index:3;background:var(--cp-paper);border-radius:18px 18px 0 0}
 .map-tools{display:flex;gap:2px;margin-left:auto}
@@ -109,11 +109,11 @@ html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){
 .cp .tool svg{width:17px;height:17px}.cp .percent{min-width:52px;font-variant-numeric:tabular-nums}
 .cp .map-hint{font-size:13.5px;color:var(--cp-sub);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* While the whole map is shown the titles are larger, so that they stay readable when it is scaled down. */
-.over .cell{max-width:248px}.over .cell.first{max-width:256px}
-.over .cell .node-heading h3{font-size:20px;line-height:1.2;letter-spacing:-.025em}.over .branch-name{font-size:24px}
+.over .cell{max-width:248px}
+.over .cell .node-heading h3{font-size:20px;line-height:1.2;letter-spacing:-.025em}
 .over .node-heading svg{width:19px;height:19px}
 .over .lane{margin-bottom:-14px}.cp .over .label{font-size:16px;min-height:26px;border-radius:13px}
-.over .cell .node{padding:19px 14px 13px}.over .cell.first .node{padding-top:14px}
+.over .cell .node{padding:19px 14px 13px}
 .cp .over .cross{font-size:16px;min-height:28px}.over .many .why{display:none}
 .over .hub{width:236px}.over .hub strong{font-size:29px}.over .hub small{font-size:17px!important}
 /* Full screen */
@@ -127,10 +127,10 @@ html.cp-map-full{overflow:hidden}
 .outline :is(.hub,.pill,.cell){position:relative}
 .outline .hub{width:100%;padding:13px 16px 15px;border-radius:18px;margin-bottom:8px}
 .outline .hub strong{font-size:20px}
-.outline .branch{margin:26px 0 0 20px}
-.outline .cell,.outline .cell.open,.outline .cell.first{width:auto;max-width:none;margin-left:calc(var(--level)*20px);padding-top:12px}
-.outline .cell.first{padding-top:0}
-.outline .pill{width:max-content}
+.outline .branch{margin:14px 0 0 20px}
+.outline .pill,.outline .steps .pill{width:auto;white-space:normal}.outline.steps .pill{padding:10px 18px}
+.outline .pill.unfolded{margin-bottom:12px}.outline .pill{scroll-margin-top:118px}
+.outline .cell,.outline .cell.open{width:auto;max-width:none;margin-left:calc(var(--level)*20px);padding-top:12px}
 .cp .outline .label{min-height:26px;font-size:13.5px}
 .outline .label .origin{display:inline}.outline .label.again{display:block}
 .outline .map-bar{position:static;padding:0 0 12px 4px;border:0;background:none}
@@ -143,13 +143,13 @@ html.cp-map-full{overflow:hidden}
   .cp .label{margin-block:-9px;white-space:nowrap}.cp .label.again{display:none}.cp .outline .label.again{display:flex}
   .cp .label:before{inset:8px 0;background:var(--cp-paper);border:1.5px solid color-mix(in srgb,currentColor 48%,var(--cp-paper))}
   .cp .cross{margin-block:-4px}.cp .cell.open .cross{padding-block:10px}.cp .cross:before{inset:6px 0;background:color-mix(in srgb,var(--line) 11%,var(--cp-paper))}
-  .cp .cell.first .cross{background:none}.cp .cell.first .cross:before{background:var(--cp-paper)}
   .cp .info{width:44px;height:44px;margin:-7px -7px -7px 0}
   .cp .cell .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-6px}
+  .cp .pill .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-11px}
   .cp :is(.med-row,#term-content p) .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-9px}
   .cp .origin-link{margin-block:-10px;background:none;text-decoration:underline;padding-inline:8px}
 }
-@container (width < 900px){.map-tools :is(.whole,.wide) span{display:none}.over .cell .node-heading h3{font-size:23px}.over .branch-name{font-size:26px}}
+@container (width < 900px){.map-tools .wide span{display:none}.over .cell .node-heading h3{font-size:23px}}
 @media(max-width:700px){.full .tool:not(.wide) span,.full .map-hint{display:none}.full .map-tools{margin:auto}.cp .full .map-tools .wide span{display:inline}}
 @media(prefers-reduced-motion:reduce){.wires path,.cp .node,.cp .map-hint{transition:none}}
 .cp .term{font-weight:630;line-height:1.35;border-bottom:1px dashed currentColor;display:inline;max-width:100%;color:var(--cp-indigo);overflow-wrap:anywhere}
@@ -164,6 +164,28 @@ html.cp-map-full{overflow:hidden}
 .cp .open-drug{grid-template-columns:1.2fr 1fr 1fr auto;min-height:32px;cursor:pointer;color:var(--cp-ink)}
 .open-drug b{color:var(--cp-teal)}.open-drug svg{color:var(--cp-indigo)}
 .cp .hf{margin-top:22px;background:var(--cp-paper);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}
+/* Medicines step by step: give this, look, add that. */
+.ladder{list-style:none;margin:16px 0 0;padding:0}
+.cp .rung-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px 16px;width:100%;padding:17px 20px 18px;text-align:left;background:var(--cp-paper);border:1px solid var(--cp-rule);border-radius:16px;color:var(--cp-ink);transition:border-color .16s}
+.cp .rung-card:hover{border-color:var(--cp-indigo)}
+.rung-card>*{grid-column:2}.rung-card>.rung-no{grid-column:1;grid-row:1}.rung-card>svg{grid-column:3;grid-row:1;color:var(--cp-indigo);align-self:center}
+.rung-no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cp-indigo);color:var(--cp-paper);font-weight:680;font-size:16px}
+.rung-card strong{font-size:19px;font-weight:670;letter-spacing:-.02em;line-height:1.3;align-self:center}
+.give{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:3px 0}
+.give i{font-style:normal;color:var(--cp-sub);font-weight:600}.who{color:var(--cp-ink);min-width:270px}
+.pair{display:inline-flex;align-items:center;gap:9px}
+.drug{display:inline-flex;align-items:baseline;gap:7px;padding:6px 12px;border-radius:9px;background:color-mix(in srgb,var(--cp-teal) 12%,var(--cp-paper));color:var(--cp-teal)}
+.drug b{font-size:16px;font-weight:670}.cp .drug small{font-size:13.5px;color:inherit}
+.drug.before{background:var(--cp-tint);color:var(--cp-sub)}
+.cp .say{font-size:15.5px;line-height:1.5;color:var(--cp-sub)}
+.then{position:relative;margin-left:34px;padding:12px 0 14px 32px;border-left:2px solid var(--cp-rule)}
+.cp .then p{font-size:15.5px;line-height:1.45;margin:0;color:var(--cp-ink)}.cp .then .ask{color:var(--cp-sub);margin-bottom:5px}
+.then .works b{color:var(--cp-teal)}.then .off b{color:var(--cp-ink)}.then .fails b{color:var(--cp-red)}.then .on b{color:var(--cp-ink)}
+.then :is(.fails,.on){position:relative}.then :is(.fails,.on):before{content:"";position:absolute;left:-39px;bottom:-15px;width:9px;height:9px;border:solid var(--cp-sub);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cp .rung-end{margin:12px 0 0 66px;font-size:15.5px;color:var(--cp-ink)}
+.all-meds{margin-top:26px}.all-meds summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:17px;font-weight:650;list-style:none}.all-meds summary::-webkit-details-marker{display:none}
+.all-meds summary svg{width:17px;height:17px;color:var(--cp-indigo);transition:transform .2s}.all-meds[open] summary svg{transform:rotate(90deg)}
+.cp .explain .lead{font-weight:600;color:var(--cp-ink)}
 /* Dosing: rows that open a full explanation, and one example worked out in figures. */
 .eg{color:var(--cp-sub);font-weight:480}
 .cp .examples h3{font-size:17px;margin:28px 0 0}.cp .examples h3+.muted{margin-top:5px}
@@ -232,6 +254,8 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   .cp .med-row[data-atc^="A10"] .open-drug,.cp .med-row[data-atc="H04AA01"] .open-drug{grid-template-columns:1fr 1fr;gap:5px}
   .med-row:is([data-atc^="A10"],[data-atc="H04AA01"]) .open-drug strong{grid-column:1/-1}
   .cp .open-drug svg{display:none}.cp .hf{padding:14px}
+  .cp .rung-card{padding:14px 13px 15px;gap:6px 11px}.rung-card strong{font-size:17.5px}.rung-card>:is(.give,.say){grid-column:1/4}.who{min-width:0;width:100%}
+  .then{margin-left:27px;padding-left:20px}.then :is(.fails,.on):before{left:-27px}.cp .rung-end{margin-left:8px}
   .cp .dose-row{padding:13px;gap:10px}.dose-row .brand{grid-column:1;grid-row:2;justify-self:start}.dose-row svg{grid-row:1/3;grid-column:2}
   .figures{gap:4px;padding:12px 8px 4px}.cp .figure{padding:8px 6px}.cp .figure b{font-size:21px}.figures i,.dose-sum i{font-size:17px}
   .cp .dose-sum{padding:14px 12px;gap:6px}.dose-sum b{font-size:26px}.dose-sum svg{display:none}
@@ -246,8 +270,9 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   html.drx-unified-sidebar .main-shell{margin:0!important}#detail{max-width:none;padding:0}.cp .notice{position:static}
   .cell,.med-row,.hf,.dose-row,.dose-part.example{break-inside:avoid}.day-chart .wave{animation:none}.cp :is(.map-bar,.wires,.info),html.drx-unified-sidebar[data-drx-app] body :is(.topbar,.sidebar){display:none!important}.cp .flow{padding:10px}
   /* Paper has no background colours: the levels stay readable through indent, numbers and the frame. */
-  .cp .hub,.cp .pill,.cp .cell.first .node{background:none;box-shadow:none;border:2px solid var(--line,var(--cp-ink));color:var(--cp-ink)}
-  .cp :is(.hub small,.hub strong,.cell.first .seq,.cell.first h3,.cell.first h3 span,.pill .seq,.branch-name){color:var(--cp-ink)!important}
+  .cp .hub,.cp .pill{break-inside:avoid;background:none;box-shadow:none;border:2px solid var(--line,var(--cp-ink));color:var(--cp-ink)}
+  .cp :is(.hub small,.hub strong,.pill h3,.pill .seq){color:var(--cp-ink)!important}
+  .cp .pill .text{display:block!important}.cp .rung,.cp .rung-card{break-inside:avoid}.cp :is(.pill .more,.rung-card>svg,.all-meds summary svg){display:none!important}
   .cell.open .node{box-shadow:none!important}.cp .notice{position:static}
   .point:before{background:none;border:3px solid var(--line)}
 }
