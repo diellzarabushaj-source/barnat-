@@ -43,6 +43,8 @@
     action:'M4 12h4l3-8 3 16 3-8h4', end:'M4 12l5 5L20 6',
     therapy:'M5 12l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7Zm3.5-3.5 7 7',
     book:'M12 6C8 4 6 4 2 4v14c4 0 6 0 10 2 4-2 6-2 10-2V4c-4 0-6 0-10 2Zm0 0v14',
+    minus:'M5 12h14', plus:'M5 12h14M12 5v14', text:'M4 6h16M4 12h16M4 18h10',
+    fit:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z', expand:'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
     path:'M12 3v7M5 15v-5h14v5M2 15h6v6H2zM16 15h6v6h-6zM9 2h6v4H9z'
   };
   function icon(key) {
@@ -60,7 +62,7 @@
     return section;
   }
   const date = value => value ? value.split('-').reverse().join('.') : 'Në pritje';
-  if (!data || !core || !window.DRxSheets || !data.pathways?.nice || !data.pathways.esc) {
+  if (!data || !core || !window.DRxSheets || !window.DRxPathwayMap || !data.pathways?.nice || !data.pathways.esc) {
     detail.textContent = 'Algoritmet nuk u ngarkuan plotësisht. Rifresko me internet.';
     return;
   }
@@ -175,7 +177,11 @@
       if (m) {
         const open = btn('primary',m.name+' · SmPC dhe produktet',() => drug(m));
         open.append(icon('next'));
-        children.push(el('p','',exampleScope(key,m)),sample(m),open,field('Si vepron',t.body),
+        if (t.group) children.push(field('Barnat e këtij grupi',t.group));
+        children.push(el('p','',exampleScope(key,m)),sample(m),open);
+        const other = formulary()[t.also];
+        if (other) children.push(sample(other),btn('substance',other.name+' · SmPC dhe produktet',()=>drug(other)));
+        children.push(field('Si vepron',t.body),
           field('Kufizimet për '+m.name,m.contra),field('Monitorimi',m.monitor));
       } else children.push(el('p','',t.body));
       children.push(link(t.atc ? 'Burimi · SmPC' : 'Burimi zyrtar',t.url));
@@ -184,19 +190,30 @@
     b.dataset.term = key;
     return annotate(b, m ? {title:t.title,body:exampleScope(key,m)+' '+exampleText(m)+' · '+(m.example || m.study).note} : t);
   }
+  // Values with a comparison or a unit, for example ≥140/90 mmHg or 10–15 minutash.
+  const amount = /((?:[≥≤<>]\s?\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?\+?|\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?(?=\s?(?:njësi|mmol|mmHg|mg|mL|%|minuta|orë|jav|muaj|vjeç|vjet|herë|ditë)))(?:\s?(?:njësi\/kg\/ditë|njësi\/kg|njësi|mmol\/mol|mmol\/L|mmHg|mg|mL\/min\/1,73 m²|%|minutash|minuta|orë|jave|javë|muajsh|muaji|muaj|vjeç|vjet|herë në ditë|ditëve|ditë)(?![\p{L}]))?)/u;
   // Abbreviations can recur in a heading, caption or expanded note. Preserve
   // the source wording and reuse the same class card at every occurrence.
-  function rich(text,tag='p') {
+  // A group name is followed once by a medicine everybody knows: ARB (losartan).
+  function named(p,key,label,seen) {
+    p.append(termButton(key,label));
+    const eg = core.term(data,graph,key)?.eg;
+    if (!eg || !seen || seen.has(key) || core.same(label,eg)) return;
+    seen.add(key);
+    p.append(el('span','eg',' ('+eg+')'));
+  }
+  function rich(text,tag='p',seen=new Set()) {
     const p = el(tag);
     for (const t of core.tokens(text)) {
       if (t.key) {
-        p.append(termButton(t.key,t.label));
+        named(p,t.key,t.label,seen);
         continue;
       }
       for (const word of t.label.split(/\b(ACEi|ARB|CCB|MRA|TZD|ARNI|beta-bllokues(?:i|in)?)\b/g)) {
         if (!word) continue;
         const key = word.startsWith('beta-bllokues') ? 'beta' : word;
-        p.append(Object.hasOwn(graph.classes || data.classes,key) ? termButton(key,word) : word);
+        if (Object.hasOwn(graph.classes || data.classes,key)) named(p,key,word,seen);
+        else word.split(amount).forEach((part,i)=>{ if (part) p.append(i%2 ? el('b','num',part) : part); });
       }
     }
     return p;
@@ -215,12 +232,107 @@
     if (m.study) frag.append(link('Doza e studiuar · '+m.study.source,m.study.url));
     return frag;
   }
+  // How a dose is worked out: short rows here, the whole explanation in the dialog.
+  function explain(item) {
+    const seen = new Set(), body = el('div','explain');
+    for (const [head,text] of item.more) body.append(el('h3','',head),prose(text,seen));
+    const refs = el('div','refs');
+    for (const r of item.refs) refs.append(link(/^\d/.test(r) ? 'NICE '+r : r,core.reference(graph,r)));
+    openPanel(item.title,body,el('p','muted','Burimet'),refs);
+  }
+  function opener(item,cls,...parts) {
+    const b = btn(cls,'',()=>explain(item));
+    b.dataset.dose = item.id;
+    b.setAttribute('aria-haspopup','dialog');
+    b.append(...parts);
+    return b;
+  }
+  function doseRow(item) {
+    const text = el('span','what');
+    if (item.tag) text.append(el('span','tag',item.tag));
+    text.append(el('strong','',item.title),el('span','short',item.short));
+    const b = opener(item,'dose-row',text);
+    if (item.eg) b.append(el('span','brand',item.eg));
+    b.append(icon('next'));
+    return b;
+  }
+  const HOUR = h => (h-6)/24*100;
+  // One day, 6:00 to 6:00: the basal dose is the even band, each meal dose is a wave of 3–5 hours.
+  function dayChart(doses) {
+    const box = el('div','day-chart'), ns = 'http://www.w3.org/2000/svg';
+    box.setAttribute('role','img');
+    box.setAttribute('aria-label','Një ditë: '+doses.meal+' njësi të shpejta para mëngjesit, drekës dhe darkës, '+doses.basal+' njësi bazale një herë, që veprojnë gjithë ditën dhe natën.');
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('viewBox','0 0 240 100');
+    svg.setAttribute('preserveAspectRatio','none');
+    const shape = (cls,d) => {
+      const p = document.createElementNS(ns,'path');
+      p.setAttribute('class',cls);
+      p.setAttribute('d',d);
+      svg.append(p);
+    };
+    const mark = (cls,hour,...text) => {
+      const m = el('span',cls);
+      m.append(...text);
+      m.style.left = HOUR(hour)+'%';
+      box.append(m);
+    };
+    box.append(svg);
+    [['Mëngjes',8],['Drekë',13],['Darkë',19]].forEach(([name,h],i)=>{
+      const x = HOUR(h)*2.4;
+      shape('wave w'+i,'M'+x+' 74 C'+(x+6)+' 74 '+(x+8)+' 22 '+(x+16)+' 22 C'+(x+27)+' 22 '+(x+32)+' 74 '+(x+50)+' 74Z');
+      mark('meal-mark',h+1.6,el('b','',String(doses.meal)),' ',name);
+      mark('hour',h,h+':00');
+    });
+    shape('band','M0 74H240V100H0Z');
+    box.append(el('span','band-mark',doses.basal+' njësi bazale, ditë e natë'));
+    mark('hour basal',22,'22:00');
+    return box;
+  }
+  function dosing(d) {
+    const part = (cls,title,...children) => {
+      const s = el('section','dose-part '+cls);
+      s.append(el('h3','',title),...children);
+      return s;
+    };
+    const list = items => {
+      const box = el('div','matrix');
+      box.append(...items.map(doseRow));
+      return box;
+    };
+    const figure = f => opener(f,'figure '+f.id,el('b','',f.value),el('strong','',f.unit),el('span','short',f.short));
+    const day = el('div','matrix day'), sum = el('div','figures');
+    const [total,...rest] = d.day.figures.map(figure);
+    sum.append(total,el('i','','='),rest[0],el('i','','+'),rest[1]);
+    day.append(sum,dayChart(d.day.doses));
+    const lunch = d.meal.item, line = [];
+    lunch.sum.forEach(([value,text],i)=>{
+      if (i) line.push(el('i','',i===lunch.sum.length-1 ? '=' : '+'));
+      const f = el('span','term-sum');
+      f.append(el('b','',value),el('span','short',text));
+      line.push(f);
+    });
+    const meal = opener(lunch,'dose-sum',...line,icon('next'));
+    meal.setAttribute('aria-label',lunch.sum.map(x=>x.join(' ')).join(', ')+'. '+lunch.title);
+    const pairs = el('dl','pairs');
+    for (const [when,what] of d.adjust.pairs) {
+      const row = el('div');
+      row.append(el('dt','',when),el('dd','',what));
+      pairs.append(row);
+    }
+    const change = el('div','matrix');
+    change.append(pairs,doseRow(d.adjust.item));
+    return [part('lines',d.lines.title,list(d.lines.items)),part('example',d.day.title,day),
+      part('example',d.meal.title,meal),part('adjust',d.adjust.title,change),
+      part('cases',d.cases.title,list(d.cases.items)),el('p','muted dose-note',d.note)];
+  }
   function exampleSheet(layout) {
     const group = el('section','examples');
     group.id = 'doses';
     group.tabIndex = -1;
     group.append(el('h2','',layout.title || 'Barnat për hipertensionin'),
       el('p','muted',layout.intro || 'Shembuj për të rriturit. Dozat fillestare sipas SmPC ose doza e studiuar kur shënohet. Prek barin për kufizimet dhe përshtatjet.'));
+    if (layout.dosing) group.append(...dosing(layout.dosing),el('h3','',layout.medsTitle),el('p','muted',layout.medsIntro));
     const rows = el('div','matrix');
     for (const k of layout.examples) {
       const cls = core.term(data,graph,k);
@@ -264,7 +376,14 @@
 
   function jump(target) {
     hideTip();
-    target.focus({preventScroll:true});
+    if (mind?.has(target)) {
+      mind.choose(target.dataset.node);
+      target.focus({preventScroll:true});
+      if (!mind.outline()) return;
+    } else {
+      if (mind?.canvas.classList.contains('full')) mind.fill(false);
+      target.focus({preventScroll:true});
+    }
     target.scrollIntoView({block:'center',behavior:'instant'});
   }
   function annotate(b,t) {
@@ -276,25 +395,52 @@
     return b;
   }
   function inspect(n) {
-    const items = [rich(n.body)];
-    if (n.details) items.push(rich(n.details));
+    const seen = new Set(), items = [rich(n.body,'p',seen)];
+    if (n.details) items.push(rich(n.details,'p',seen));
     const refs = el('div','refs');
     for (const r of n.refs) refs.append(link(r,core.reference(graph,r)));
     if (n.id==='add' && graph.id==='esc') items.push(sample(data.meds.C03DA01));
     openPanel(n.title,...items,refs);
   }
 
+  // The mind map: the disease in the middle, one coloured branch per subject.
+  // Titles are always visible. A chosen step opens its text together with the
+  // steps that lead to it. On narrow screens the same tree is an outline.
+  const shape = window.DRxPathwayMap;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const NARROW = 690;
+  let mind;
+  function prose(text,seen=new Set()) {
+    const box = el('div','text');
+    for (const line of core.lines(text)) {
+      const p = rich(line.text,'p',seen);
+      if (line.item) p.className = 'point';
+      box.append(p);
+    }
+    return box;
+  }
+  const flat = text => core.tokens(text).map(t=>t.label).join('');
+
   function diagram(layout) {
     const canvas = el('section','flow');
     canvas.setAttribute('aria-label',entry.title+' · '+graph.source.version);
-    const order = layout.rows.flat(), pos = new Map();
-    if (order.length!==nodes.size || new Set(order).size!==nodes.size) throw Error('Incomplete sheet');
-    layout.rows.forEach((ids,i) => ids.forEach(id => pos.set(id,i)));
-    // Keep a split feeding a multi-parent join unambiguous with a numbered jump.
-    const wired = e => pos.get(e.to)===pos.get(e.from)+1 &&
-      !(nodes.get(e.from).next.length>1 && graph.edges.some(other=>
-        other.from!==e.from && other.to===e.to && pos.get(other.from)===pos.get(e.from)));
-    const number = id => String(order.indexOf(id)+1).padStart(2,'0');
+    const branches = layout.branches || graph.chapters.map(c=>({id:c.id,title:c.label,
+      nodes:layout.rows.flat().filter(id=>nodes.get(id).chapter===c.id)}));
+    const listed = branches.flatMap(b=>b.nodes);
+    if (listed.length!==nodes.size || new Set(listed).size!==nodes.size || listed.some(id=>!nodes.has(id))) throw Error('Incomplete sheet');
+    const parts = branches.map(b=>shape.structure(b,graph.edges));
+    const drawn = new Set(parts.flatMap(p=>p.inner));
+    // The first step of a branch carries the branch number, the others 2.1, 2.2 …
+    const home = new Map(), number = new Map(), cells = new Map(), pills = new Map();
+    parts.forEach((part,i)=>{
+      let k=0;
+      for (const id of part.order) {
+        home.set(id,part);
+        number.set(id,!part.pill && id===part.roots[0] ? String(i+1) : (i+1)+'.'+(++k));
+      }
+      part.hue = part.branch.id==='alarm' ? 'alarm' : 'hue-'+(branches.slice(0,i).filter(b=>b.id!=='alarm').length%6+1);
+    });
+    const place = id => number.get(id)+' '+(number.get(id).includes('.') ? nodes.get(id).title : home.get(id).branch.title);
     const go = (edge,cls,text) => {
       const b = btn(cls,text,()=>jump($('cp-'+edge.to)));
       b.dataset.to = edge.to;
@@ -302,76 +448,470 @@
       b.setAttribute('aria-label',nodes.get(edge.from).title+' · '+edge.label+' → '+nodes.get(edge.to).title);
       return b;
     };
-    for (const [i,ids] of layout.rows.entries()) {
-      const row = el('div','cp-row count-'+ids.length);
-      for (const id of ids) {
-        const n = nodes.get(id);
-        const cell = el('div','cell '+n.kind);
-        const incoming = graph.edges.filter(e=>e.to===id);
-        const adjacent = incoming.filter(wired);
-        if (i) {
-          const lane = el('div','lane');
-          for (const edge of adjacent) {
-            const multi = adjacent.length > 1 || nodes.get(edge.from).next.some(e=>!wired(e));
-            const label = multi && edge.label==='Vlerëso konfirmimin' ? 'Konfirmo' : edge.label;
-            const b = go(edge,multi ? 'label multi' : 'label',label);
-            b.prepend(el('span','origin',number(edge.from)+' → '));
-            lane.append(b);
-          }
-          if (!adjacent.length) {
-            for (const e of incoming) lane.append(btn('origin-link','Nga '+number(e.from)+' · '+e.label,()=>jump($('cp-'+e.from))));
-          }
-          cell.append(lane);
-        }
-        const card = el('article','node');
-        card.tabIndex = -1;
-        card.dataset.node = id;
-        card.id = 'cp-'+id;
-        const heading = el('header','node-heading');
-        const seq = el('span','seq',number(id));
-        const more = btn('info','i',()=>inspect(n));
-        more.setAttribute('aria-label','Detajet · '+n.title);
-        const plain = core.tokens(n.details || n.body).map(t=>t.label).join('');
-        annotate(more,{title:n.title,body:plain});
-        const h=el('h3');
-        h.append(icon(n.kind),rich(n.title,'span'));
-        heading.append(seq,h,more);
-        card.append(heading,rich(layout.caption[id]));
-        const exits = el('div','exits');
-        for (const edge of n.next.filter(e=>!wired(e))) {
-          const b=go(edge,'cross',edge.label+' → '+number(edge.to));
-          b.title = nodes.get(edge.to).title;
-          exits.append(b);
-        }
-        if (exits.childElementCount) card.append(exits);
-        cell.append(card);
-        row.append(cell);
+
+    const frame = el('div','map-frame'), port = el('div','map'), room = el('div','map-room');
+    const stage = el('div','stage'), world = el('div','world');
+    port.tabIndex = 0;
+    port.setAttribute('role','group');
+    port.setAttribute('aria-label','Harta e '+entry.title+'. Lëviz me shigjeta, zmadho me + dhe −, 0 shfaq gjithë hartën.');
+    const ns = 'http://www.w3.org/2000/svg';
+    const layer = cls => {
+      const svg = document.createElementNS(ns,'svg');
+      svg.setAttribute('class',cls);
+      svg.setAttribute('aria-hidden','true');
+      return svg;
+    };
+    const wires = layer('wires'), bridges = layer('bridges');
+    const hub = btn('hub','',()=>overview());
+    hub.title = 'Shfaq gjithë hartën';
+    hub.append(el('small','',entry.icd),el('strong','',entry.title));
+    world.append(wires,bridges,hub);
+
+    function build(id,part) {
+      const n = nodes.get(id), first = !part.pill && id===part.roots[0];
+      const cell = el('div','cell '+n.kind+' '+part.hue+(first?' first':''));
+      cell.dataset.id = id;
+      const lane = el('div','lane'), named = new Set();
+      const incoming = graph.edges.filter(e=>e.to===id);
+      const direct = incoming.filter(e=>drawn.has(e));
+      for (const edge of direct) {
+        const b = go(edge,'label'+(named.has(edge.label)?' again':''),edge.label);
+        named.add(edge.label);
+        if (direct.length>1) b.prepend(el('span','origin',number.get(edge.from)+' → '));
+        lane.append(b);
       }
-      canvas.append(row);
+      if (lane.childElementCount) cell.append(lane);
+      const node = el('article','node');
+      node.tabIndex = -1;
+      node.dataset.node = id;
+      node.id = 'cp-'+id;
+      const face = btn('face','',()=>toggle(id));
+      face.setAttribute('aria-label',n.title);
+      face.setAttribute('aria-controls','cp-text-'+id);
+      face.setAttribute('aria-expanded','false');
+      const message = {title:n.title,body:core.lines(layout.caption[id]).map(l=>flat(l.text)).join(' ')};
+      face.onmouseenter = () => { if (!cell.classList.contains('open')) preview(face,message); };
+      face.onmouseleave = face.onblur = hideTip;
+      const heading = el('header','node-heading');
+      const h = el('h3');
+      h.append(el('span','seq',number.get(id)));
+      if (first) h.append(el('span','branch-name',part.branch.title));
+      if (['urgent','caution','therapy','end'].includes(n.kind)) h.append(icon(n.kind));
+      h.append(rich(n.title,'span'));
+      const more = btn('info','i',()=>inspect(n));
+      more.setAttribute('aria-label','Detajet · '+n.title);
+      annotate(more,{title:n.title,body:flat(n.details || n.body)});
+      heading.append(h,more);
+      const text = prose(layout.caption[id]);
+      text.id = 'cp-text-'+id;
+      if (layout.doseStep===id) text.append(btn('dose-link','Si dozohet, me shembull ↓',()=>jump($('doses'))));
+      const far = incoming.filter(e=>!drawn.has(e));
+      if (far.length) {
+        const from = el('p','from','Vjen nga ');
+        for (const e of far) {
+          const b = btn('origin-link',number.get(e.from),()=>jump($('cp-'+e.from)));
+          b.title = nodes.get(e.from).title+' · '+e.label;
+          b.setAttribute('aria-label','Vjen nga '+b.title);
+          from.append(b);
+        }
+        text.append(from);
+      }
+      node.append(face,heading,text);
+      const exits = el('div','exits');
+      for (const edge of n.next.filter(e=>!drawn.has(e))) {
+        const b = go(edge,'cross','');
+        b.append(el('span','why',edge.label+' '),'→ ',el('b','',number.get(edge.to)),el('span','where',' '+place(edge.to).replace(/^\S+ /,'')));
+        b.title = place(edge.to);
+        b.classList.add(home.get(edge.to).hue);
+        exits.append(b);
+      }
+      if (exits.childElementCount>1) exits.classList.add('many');
+      if (exits.childElementCount) node.append(exits);
+      cell.append(node);
+      cell.addEventListener('mouseenter',()=>light(id));
+      cell.addEventListener('mouseleave',()=>light(chosen));
+      cell.addEventListener('focusin',()=>light(id));
+      cells.set(id,cell);
+      return cell;
     }
-    const ns='http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns,'svg');
-    svg.setAttribute('class','wires');
-    svg.setAttribute('aria-hidden','true');
-    canvas.prepend(svg);
-    // A short connector only spans neighbouring rows. Longer jumps use
-    // numbered references so no wire crosses another decision or its text.
-    function connect() {
-      svg.replaceChildren();
-      if (canvas.querySelector('.cp-row').clientWidth < 690) return;
-      const box=canvas.getBoundingClientRect();
-      for (const b of canvas.querySelectorAll('.label')) {
-        const a=$('cp-'+b.dataset.from).getBoundingClientRect();
-        const z=$('cp-'+b.dataset.to).getBoundingClientRect();
-        const x=a.left+a.width/2-box.left, y=a.bottom-box.top;
-        const u=z.left+z.width/2-box.left, v=z.top-box.top-3;
-        const path=document.createElementNS(ns,'path');
-        path.setAttribute('d','M'+x+' '+y+' V'+(y+14)+' H'+u+' V'+v+' m-4 -5 l4 5 4 -5');
-        svg.append(path);
+    for (const part of parts) {
+      const group = el('section','branch');
+      group.setAttribute('aria-label',part.branch.title);
+      if (part.pill) {
+        const pill = el('div','pill '+part.hue);
+        pill.append(el('span','seq',number.get(part.order[0]).split('.')[0]),part.branch.title);
+        pills.set(part.branch.id,pill);
+        group.append(pill);
+      }
+      for (const id of part.order) {
+        const cell = build(id,part);
+        cell.style.setProperty('--level',Math.min(3,part.level[id]+(part.pill?1:0)));
+        group.append(cell);
+      }
+      world.append(group);
+    }
+    stage.append(world);
+    room.append(stage);
+    port.append(room);
+
+    // Toolbar
+    const tools = el('div','map-tools');
+    const tool = (cls,label,key,act) => {
+      const b = btn('tool '+cls,'',act);
+      if (key) b.append(icon(key));
+      if (label.text) b.append(el('span','',label.text));
+      b.title = label.title;
+      b.setAttribute('aria-label',label.title);
+      return b;
+    };
+    const percent = tool('percent',{title:'Madhësia reale'},'',()=>zoom(1));
+    const texts = tool('texts',{title:'Hap tekstin e çdo kutie',text:'Hap tekstet'},'text',()=>showAll(!every));
+    const whole = tool('whole',{title:'Shfaq gjithë hartën',text:'E gjithë harta'},'fit',()=>overview());
+    const wide = tool('wide',{title:'Ekran i plotë',text:'Ekran i plotë'},'expand',()=>fill(!canvas.classList.contains('full')));
+    tools.append(tool('zoom',{title:'Zvogëlo'},'minus',()=>zoom(at.s/1.25)),percent,
+      tool('zoom',{title:'Zmadho'},'plus',()=>zoom(at.s*1.25)),whole,texts,wide);
+    const hint = el('p','map-hint','Kliko një kuti për ta lexuar. Tërhiq për të lëvizur.');
+    const bar = el('div','map-bar');
+    bar.append(hint,tools);
+    frame.append(bar,port);
+    canvas.append(frame);
+
+    // State. `at` is what is on screen now: scale, centre and every position.
+    let chosen = null, every = false, outline = false, split, plan, at = {s:1,cx:0,cy:0}, frameId = 0, seen = '';
+    const trail = id => {
+      const out = [];
+      for (let step=id; step; step=home.get(step).parent[step]) out.unshift(step);
+      return out;
+    };
+    function opened(ids) {
+      for (const [id,cell] of cells) {
+        const on = every || ids.includes(id);
+        cell.classList.toggle('open',on);
+        cell.querySelector('.face').setAttribute('aria-expanded',String(on));
       }
     }
-    observer = new ResizeObserver(connect);
+    function light(id) {
+      const steps = id ? trail(id) : [];
+      canvas.classList.toggle('lit',!!id);
+      for (const [key,cell] of cells) cell.classList.toggle('on',steps.includes(key));
+      for (const p of wires.children) {
+        const {start:from,end:to} = p.dataset;
+        p.classList.toggle('on',!!id && ((steps.includes(to) && (!from || steps.includes(from))) || from===id));
+      }
+      bridges.replaceChildren();
+      if (!id || outline || !plan) return;
+      for (const e of graph.edges.filter(e=>!drawn.has(e) && (e.from===id || e.to===id))) {
+        const p = document.createElementNS(ns,'path');
+        p.setAttribute('d',shape.bridge(plan.boxes[e.from],plan.boxes[e.to]));
+        p.setAttribute('class',home.get(e.to).hue);
+        bridges.append(p);
+      }
+    }
+    const portSize = () => ({w:port.clientWidth,h:port.clientHeight});
+    // Where the sheet starts inside the scrolled area: centred when it is small, with free room around it while reading.
+    const start = (v,box) => ({x:Math.max(v.mx,(box.w-v.w*v.s)/2),y:Math.max(v.my,(box.h-v.h*v.s)/2)});
+    const margin = box => ({mx:box.w*.4,my:box.h*.55});
+    // Moves the page of paper under the window: scale, room to scroll and position.
+    function apply(v) {
+      const box = portSize(), w = v.w*v.s, h = v.h*v.s, o = start(v,box);
+      stage.style.width = v.w+'px';
+      stage.style.height = v.h+'px';
+      stage.style.transform = 'scale('+v.s+')';
+      world.style.transform = 'translate('+v.dx+'px,'+v.dy+'px)';
+      stage.style.left = o.x+'px';
+      stage.style.top = o.y+'px';
+      room.style.width = Math.max(box.w,w+2*v.mx)+'px';
+      room.style.height = Math.max(box.h,h+2*v.my)+'px';
+      for (const [id,cell] of cells) cell.style.transform = 'translate('+v.pos[id][0]+'px,'+v.pos[id][1]+'px)';
+      for (const p of wires.children) p.setAttribute('d',v.lines[p.dataset.key]);
+      port.scrollLeft = o.x+(v.dx+v.cx)*v.s-box.w/2;
+      port.scrollTop = o.y+(v.dy+v.cy)*v.s-box.h/2;
+      percent.textContent = Math.round(v.s*100)+'%';
+      frame.classList.toggle('small',v.s<.8);
+      at = v;
+    }
+    const mix = (a,b,k) => a+(b-a)*k;
+    function mixLine(a,b,k) {
+      if (!a || a.replace(/-?[\d.]+/g,'')!==b.replace(/-?[\d.]+/g,'')) return b;
+      const from = a.match(/-?[\d.]+/g);
+      let i = 0;
+      return b.replace(/-?[\d.]+/g,v=>String(Math.round(mix(+from[i++],+v,k)*10)/10));
+    }
+    function move(to,animate) {
+      cancelAnimationFrame(frameId);
+      hideTip();
+      const from = at;
+      if (!animate || calm.matches || document.hidden || !from.pos) { apply(to); return light(chosen); }
+      bridges.replaceChildren();
+      const began = performance.now();
+      const step = now => {
+        const t = Math.min(1,Math.max(0,(now-began)/420)), k = 1-(1-t)**3;
+        if (t===1) { apply(to); return light(chosen); }
+        const v = {};
+        for (const key of ['w','h','dx','dy','cx','cy','s','mx','my']) v[key] = mix(from[key],to[key],k);
+        v.pos = {};
+        for (const id in to.pos) v.pos[id] = [mix(from.pos[id][0],to.pos[id][0],k),mix(from.pos[id][1],to.pos[id][1],k)];
+        v.lines = {};
+        for (const key in to.lines) v.lines[key] = mixLine(from.lines[key],to.lines[key],k);
+        apply(v);
+        frameId = requestAnimationFrame(step);
+      };
+      frameId = requestAnimationFrame(step);
+    }
+    // Measures the cards, asks for the shape and returns it with the wanted view.
+    function solve(want) {
+      const sizes = new Map();
+      for (const [id,cell] of cells) sizes.set(id,{w:cell.offsetWidth,h:cell.offsetHeight});
+      for (const [id,pill] of pills) sizes.set('pill '+id,{w:pill.offsetWidth,h:pill.offsetHeight});
+      const middle = {w:hub.offsetWidth,h:hub.offsetHeight}, box = portSize();
+      plan = shape.arrange(parts,middle,(id,pill)=>sizes.get(pill?'pill '+id:id),canvas.classList.contains('full') ? box : {w:box.w,h:screenful()*1.2},split);
+      split ??= plan.right;
+      hub.style.transform = 'translate('+plan.hub.x+'px,'+plan.hub.y+'px)';
+      for (const [id,pill] of pills) pill.style.transform = 'translate('+plan.pills[id].x+'px,'+plan.pills[id].y+'px)';
+      const to = {w:plan.w,h:plan.h,dx:plan.dx,dy:plan.dy,pos:{},lines:{}};
+      for (const id in plan.boxes) {
+        to.pos[id] = [plan.boxes[id].x,plan.boxes[id].y];
+        cells.get(id).classList.toggle('west',plan.boxes[id].dir<0);
+      }
+      const old = new Map([...wires.children].map(p=>[p.dataset.key,p]));
+      wires.replaceChildren(...plan.wires.map(w=>{
+        const key = (w.trunk?'hub':w.from || 'pill '+w.pill)+'>'+(w.to || 'pill '+w.pill);
+        const p = old.get(key) || document.createElementNS(ns,'path');
+        p.dataset.key = key;
+        if (w.from) p.dataset.start = w.from;
+        if (w.to) p.dataset.end = w.to;
+        const part = w.to ? home.get(w.to) : parts.find(x=>x.branch.id===w.pill);
+        p.setAttribute('class',part.hue+(w.trunk?' trunk':''));
+        to.lines[key] = w.d;
+        return p;
+      }));
+      return Object.assign(to,want(box));
+    }
+    // On a phone the whole map would be too small to read, so it opens around the disease.
+    const all = box => {
+      const s = Math.min(1.1,box.w/plan.w,box.h/plan.h);
+      if (box.w>=NARROW || s>=.45) return {s,mx:0,my:0,cx:plan.w/2-plan.dx,cy:0};
+      return {s:.45,mx:0,my:0,cx:plan.right===parts.length ? box.w/.9-plan.hub.w/2-20 : 0,cy:0};
+    };
+    // The part of the map that is on screen. Reading needs room, so the page moves the map up when little of it shows.
+    const bars = () => (document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0)+(detail.querySelector('.notice')?.offsetHeight || 0);
+    function visible(box) {
+      if (canvas.classList.contains('full')) return {top:0,h:box.h};
+      const roof = bars(), foot = innerHeight, r = port.getBoundingClientRect(), up = frame.getBoundingClientRect().top;
+      const seen = by => { const top = Math.max(0,roof+r.top-up-(r.top-by)); return {top,h:Math.min(box.h,foot-(r.top-by))-top}; };
+      if (seen(0).h>=Math.min(box.h,540)) return seen(0);
+      const most = document.documentElement.scrollHeight-innerHeight-scrollY;
+      const by = Math.min(most,up-roof);
+      if (seen(by).h<=seen(0).h) return seen(0);
+      window.scrollBy({top:by,behavior:calm.matches || document.hidden ? 'instant' : 'smooth'});
+      return seen(by);
+    }
+    // The chosen step with its path and its answers, as large as reading needs.
+    const around = id => port => {
+      const view = visible(port), box = {w:port.w,h:view.h};
+      const next = graph.edges.filter(e=>e.from===id && drawn.has(e)).map(e=>e.to);
+      const bounds = ids => {
+        const r = ids.map(i=>plan.boxes[i]);
+        const x = Math.min(...r.map(b=>b.x)), y = Math.min(...r.map(b=>b.y));
+        return {x,y,w:Math.max(...r.map(b=>b.x+b.w))-x,h:Math.max(...r.map(b=>b.y+b.h))-y};
+      };
+      let area, s = 0;
+      for (const ids of [[...trail(id),...next],[id,...next],[id]]) {
+        area = bounds(ids);
+        s = Math.min(1,(box.w-56)/area.w,(box.h-76)/area.h);
+        if (s>=.9) break;
+      }
+      s = Math.max(.9,s);
+      const own = plan.boxes[id], tall = own.h*s>box.h-60;
+      const lift = (port.h/2-view.top-view.h/2)/s;
+      return {s,...margin(port),cx:area.x+area.w/2,cy:(tall ? own.y+(box.h/2-34)/s : area.y+area.h/2)+lift};
+    };
+    function outlineWires() {
+      const box = world.getBoundingClientRect(), lines = [];
+      const spot = e => { const r=e.getBoundingClientRect(); return {x:r.left-box.left,y:r.top-box.top,w:r.width,h:r.height}; };
+      const bend = (x,y,X,Y) => 'M'+x+' '+y+'V'+(Y-12)+'Q'+x+' '+Y+' '+(x+12)+' '+Y+'H'+X;
+      const top = spot(hub);
+      for (const part of parts) {
+        const lead = part.pill ? pills.get(part.branch.id) : cells.get(part.roots[0]).lastChild, r = spot(lead);
+        lines.push(['trunk '+part.hue,bend(9,top.y+top.h-4,r.x,r.y+22),'',part.pill?'':part.roots[0]]);
+        for (const id of part.order) {
+          const up = part.parent[id];
+          if (!up && !part.pill) continue;
+          const a = spot(up ? cells.get(up).lastChild : lead), b = spot(cells.get(id).lastChild);
+          if (up && b.x-a.x<8) lines.push([part.hue,'M'+(a.x+9)+' '+(a.y+a.h)+'V'+b.y,up,id]);
+          else lines.push([part.hue,bend(a.x+9,a.y+a.h-2,b.x,b.y+20),up || '',id]);
+        }
+      }
+      wires.replaceChildren(...lines.reverse().map(([cls,d,from,to])=>{
+        const p = document.createElementNS(ns,'path');
+        p.setAttribute('class',cls);
+        p.setAttribute('d',d);
+        if (from) p.dataset.start = from;
+        if (to) p.dataset.end = to;
+        return p;
+      }));
+    }
+    // The whole map fits the window when its titles stay readable, otherwise it is taller and the page scrolls as usual.
+    const screenful = () => Math.max(560,innerHeight-150);
+    function height() {
+      if (canvas.classList.contains('full')) { port.style.height = ''; return; }
+      const free = innerHeight-(port.getBoundingClientRect().top+scrollY)-14;
+      const wanted = plan ? plan.h*Math.min(port.clientWidth/plan.w,Math.max(.62,screenful()/plan.h)) : 0;
+      port.style.height = Math.round(Math.max(420,free,wanted))+'px';
+    }
+    // One entry point for every change of size, text or view.
+    function show(want,animate) {
+      const small = printing || (canvas.clientWidth<NARROW && !canvas.classList.contains('full'));
+      if (small!==outline) {
+        outline = small;
+        canvas.classList.toggle('outline',small);
+        hint.textContent = small ? 'Prek një kuti për ta lexuar.' : 'Kliko një kuti për ta lexuar. Tërhiq për të lëvizur.';
+        for (const n of [stage,world,room,port,hub,...cells.values(),...pills.values()]) n.removeAttribute('style');
+        parts.forEach(part=>part.order.forEach(id=>cells.get(id).style.setProperty('--level',Math.min(3,part.level[id]+(part.pill?1:0)))));
+        wires.replaceChildren();
+        at = {s:1,cx:0,cy:0};
+      }
+      canvas.classList.toggle('over',!outline && !every && !chosen);
+      if (outline) { outlineWires(); return light(chosen); }
+      if (!port.style.height) height();
+      move(solve(want),animate);
+    }
+    let printing = false;
+    function overview() {
+      chosen = null;
+      if (every) every = false;
+      mark();
+      opened([]);
+      show(all,true);
+      trackSection();
+    }
+    function choose(id) {
+      chosen = id;
+      opened(trail(id));
+      show(around(id),true);
+      trackSection();
+    }
+    function toggle(id) {
+      if (dragged) return;
+      const cell = cells.get(id);
+      if (!cell.classList.contains('open') || (chosen!==id && !every)) {
+        choose(id);
+        if (outline) cell.scrollIntoView({block:'nearest'});
+        return;
+      }
+      if (every) return choose(id);
+      chosen = home.get(id).parent[id];
+      if (chosen) return choose(chosen);
+      if (outline) { opened([]); return show(); }
+      overview();
+    }
+    function mark() {
+      texts.lastChild.textContent = every ? 'Mbyll tekstet' : 'Hap tekstet';
+      texts.title = every ? 'Shfaq vetëm titujt' : 'Hap tekstin e çdo kutie';
+      texts.setAttribute('aria-pressed',String(every));
+    }
+    function showAll(on) {
+      if (!on && !outline) return overview();
+      every = on;
+      mark();
+      opened([]);
+      show(around(chosen || parts[0].order[0]),true);
+    }
+    function zoom(s,x,y,animate=true) {
+      if (outline) return;
+      const box = portSize();
+      x ??= box.w/2;
+      y ??= box.h/2;
+      const low = Math.min(.3,all(box).s), next = Math.min(1.8,Math.max(low,s)), o = start(at,box);
+      // The point below the pointer stays where it is.
+      const px = (port.scrollLeft+x-o.x)/at.s-at.dx, py = (port.scrollTop+y-o.y)/at.s-at.dy;
+      move({...at,...margin(box),s:next,cx:px-(x-box.w/2)/next,cy:py-(y-box.h/2)/next},animate);
+    }
+    function fill(on) {
+      canvas.classList.toggle('full',on);
+      document.documentElement.classList.toggle('cp-map-full',on);
+      wide.lastChild.textContent = on ? 'Mbyll' : 'Ekran i plotë';
+      wide.title = on ? 'Dil nga ekrani i plotë' : 'Ekran i plotë';
+      wide.setAttribute('aria-label',wide.title);
+      port.style.height = '';
+      split = undefined;
+      seen = '';
+      fit();
+      if (!on) wide.focus({preventScroll:true});
+    }
+    function fit() {
+      const key = canvas.clientWidth+'x'+innerHeight;
+      if (key===seen) return;
+      seen = key;
+      split = undefined;
+      port.style.height = '';
+      show(chosen ? around(chosen) : all,false);
+      if (outline) return;
+      height();
+      split = undefined;
+      show(chosen ? around(chosen) : all,false);
+    }
+
+    // Drag with the mouse, pinch with two fingers, Ctrl + wheel. One finger and the wheel scroll natively.
+    let dragged = false;
+    port.addEventListener('pointerdown',e=>{
+      dragged = false;
+      if (outline || e.pointerType!=='mouse' || e.button || e.target.closest('.text,.exits,.lane,.info,.term')) return;
+      const x = e.clientX, y = e.clientY, left = port.scrollLeft, top = port.scrollTop;
+      const slide = m => {
+        if (!dragged && Math.hypot(m.clientX-x,m.clientY-y)<5) return;
+        if (!dragged) { cancelAnimationFrame(frameId); hideTip(); }
+        dragged = true;
+        port.classList.add('dragging');
+        port.scrollLeft = left-(m.clientX-x);
+        port.scrollTop = top-(m.clientY-y);
+      };
+      const drop = () => {
+        removeEventListener('pointermove',slide);
+        removeEventListener('pointerup',drop);
+        removeEventListener('pointercancel',drop);
+        port.classList.remove('dragging');
+        // The click that ends a drag must not open the card below the pointer.
+        setTimeout(()=>{ dragged = false; });
+      };
+      addEventListener('pointermove',slide);
+      addEventListener('pointerup',drop);
+      addEventListener('pointercancel',drop);
+    });
+    port.addEventListener('wheel',e=>{
+      if (outline || !(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const r = port.getBoundingClientRect();
+      zoom(at.s*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.006),e.clientX-r.left,e.clientY-r.top,false);
+    },{passive:false});
+    let pinch;
+    port.addEventListener('touchstart',e=>{ if (e.touches.length===2) pinch = null; },{passive:true});
+    port.addEventListener('touchmove',e=>{
+      if (outline || e.touches.length!==2) return;
+      e.preventDefault();
+      const [a,b] = e.touches, r = port.getBoundingClientRect();
+      const wideNow = Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      if (pinch) zoom(at.s*wideNow/pinch,(a.clientX+b.clientX)/2-r.left,(a.clientY+b.clientY)/2-r.top,false);
+      pinch = wideNow;
+    },{passive:false});
+    port.addEventListener('keydown',e=>{
+      if (outline || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key==='+' || e.key==='=') zoom(at.s*1.25);
+      else if (e.key==='-') zoom(at.s/1.25);
+      else if (e.key==='0') overview();
+      else return;
+      e.preventDefault();
+    });
+    observer = new ResizeObserver(fit);
     observer.observe(canvas);
+    document.fonts?.ready.then(()=>{ if (canvas.isConnected) { seen = ''; fit(); } });
+    mind = {canvas,frame,fill,
+      has:target=>!!target?.dataset?.node && cells.has(target.dataset.node),
+      choose, outline:()=>outline,
+      chapter:()=>chosen && nodes.get(chosen).chapter,
+      resize:fit,
+      print(on) { printing = on; every = on; opened([]); seen = ''; fit(); }};
+    mark();
     return canvas;
   }
   function readerNav() {
@@ -408,7 +948,10 @@
       const picker=$('sectionPicker');
       if (!picker || picker===document.activeElement) return;
       let current=0;
+      const map=mind && !mind.outline();
+      if (map) current=Math.max(0,graph.chapters.findIndex(c=>c.id===mind.chapter()));
       for (const option of picker.options) {
+        if (map && option.value!=='doses') continue;
         const target=$(option.value);
         if (!target || scrollY===0) continue;
         // scrollIntoView centers the box including its sticky-header allowance.
@@ -422,6 +965,8 @@
   window.addEventListener('resize',trackSection);
   function render(focus = false) {
     observer?.disconnect();
+    if (mind?.canvas.classList.contains('full')) mind.fill(false);
+    mind=null;
     hideTip();
     if (dialog.open) dialog.close();
     detail.replaceChildren();
@@ -593,6 +1138,8 @@
     if (mode==='chapter') resetFilters(entry.category);
     if (mode==='all' || (mode==='search' && library.hidden)) resetFilters();
     observer?.disconnect();
+    if (mind?.canvas.classList.contains('full')) mind.fill(false);
+    mind=null;
     hideTip();
     if (dialog.open) dialog.close();
     detail.replaceChildren();
@@ -701,10 +1248,21 @@
   };
   $('close').append(icon('close'));
   $('close').onclick = () => dialog.close();
+  // Safari does not focus a clicked button, so a closed explanation would lose the reader's place.
+  document.addEventListener('click',e => {
+    const b = e.target.closest?.('.cp button');
+    if (b && document.activeElement!==b) b.focus({preventScroll:true});
+  },true);
   dialog.addEventListener('close',() => { readController?.abort(); panel.replaceChildren(); });
-  document.addEventListener('keydown',e => { if (e.key==='Escape') hideTip(); });
+  document.addEventListener('keydown',e => {
+    if (e.key!=='Escape') return;
+    if (tip.hidden && !dialog.open && mind?.canvas.classList.contains('full')) mind.fill(false);
+    hideTip();
+  });
+  window.addEventListener('beforeprint',()=>mind?.print(true));
+  window.addEventListener('afterprint',()=>mind?.print(false));
   window.addEventListener('scroll',hideTip,true);
-  window.addEventListener('resize',hideTip);
+  window.addEventListener('resize',()=>{ hideTip(); mind?.resize(); });
   async function load() {
     try {
       const response = await fetch('/api/auth',{credentials:'same-origin',cache:'no-store'});

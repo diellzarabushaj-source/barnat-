@@ -10,6 +10,11 @@
     const match = /^\{(\w+)(?:\|([^{}]+))?\}$/.exec(part);
     return match ? {key:match[1], label:match[2] || match[1]} : {label:part};
   });
+  // One thought per line. A dot after an abbreviation is followed by a lower-case letter and stays put.
+  const lines = text => String(text || '').split(/\n|(?<=[.?!])\s+(?=[\p{Lu}{≥≤<>])/u).map(s => s.trim()).filter(Boolean)
+    .map(s => s.startsWith('• ') ? {item:true, text:s.slice(2)} : {text:s});
+  // The label already names the medicine: spironolakton, spironolaktonin.
+  const same = (label,eg) => normalize(label).includes(normalize(eg).slice(0,-1));
   const date = d => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
   function approved(entry, graph, now = new Date().toISOString().slice(0,10)) {
     return [entry,graph].every(x => x?.status === 'approved' && date(x.reviewedAt) &&
@@ -81,7 +86,7 @@
   // Compare to official price-list evidence without shipping a second drug register.
   async function verifiedRow(data, atc, row, subtle = globalThis.crypto?.subtle) {
     const stamp = data.ks.index[atc]?.[row.pdid];
-    const insulin = {A10AB05:'insulin aspart',A10AE04:'insulin glargine'}[atc];
+    const insulin = {A10AB05:'insulin aspart',A10AE04:'insulin glargine',A10AE06:'insulin degludec'}[atc];
     if (insulin && normalize(row.activeSubstance)!==insulin) return null;
     if (!subtle || !stamp || row.atc !== atc || row.qualityStatus !== 'published' ||
         !row.tradeName || !row.form || !row.strength || !row.activeSubstance ||
@@ -94,5 +99,5 @@
     const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2,'0')).join('');
     return stamp[1] === hex ? stamp[0] : null;
   }
-  return {tokens, approved, match, directory, term, reference, compile, verifiedRow};
+  return {tokens, lines, same, approved, match, directory, term, reference, compile, verifiedRow};
 });
