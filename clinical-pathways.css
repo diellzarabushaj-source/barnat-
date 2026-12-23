@@ -30,131 +30,128 @@ html[data-theme=dark] :is(.cp,#directory){color-scheme:dark}
 .notice strong{border-radius:6px;background:color-mix(in srgb,var(--cp-gold) 8%,var(--cp-paper));padding:6px 9px;font-weight:580}
 .cp .source{font-weight:600;min-height:32px;color:var(--cp-indigo)}
 .cp .to-top{min-height:34px;font-size:13px;font-weight:580;padding:5px 10px;border-radius:8px;color:var(--cp-indigo)}
-.cp :is(.cross,.origin-link,.to-top,.source,.substance,.open-drug):hover{text-decoration:underline}
-/* Mind map: the disease in the middle, a colour for each subject. Red is kept for emergencies. */
-.hue-1{--hue:#4f3fd6}.hue-2{--hue:#0b7d72}.hue-3{--hue:#1c69cf}.hue-4{--hue:#8a35b5}.hue-5{--hue:#46771a}.hue-6{--hue:#ad2f78}.alarm{--hue:#c2264a}
-.cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){--line:var(--hue)}
-html[data-theme=dark] .cp :is(.alarm,.hue-1,.hue-2,.hue-3,.hue-4,.hue-5,.hue-6){--line:color-mix(in srgb,var(--hue) 52%,#fff)}
-.cp .flow{position:relative;background:var(--cp-bg);border-radius:18px;box-shadow:inset 0 0 0 1px var(--cp-rule);padding:0 0 32px;container-type:inline-size}
-.map-frame{position:relative;scroll-margin:calc(var(--drx-shell-topbar-height,60px) + 48px) 0 12px}
-.map{height:480px;border-radius:0 0 18px 18px;overflow:auto;overscroll-behavior:auto;display:grid;scrollbar-width:none;cursor:grab;background:radial-gradient(var(--cp-dot) 1px,transparent 1.3px) center/22px 22px;touch-action:pan-x pan-y;outline-offset:-3px}
-.map::-webkit-scrollbar{display:none}
-.map:focus-visible{outline:2px solid var(--cp-indigo)}
-.map.dragging{cursor:grabbing;user-select:none}.map.dragging *{cursor:grabbing!important}
-.map-room{position:relative}
-.stage{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
-.world{position:absolute;inset:0 auto auto 0;width:0;height:0}
-.cp .wires,.cp .bridges{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
-.wires path{stroke:var(--line);stroke-width:2.5;fill:none;opacity:.55;transition:opacity .2s,stroke-width .2s}
-.wires .trunk{stroke-width:5;opacity:.85}
-.lit .wires path{opacity:.24}.lit .wires path.on{opacity:1;stroke-width:3.5}.lit .wires .trunk.on{stroke-width:6}
-.bridges path{stroke:var(--line);stroke-width:2.5;fill:none;stroke-dasharray:3 8;stroke-linecap:round}
-.cp .hub,.pill,.cell{position:absolute;left:0;top:0}
-.cp .hub{z-index:2;width:206px;padding:18px 16px 20px;border-radius:30px;background:#262a63;color:#fff;text-align:center;box-shadow:0 12px 30px #1c1e5429}
-.hub small{display:block;color:#cfcdf8!important;font-size:14px!important;font-weight:600;margin-bottom:3px}
-.hub strong{display:block;font-size:25px;line-height:1.16;font-weight:660;letter-spacing:-.03em;text-wrap:balance}
-/* A branch says in full sentences what to do. Its steps open beside it. */
-.pill{z-index:2;width:344px;padding:13px 18px 11px;border-radius:18px;background:var(--cp-paper);border:2px solid color-mix(in srgb,var(--line) 62%,var(--cp-paper));color:var(--cp-ink);transition:border-color .2s,box-shadow .2s}
-.pill:hover,.pill.unfolded{border-color:var(--line)}.pill:hover{box-shadow:0 10px 26px #17224f14}
-.cp .pill h3{font-size:20px;line-height:1.25;font-weight:680;letter-spacing:-.02em;color:var(--line);pointer-events:none;position:relative;margin:0}
-.pill .text{position:relative;pointer-events:none;margin-top:5px}.pill .text .term{pointer-events:auto}
-.cp .pill .text p{font-size:16px;line-height:1.42;color:var(--cp-ink);font-weight:440}.cp .pill .text p+p{margin-top:4px}
-.pill .more{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:14px;font-weight:640;color:var(--line);position:relative;pointer-events:none}
-.pill .more svg{width:15px;height:15px;transition:transform .2s}.pill.unfolded .more svg{transform:rotate(180deg)}
-.steps .pill{width:auto;white-space:nowrap;padding:14px 22px;background:var(--hue);border-color:transparent}
-.cp .steps .pill :is(h3,.seq){color:#fff}.cp .steps .pill h3{font-size:24px}.steps .pill :is(.text,.more){display:none}
-.cell[hidden],.tool[hidden]{display:none!important}
-.cell{width:max-content;max-width:204px;z-index:1}
-.cell:hover,.cell:focus-within{z-index:3}
-.cell.open{width:312px;max-width:none;z-index:2}
-.cp .node{position:relative;border:1.5px solid color-mix(in srgb,var(--line) 34%,var(--cp-rule));border-radius:14px;background:var(--cp-paper);padding:14px 13px 11px;scroll-margin-top:165px;outline:none;transition:border-color .2s,box-shadow .2s}
-.cell:hover .node,.cell.on .node{border-color:var(--line)}
-.cell.open .node{box-shadow:0 10px 30px #17224f17;padding:18px 18px 16px}
-.cp .node:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--line) 34%,transparent)}
-.cp .face{position:absolute;inset:0;width:100%;border-radius:13px;min-height:0;cursor:pointer}
-.cp .face:focus-visible{outline:3px solid var(--line);outline-offset:3px}
-.cell .node-heading{gap:10px;align-items:flex-start;pointer-events:none;position:relative}
-.cell .node-heading :is(button,.info){pointer-events:auto}
-.cp .node-heading h3{display:block;flex:1;min-width:0;font-size:17px;line-height:1.26;font-weight:630;letter-spacing:-.02em;color:var(--cp-ink);overflow-wrap:break-word;text-wrap:pretty}
-.cell.open .node-heading h3{font-size:18px;font-weight:660}
-.cp .seq{font-weight:680;font-variant-numeric:tabular-nums;color:var(--line);margin-right:6px}
-.cell .node-heading svg{width:16px;height:16px;stroke-width:2.1;vertical-align:-2.5px;margin-right:5px;color:var(--line)}
-.cell.urgent .node{background:color-mix(in srgb,#d3203f 9%,var(--cp-paper));border-color:color-mix(in srgb,#d3203f 48%,var(--cp-paper))}
-.cell.urgent .node-heading :is(h3,svg){color:var(--cp-red)}
-.cell.caution .node-heading svg{color:var(--cp-gold)}
-.cp .info{display:none;place-items:center;border:1px solid var(--cp-rule);background:var(--cp-paper);font:italic bold 16px Georgia,serif;color:var(--line);width:32px;height:32px;border-radius:50%;flex:none}
-.cell.open .info{display:grid}
-.cp .info:hover{border-color:currentColor}
-.cell .text{display:none;position:relative;margin-top:11px;cursor:auto;user-select:text}
-.cell.open .text{display:block}
-.cp .cell .text p{font-size:15px;line-height:1.5;font-weight:430;color:var(--cp-ink)}
-.cp .cell .text p+p{margin-top:8px}
-.cp .cell .text .point{padding-left:16px;position:relative;margin-top:5px}
-.point:before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--line)}
-.cp .num{font-weight:680;white-space:nowrap}
-.cp .cell .text .from{color:var(--cp-sub);font-size:13px;margin-top:11px}
-/* The answers that lead here sit on the top edge of the card. */
-.lane{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:3px 4px;margin:0 6px -12px 12px;pointer-events:none}
-.cp .label{pointer-events:auto;text-align:left;font-size:13.5px;font-weight:660;line-height:1.2;min-height:23px;padding:3px 9px;border-radius:11px;color:var(--line);background:var(--cp-paper);border:1.5px solid color-mix(in srgb,var(--line) 48%,var(--cp-paper))}
-.cell.urgent .label{color:var(--cp-red);border-color:color-mix(in srgb,#d3203f 48%,var(--cp-paper))}
-.label.again,.origin{display:none}
-.exits{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px;position:relative;pointer-events:none}
-.cp .cross{pointer-events:auto;font-size:13.5px;font-weight:560;line-height:1.25;text-align:left;min-height:24px;padding:3px 9px;border-radius:8px;color:var(--line);background:color-mix(in srgb,var(--line) 10%,var(--cp-paper))}
-.cross b{font-weight:700}.cross .where{display:none}.cell.open .cross .where{display:inline}
-.cp .origin-link{display:inline;font-size:13px;font-weight:660;color:var(--cp-indigo);padding:2px 6px;margin-left:3px;border-radius:6px;background:var(--cp-tint)}
-.map-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 18px;border-bottom:1px solid var(--cp-rule);position:sticky;top:calc(var(--drx-shell-topbar-height,60px) + 42px);z-index:3;background:var(--cp-paper);border-radius:18px 18px 0 0}
-.map-tools{display:flex;gap:2px;margin-left:auto}
-.cp .tool{display:flex;align-items:center;gap:7px;min-height:34px;min-width:34px;justify-content:center;padding:0 9px;border-radius:9px;color:var(--cp-ink);font-size:13px;font-weight:570;white-space:nowrap}
-.cp .tool:hover{background:var(--cp-tint);color:var(--cp-indigo)}
-.cp .tool svg{width:17px;height:17px}.cp .percent{min-width:52px;font-variant-numeric:tabular-nums}
-.cp .map-hint{font-size:13.5px;color:var(--cp-sub);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* While the whole map is shown the titles are larger, so that they stay readable when it is scaled down. */
-.over .cell{max-width:248px}
-.over .cell .node-heading h3{font-size:20px;line-height:1.2;letter-spacing:-.025em}
-.over .node-heading svg{width:19px;height:19px}
-.over .lane{margin-bottom:-14px}.cp .over .label{font-size:16px;min-height:26px;border-radius:13px}
-.over .cell .node{padding:19px 14px 13px}
-.cp .over .cross{font-size:16px;min-height:28px}.over .many .why{display:none}
-.over .hub{width:236px}.over .hub strong{font-size:29px}.over .hub small{font-size:17px!important}
-/* Full screen */
-html.cp-map-full{overflow:hidden}
-.cp .flow.full{position:fixed;inset:0;z-index:900;border-radius:0;padding:0;overflow:hidden}
-.flow.full .map-frame{height:100%;display:flex;flex-direction:column}.flow.full .map{flex:1;min-height:0;height:auto}.flow.full .map-bar{top:0}.flow.full :is(.map,.map-bar){border-radius:0}.flow.full .examples{display:none}
-/* Narrow screens and print: the same branches as an outline, read from top to bottom */
-.outline .map{height:auto!important;overflow:visible;cursor:auto;display:block;background:none}
-.outline :is(.map-room,.stage,.world){position:relative;width:auto;height:auto}
-.outline .map-frame{padding:14px 12px 10px}
-.outline :is(.hub,.pill,.cell){position:relative}
-.outline .hub{width:100%;padding:13px 16px 15px;border-radius:18px;margin-bottom:8px}
-.outline .hub strong{font-size:20px}
-.outline .branch{margin:14px 0 0 20px}
-.outline .pill,.outline .steps .pill{width:auto;white-space:normal}.outline.steps .pill{padding:10px 18px}
-.outline .pill.unfolded{margin-bottom:12px}.outline .pill{scroll-margin-top:118px}
-.outline .cell,.outline .cell.open{width:auto;max-width:none;margin-left:calc(var(--level)*20px);padding-top:12px}
-.cp .outline .label{min-height:26px;font-size:13.5px}
-.outline .label .origin{display:inline}.outline .label.again{display:block}
-.outline .map-bar{position:static;padding:0 0 12px 4px;border:0;background:none}
-.outline :is(.zoom,.percent,.whole){display:none}
-.outline .node:focus{scroll-margin-top:165px}
-/* Touch: every button keeps the 44 px of the site, drawn smaller. */
-@media(max-width:760px),(pointer:coarse){
-  .cp .cell :is(.label,.cross){position:relative;z-index:0;background:none;border-color:transparent;display:flex;align-items:center;flex-wrap:wrap;column-gap:4px}
-  .cp :is(.label,.cross):before{content:"";position:absolute;z-index:-1;border-radius:12px}
-  .cp .label{margin-block:-9px;white-space:nowrap}.cp .label.again{display:none}.cp .outline .label.again{display:flex}
-  .cp .label:before{inset:8px 0;background:var(--cp-paper);border:1.5px solid color-mix(in srgb,currentColor 48%,var(--cp-paper))}
-  .cp .cross{margin-block:-4px}.cp .cell.open .cross{padding-block:10px}.cp .cross:before{inset:6px 0;background:color-mix(in srgb,var(--line) 11%,var(--cp-paper))}
-  .cp .info{width:44px;height:44px;margin:-7px -7px -7px 0}
-  .cp .cell .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-6px}
-  .cp .pill .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-11px}
-  .cp :is(.med-row,#term-content p) .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-9px}
-  .cp .origin-link{margin-block:-10px;background:none;text-decoration:underline;padding-inline:8px}
+.cp :is(.to-top,.source,.substance,.open-drug):hover{text-decoration:underline}
+/* Flowchart: a column of steps. Beside a question stands the answer that leaves the column.
+   The lines are borders and backgrounds of the boxes, so nothing has to be measured. */
+.cp .flow{position:relative;background:var(--cp-bg);border-radius:18px;box-shadow:inset 0 0 0 1px var(--cp-rule);padding:0 0 32px;container:flow/inline-size}
+.cp .flow-hint{padding:13px clamp(14px,2cqi,40px) 0;font-size:14px;color:var(--cp-sub)}
+.lanes{display:grid;gap:30px;padding:10px clamp(14px,2cqi,40px) 40px;background:radial-gradient(var(--cp-dot) 1px,transparent 1.3px) center/22px 22px}
+.col{position:relative;min-width:0;container:col/inline-size;outline:none;scroll-margin-top:44px}
+.cp .lanes h2{display:flex;align-items:center;min-height:46px;font-size:23px;font-weight:680}
+.lane,.sides{list-style:none;margin:0;padding:0}
+.cp .box{--tone:var(--cp-sub);--fill:var(--cp-paper);position:relative;z-index:1;padding:12px 16px 13px;border-radius:14px;background:var(--fill);border:1.5px solid color-mix(in srgb,var(--tone) 40%,var(--cp-paper));color:var(--cp-ink)}
+.cp .box h3{font-size:16.5px;font-weight:660;line-height:1.27;letter-spacing:-.018em;margin:0;text-wrap:balance}
+.cp .box h3:has(.step-no){display:flex;align-items:center;gap:9px}
+.cp .box .open{position:absolute;inset:-1.5px;z-index:0;border-radius:14px;border:1.5px solid transparent;transition:border-color .16s}
+.cp .box .open:focus-visible{outline:3px solid var(--tone);outline-offset:3px}
+.cp .box .open:hover{border-color:var(--tone)}
+.box .term{position:relative;z-index:1}
+.cp .box .text p{font-size:14.5px;line-height:1.43;font-weight:450;color:color-mix(in srgb,var(--cp-ink) 80%,var(--cp-paper));margin-top:3px}
+.cp .box.do h3{font-weight:640}
+.cp .box.med{--tone:var(--cp-teal);padding-block:14px 15px}
+.cp .box.ok{--tone:var(--cp-teal);--fill:color-mix(in srgb,var(--cp-teal) 9%,var(--cp-paper))}
+.cp .box.care{--tone:var(--cp-gold);--fill:color-mix(in srgb,var(--cp-gold) 8%,var(--cp-paper))}
+.cp .box.red{--tone:var(--cp-red);--fill:color-mix(in srgb,var(--cp-red) 8%,var(--cp-paper))}
+.cp .box:is(.ok,.care,.red) h3{color:var(--tone)}
+.cp .box:is(.ok,.care,.red) .text p{color:color-mix(in srgb,var(--cp-ink) 84%,var(--fill))}
+.cp .box.start{--fill:#262a63;border-color:transparent;border-radius:99px;color:#fff;text-align:center;padding:13px 26px}
+.cp .box.start .text p{color:#dddcf8}
+.cp .box.end{--tone:var(--cp-indigo);border-radius:28px;text-align:center;padding:15px 26px 17px}.cp .box.end .open{border-radius:28px}
+/* A question is a flat hexagon. */
+.cp .box.ask{--tone:var(--cp-indigo);--fill:var(--cp-tint);background:none;border-color:transparent;padding:12px 25px 13px;text-align:center}
+.shape,.shape:before{clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+.shape{position:absolute;inset:-1.5px;z-index:-1;background:color-mix(in srgb,var(--tone) 45%,var(--cp-paper));transition:background .16s}
+.shape:before{content:"";position:absolute;inset:1.6px;background:var(--fill)}
+.box.ask:hover .shape{background:var(--tone)}.cp .box.ask .open:hover{border-color:transparent}
+.step-no{display:inline-grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;background:var(--tone);color:var(--cp-paper);font-size:15px;font-weight:700;letter-spacing:0}
+.box .aim{font-size:15px;font-weight:640;color:var(--tone)}
+.go{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:14px;font-weight:650;color:var(--tone)}.cp .go svg{width:14px;height:14px}
+a.go{position:relative;z-index:1;width:max-content;max-width:100%;text-decoration:none}a.go:hover{text-decoration:underline}
+.answer{z-index:2;display:grid;place-items:center;min-width:34px;height:24px;padding:0 8px;border-radius:12px;font-size:14px;font-weight:700;line-height:1;border:1.5px solid var(--cp-indigo);background:var(--cp-paper);color:var(--cp-indigo)}
+.answer.yes{background:var(--cp-indigo);color:var(--cp-paper)}
+/* Narrow column: the line runs down at the left and the answers hang on it. */
+.side{position:relative;margin-left:27px;padding:12px 0 0 60px;border-left:2px solid var(--cp-wire)}
+.side:before{content:"";position:absolute;left:-2px;top:0;width:56px;height:36px;border:solid var(--cp-wire);border-width:0 0 2px 2px;border-bottom-left-radius:12px}
+.side:after,.step:not(:first-child)>.spine>.box:before{content:"";position:absolute;border:6px solid transparent}
+.side:after{left:52px;top:29px;border-left:8px solid var(--cp-wire);border-right:0}
+.side>.answer{position:absolute;left:11px;top:23px}
+.side.note:before{border-bottom-style:dashed}.side.note:after{display:none}
+.last>.sides>.side:last-child{border-left-color:transparent}
+.step>.shared{position:relative;width:max-content;margin:9px 0 -3px 28px;transform:translateX(-50%)}
+.shared:before{content:"";position:absolute;left:calc(50% - 1px);bottom:100%;height:12px;border-left:2px solid var(--cp-wire)}
+.down{position:relative;height:26px;margin-left:27px;border-left:2px solid var(--cp-wire)}.down.said{height:44px}
+.down>.answer{position:absolute;left:-1px;top:calc(50% - 4px);transform:translate(-50%,-50%)}
+.down.out:after{content:"";position:absolute;left:-7px;top:100%;border:6px solid transparent;border-top:8px solid var(--cp-wire);border-bottom:0}
+.step:not(:first-child)>.spine>.box:before{left:22px;top:-9.5px;border-top:8px solid var(--cp-wire);border-bottom:0}
+/* Wide column: the answers stand beside the question. */
+@container col (min-width:440px){
+  .step{display:grid;grid-template-columns:minmax(0,1.5fr) 64px minmax(0,1fr)}
+  .spine{grid-area:1/1;display:flex;flex-direction:column}
+  .spine:before,.spine:after{content:"";flex:1 0 0;width:2px;margin-inline:auto;background:var(--cp-wire)}
+  .step:first-child>.spine:before,.last>.spine:after{background:none}
+  .branch>.spine>.box:after{content:"";position:absolute;left:calc(100% + 1.5px);top:calc(50% - 1px);width:23px;border-top:2px solid var(--cp-wire)}
+  .sides{grid-area:1/3;align-self:center}
+  .side,.last>.sides>.side:last-child{margin:0 0 0 -40px;padding:5px 0 5px 40px;border:0;background:linear-gradient(var(--cp-wire),var(--cp-wire)) no-repeat 0 0/2px 100%}
+  .side:first-child{background-size:2px 50%;background-position:0 100%}.last>.sides>.side:last-child,.side:last-child{background-size:2px calc(50% + 1px)}
+  .last>.sides>.side:only-child,.side:only-child{background:none}
+  .side:before{left:0;top:calc(50% - 1px);width:34px;height:0;border-width:2px 0 0;border-radius:0}.side.note:before{border-top-style:dashed;width:40px}
+  .side:after{left:32px;top:calc(50% - 6px)}
+  .side>.answer{left:3px;top:50%;transform:translateY(-50%)}.side:only-child>.answer{left:-7px}
+  .step>.shared{grid-area:1/2;align-self:center;margin:0 0 0 24px}.shared:before{display:none}
+  .down{grid-area:2/1;margin:0;border:0}
+  .down:before{content:"";position:absolute;inset:0 auto 0 calc(50% - 1px);width:2px;background:var(--cp-wire)}
+  .down>.answer{left:50%}.down.out:after{left:calc(50% - 6px)}
+  .step:not(:first-child)>.spine>.box:before{left:calc(50% - 6px)}
 }
-@container (width < 900px){.map-tools .wide span{display:none}.over .cell .node-heading h3{font-size:23px}}
-@media(max-width:700px){.full .tool:not(.wide) span,.full .map-hint{display:none}.full .map-tools{margin:auto}.cp .full .map-tools .wide span{display:inline}}
-@media(prefers-reduced-motion:reduce){.wires path,.cp .node,.cp .map-hint{transition:none}}
+/* Two columns: the diagnosis hands over to the medicines through the space between them. */
+@container flow (min-width:1000px){
+  .lanes{grid-template-columns:1fr 1fr;column-gap:60px}
+  .lanes>.col:first-child{align-self:start}
+  .lanes>.col:first-child .step{grid-template-columns:minmax(0,1fr) 64px minmax(0,1.5fr)}
+  .lanes>.col:first-child :is(.spine,.down){grid-column:3}
+  .lanes>.col:first-child .sides{grid-column:1}
+  .lanes>.col:first-child .branch>.spine>.box:after{left:auto;right:calc(100% + 1.5px)}
+  .lanes>.col:first-child .side{margin:0 -40px 0 0;padding:5px 40px 5px 0;background-position-x:100%}
+  .lanes>.col:first-child .side:before{left:auto;right:0}
+  .lanes>.col:first-child .side:after{left:auto;right:32px;border:6px solid transparent;border-right:8px solid var(--cp-wire);border-left:0}
+  .lanes>.col:first-child .side>.answer{left:auto;right:3px}.lanes>.col:first-child .side:only-child>.answer{right:-7px}
+  .lanes>.col:first-child .shared{justify-self:end;margin:0 24px 0 0;transform:translateX(50%)}
+  .lanes .down.out:after{display:none}.lanes .down.out{height:30px}.lanes .down.out.said{height:52px}.lanes .down.out>.answer{top:18px}.lanes .down.out:before{inset:0 -31px 0 calc(50% - 1px);width:auto;background:none;border:solid var(--cp-wire);border-width:0 2px 2px;border-radius:0 0 14px 14px}
+  .lanes>.col:first-child:after{content:"";position:absolute;left:calc(100% + 29px);top:74px;bottom:29px;border-left:2px solid var(--cp-wire)}
+  .lanes>.col+.col>.lane{position:relative;padding-top:30px}
+  .lanes>.col+.col>.lane:before{content:"";position:absolute;left:-31px;top:0;width:calc(32px + (100% - 64px)*.3);height:30px;border:solid var(--cp-wire);border-width:2px 2px 0;border-radius:14px 14px 0 0}
+  .lanes>.col+.col>.lane>.step:first-child>.spine:before{background:var(--cp-wire)}
+  .lanes>.col+.col>.lane>.step:first-child>.spine>.box:before{content:"";position:absolute;left:calc(50% - 6px);top:-9.5px;border:6px solid transparent;border-top:8px solid var(--cp-wire);border-bottom:0}
+}
+/* Emergencies: what the physician does first. */
+.acute{margin:0 clamp(10px,2.2cqi,30px);padding:16px clamp(12px,2cqi,24px) 24px;border-radius:18px;background:var(--cp-paper);border:1.5px solid color-mix(in srgb,var(--cp-red) 32%,var(--cp-paper));outline:none;scroll-margin-top:44px}
+.cp .acute h2{font-size:23px;font-weight:680;color:var(--cp-red)}.cp .acute>.muted{font-size:14.5px;margin-top:3px}
+.acute-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:30px clamp(20px,2.6cqi,38px);margin-top:16px}
+.acute-lanes.single{grid-template-columns:minmax(0,1fr)}
+.cp .lane-title{font-size:19px;font-weight:670;margin:0 0 12px}
+.cp .acute summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:4px 14px;border-radius:13px;background:color-mix(in srgb,var(--cp-red) 8%,var(--cp-paper));color:var(--cp-red);list-style:none}.acute summary::-webkit-details-marker{display:none}
+.cp summary .lane-title{margin:0;font-size:17.5px}.acute summary svg{transition:transform .2s}.acute [open]>summary{margin-bottom:14px}.acute [open]>summary svg{transform:rotate(90deg)}
+.acute-lanes:has(summary){gap:10px}
+.single .lane{max-width:860px}
+.single .down.out:after{margin-top:-6px}
+.organs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,262px),1fr));gap:12px;margin-top:2px;padding:14px;border:2px solid var(--cp-wire);border-radius:20px;background:var(--cp-bg)}
+/* Every step of the guide, closed until it is wanted. */
+.cp .all-steps h3{font-size:16px;margin:20px 0 0}
+.step-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:6px 22px;padding:13px 18px}
+.step-row+.step-row{border-top:1px solid var(--cp-rule)}
+.step-row h4{margin:0;font-size:15px;font-weight:640;line-height:1.35}.cp .step-row .open{text-align:left;color:var(--cp-indigo);text-decoration:underline dashed 1px;text-underline-offset:4px}
+.cp .step-row p{font-size:14.5px;line-height:1.5}.cp .step-row p+p{margin-top:3px}
+.point{position:relative;padding-left:16px}
+.point:before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--cp-indigo)}
+.cp .num{font-weight:680;white-space:nowrap}
+@media(max-width:760px),(pointer:coarse){
+  .cp .step-row .open{margin-block:-10px}
+  .cp :is(.med-row,.step-row,.box,#term-content p) .term{border-bottom:0;text-decoration:underline dashed 1px;text-underline-offset:4px;margin-block:-9px}
+}
+@media(prefers-reduced-motion:reduce){.cp .box .open,.shape{transition:none}}
 .cp .term{font-weight:630;line-height:1.35;border-bottom:1px dashed currentColor;display:inline;max-width:100%;color:var(--cp-indigo);overflow-wrap:anywhere}
 .cp .term:hover{background:var(--cp-tint)}
-.cp .examples{position:relative;z-index:1;border-top:1px solid var(--cp-rule);padding:18px clamp(12px,2vw,24px) 0;margin:28px auto 0;max-width:968px;scroll-margin-top:130px;border-radius:12px}
+.cp .examples{position:relative;z-index:1;border-top:1px solid var(--cp-rule);padding:18px clamp(12px,2vw,24px) 0;margin:28px auto 0;max-width:968px;scroll-margin-top:44px;border-radius:12px}
 .cp .examples h2{font-size:22px;margin:8px 0}
 .matrix{background:var(--cp-paper);margin-top:14px;border:1px solid var(--cp-rule);border-radius:14px;overflow:hidden}
 .med-row,.cp .open-drug{display:grid;align-items:center;gap:6px 18px;text-align:left}
@@ -164,28 +161,17 @@ html.cp-map-full{overflow:hidden}
 .cp .open-drug{grid-template-columns:1.2fr 1fr 1fr auto;min-height:32px;cursor:pointer;color:var(--cp-ink)}
 .open-drug b{color:var(--cp-teal)}.open-drug svg{color:var(--cp-indigo)}
 .cp .hf{margin-top:22px;background:var(--cp-paper);border:1px solid var(--cp-rule);border-left:4px solid var(--cp-gold);padding:18px 20px;border-radius:14px;font-size:13px}.hf>*+*{margin-top:8px!important}
-/* Medicines step by step: give this, look, add that. */
-.ladder{list-style:none;margin:16px 0 0;padding:0}
-.cp .rung-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px 16px;width:100%;padding:17px 20px 18px;text-align:left;background:var(--cp-paper);border:1px solid var(--cp-rule);border-radius:16px;color:var(--cp-ink);transition:border-color .16s}
-.cp .rung-card:hover{border-color:var(--cp-indigo)}
-.rung-card>*{grid-column:2}.rung-card>.rung-no{grid-column:1;grid-row:1}.rung-card>svg{grid-column:3;grid-row:1;color:var(--cp-indigo);align-self:center}
-.rung-no{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--cp-indigo);color:var(--cp-paper);font-weight:680;font-size:16px}
-.rung-card strong{font-size:19px;font-weight:670;letter-spacing:-.02em;line-height:1.3;align-self:center}
-.give{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:3px 0}
-.give i{font-style:normal;color:var(--cp-sub);font-weight:600}.who{color:var(--cp-ink);min-width:270px}
-.pair{display:inline-flex;align-items:center;gap:9px}
-.drug{display:inline-flex;align-items:baseline;gap:7px;padding:6px 12px;border-radius:9px;background:color-mix(in srgb,var(--cp-teal) 12%,var(--cp-paper));color:var(--cp-teal)}
-.drug b{font-size:16px;font-weight:670}.cp .drug small{font-size:13.5px;color:inherit}
-.drug.before{background:var(--cp-tint);color:var(--cp-sub)}
-.cp .say{font-size:15.5px;line-height:1.5;color:var(--cp-sub)}
-.then{position:relative;margin-left:34px;padding:12px 0 14px 32px;border-left:2px solid var(--cp-rule)}
-.cp .then p{font-size:15.5px;line-height:1.45;margin:0;color:var(--cp-ink)}.cp .then .ask{color:var(--cp-sub);margin-bottom:5px}
-.then .works b{color:var(--cp-teal)}.then .off b{color:var(--cp-ink)}.then .fails b{color:var(--cp-red)}.then .on b{color:var(--cp-ink)}
-.then :is(.fails,.on){position:relative}.then :is(.fails,.on):before{content:"";position:absolute;left:-39px;bottom:-15px;width:9px;height:9px;border:solid var(--cp-sub);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.cp .rung-end{margin:12px 0 0 66px;font-size:15.5px;color:var(--cp-ink)}
-.all-meds{margin-top:26px}.all-meds summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:17px;font-weight:650;list-style:none}.all-meds summary::-webkit-details-marker{display:none}
-.all-meds summary svg{width:17px;height:17px;color:var(--cp-indigo);transition:transform .2s}.all-meds[open] summary svg{transform:rotate(90deg)}
-.cp .explain .lead{font-weight:600;color:var(--cp-ink)}
+/* The medicines of a step. */
+.give{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin:9px 0 7px}
+.give i{font-style:normal;color:var(--cp-sub);font-weight:600}.who{color:var(--cp-ink);font-size:15px;font-weight:560}
+.pair{display:inline-flex;align-items:center;gap:8px}.pair i{flex:none}
+.drug{display:inline-grid;padding:5px 11px 6px;border-radius:9px;background:color-mix(in srgb,var(--cp-teal) 12%,var(--cp-paper));color:var(--cp-teal)}
+.drug b{font-size:15.5px;font-weight:670;white-space:nowrap}.cp .drug small{font-size:13.5px;font-weight:520;color:inherit;overflow-wrap:normal}
+.drug.before{display:inline-flex;align-items:baseline;gap:7px;background:var(--cp-tint);color:var(--cp-sub)}
+:is(.all-meds,.all-steps){margin-top:26px}:is(.all-meds,.all-steps) summary{display:flex;align-items:center;gap:8px;min-height:44px;font-size:17px;font-weight:650;list-style:none}:is(.all-meds,.all-steps) summary::-webkit-details-marker{display:none}
+.all-meds.first{margin-top:4px}.all-steps{scroll-margin-top:44px}
+.cp :is(.all-meds,.all-steps) summary svg{transition:transform .2s}:is(.all-meds,.all-steps)[open] summary svg{transform:rotate(90deg)}
+.cp :is(.explain .lead,.indication){font-weight:600;color:var(--cp-ink)}
 /* Dosing: rows that open a full explanation, and one example worked out in figures. */
 .eg{color:var(--cp-sub);font-weight:480}
 .cp .examples h3{font-size:17px;margin:28px 0 0}.cp .examples h3+.muted{margin-top:5px}
@@ -197,7 +183,6 @@ html.cp-map-full{overflow:hidden}
 .what .tag{color:var(--cp-indigo);font-size:13px;font-weight:620;margin-bottom:1px}
 .cp .short{font-size:14px;color:var(--cp-sub);line-height:1.4}
 .brand{color:var(--cp-teal);font-weight:620;font-size:14px;text-align:right}
-[data-dose=emergency] .tag{color:var(--cp-red)}
 .figures{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 18px 6px}
 .figures i,.dose-sum i{font-style:normal;font-size:23px;color:var(--cp-sub)}
 .cp .figure{display:grid;justify-items:center;text-align:center;padding:10px 18px;border-radius:12px;min-height:44px;color:var(--cp-ink);transition:background .16s}
@@ -221,7 +206,6 @@ html.cp-map-full{overflow:hidden}
 .cp .dose-link{display:inline-flex;align-items:center;margin-top:10px;min-height:32px;color:var(--cp-indigo);font-weight:640;text-decoration:underline;text-underline-offset:4px}
 .explain h3{font-size:15px;margin:18px 0 0}.explain h3:first-child{margin-top:0}
 .explain .text p{margin-top:5px;color:var(--cp-ink);font-size:15px;line-height:1.5}
-.explain .point{position:relative;padding-left:16px}.explain .point:before{background:var(--cp-indigo)}
 @media(prefers-reduced-motion:no-preference){.day-chart .wave{animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards;animation-timeline:view();animation-range:entry 20% cover 38%}@keyframes rise{from{transform:scaleY(0)}}}
 .cp .examples .warning{margin-top:12px;background:var(--cp-paper);border-left:3px solid var(--cp-gold);font-size:13px}
 .cp .examples .warning a{margin-top:7px}
@@ -254,8 +238,7 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
   .cp .med-row[data-atc^="A10"] .open-drug,.cp .med-row[data-atc="H04AA01"] .open-drug{grid-template-columns:1fr 1fr;gap:5px}
   .med-row:is([data-atc^="A10"],[data-atc="H04AA01"]) .open-drug strong{grid-column:1/-1}
   .cp .open-drug svg{display:none}.cp .hf{padding:14px}
-  .cp .rung-card{padding:14px 13px 15px;gap:6px 11px}.rung-card strong{font-size:17.5px}.rung-card>:is(.give,.say){grid-column:1/4}.who{min-width:0;width:100%}
-  .then{margin-left:27px;padding-left:20px}.then :is(.fails,.on):before{left:-27px}.cp .rung-end{margin-left:8px}
+  .step-row{grid-template-columns:1fr;padding:13px}
   .cp .dose-row{padding:13px;gap:10px}.dose-row .brand{grid-column:1;grid-row:2;justify-self:start}.dose-row svg{grid-row:1/3;grid-column:2}
   .figures{gap:4px;padding:12px 8px 4px}.cp .figure{padding:8px 6px}.cp .figure b{font-size:21px}.figures i,.dose-sum i{font-size:17px}
   .cp .dose-sum{padding:14px 12px;gap:6px}.dose-sum b{font-size:26px}.dose-sum svg{display:none}
@@ -264,17 +247,15 @@ dialog.cp[open]{display:flex;flex-direction:column;max-height:88dvh}dialog.cp::b
 }
 @media(max-width:520px){html.drx-unified-sidebar[data-drx-app] .topbar :is(.drx-device-status,.sync-pill){display:none!important}#toggleCatalog span{display:none!important}}
 @media print{
-  .sidebar,.topbar,.drx-mobile-nav,.meds,.info,.to-top,#tooltip{display:none!important}
+  .sidebar,.topbar,.drx-mobile-nav,.meds,.to-top,#tooltip{display:none!important}
   #detail .pl-feature{color:#111;background:white;padding:0}
   #detail .pl-feature :is(h1,p,.eyebrow){color:#111}
   html.drx-unified-sidebar .main-shell{margin:0!important}#detail{max-width:none;padding:0}.cp .notice{position:static}
-  .cell,.med-row,.hf,.dose-row,.dose-part.example{break-inside:avoid}.day-chart .wave{animation:none}.cp :is(.map-bar,.wires,.info),html.drx-unified-sidebar[data-drx-app] body :is(.topbar,.sidebar){display:none!important}.cp .flow{padding:10px}
-  /* Paper has no background colours: the levels stay readable through indent, numbers and the frame. */
-  .cp .hub,.cp .pill{break-inside:avoid;background:none;box-shadow:none;border:2px solid var(--line,var(--cp-ink));color:var(--cp-ink)}
-  .cp :is(.hub small,.hub strong,.pill h3,.pill .seq){color:var(--cp-ink)!important}
-  .cp .pill .text{display:block!important}.cp .rung,.cp .rung-card{break-inside:avoid}.cp :is(.pill .more,.rung-card>svg,.all-meds summary svg){display:none!important}
-  .cell.open .node{box-shadow:none!important}.cp .notice{position:static}
-  .point:before{background:none;border:3px solid var(--line)}
+  .step,.organs>.box,.step-row,.med-row,.hf,.dose-row,.dose-part.example{break-inside:avoid}.day-chart .wave{animation:none}.cp .flow-hint,html.drx-unified-sidebar[data-drx-app] body :is(.topbar,.sidebar){display:none!important}.cp .flow{padding:10px}
+  /* The lines and the colours of the boxes carry meaning, so they are printed too. */
+  .flow *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .cp .flow{box-shadow:none;background:none}.lanes{display:block;background:none;padding-inline:0}.lanes>.col+.col{margin-top:20px}.acute{margin:14px 0 0;break-before:page}
+  .cp :is(.all-meds,.all-steps) summary svg{display:none!important}
 }
 
 /* The same two-column system and document layout as Protokollet. */
