@@ -256,7 +256,7 @@ test('insulin dosing: every row is explained, referenced and adds up',()=>{
     }
     assert.ok((i.short || '').length<70,i.id);
   }
-  assert.deepEqual(d.lines.items.map(i=>i.id),['first','second','third','emergency']);
+  assert.deepEqual(d.lines.items.map(i=>i.id),['first','second','pump','third','emergency']);
   const {basal,meal}=d.day.doses, total=70*0.5;
   assert.equal(basal+3*meal,total);
   assert.equal(basal,Math.floor(total/2));
@@ -268,6 +268,50 @@ test('insulin dosing: every row is explained, referenced and adds up',()=>{
   assert.match(text,/nuk ka renditje zyrtare/);
   assert.match(d.note,/Nuk janë dozë për një pacient/);
   assert.doesNotMatch(text,/hipertension|ACEi/i);
+});
+test('first view: every branch says in full sentences what its own steps say',()=>{
+  const numbers=text=>core.tokens(text).map(t=>t.label).join('').match(/\d+(?:[,/]\d+)*(?:–\d+)?/g) || [];
+  for (const [graph,layout] of layouts) {
+    const nodes=core.compile(data,graph);
+    for (const branch of layout.branches) {
+      assert.ok(branch.brief,branch.id);
+      assert.ok(core.tokens(branch.brief).map(t=>t.label).join('').length<=190,graph.id+' '+branch.id);
+      for (const line of branch.brief.split('\n')) assert.match(line,/^[^a-zë].*[.?]$/,line);
+      for (const t of core.tokens(branch.brief)) if (t.key) assert.ok(core.term(data,graph,t.key),t.key);
+      // A number of the short text stands in a step of the branch, so the two cannot drift apart.
+      const said=branch.nodes.map(id=>nodes.get(id).body+' '+(nodes.get(id).details || '')+' '+nodes.get(id).title+' '+layout.caption[id]).join(' ')+' '+JSON.stringify(layout.dosing || '');
+      for (const n of numbers(branch.brief)) for (const part of n.split('/')) assert.ok(said.includes(part),graph.id+' '+branch.id+' '+n);
+    }
+    for (const id of Object.keys(layout.heads)) assert.ok(nodes.has(id),id);
+    for (const label of Object.keys(layout.labels)) assert.ok(graph.edges.some(e=>e.label===label),label);
+    // A question keeps being a question: the answers on its arrows stay true.
+    for (const n of graph.nodes) if (n.next?.some?.(e=>e.label==='Po') || graph.edges.some(e=>e.from===n.id && e.label==='Po')) assert.match(layout.heads[n.id] || n.title,/\?$/,n.id);
+  }
+});
+test('medicines step by step: known steps, one example each, a next step for every failure',()=>{
+  for (const [graph,layout] of layouts) {
+    const nodes=core.compile(data,graph), meds=graph.meds || data.meds, dosing=layout.dosing;
+    const items=dosing ? new Set([...dosing.lines.items,dosing.adjust.item].map(i=>i.id)) : null;
+    layout.ladder.steps.forEach((step,i,all)=>{
+      if (step.open) assert.ok(items.has(step.open),step.open);
+      else {
+        for (const id of [step.node,...step.refs || []]) assert.ok(nodes.has(id),id);
+        for (const [,text] of step.more) for (const t of core.tokens(text)) if (t.key) assert.ok(core.term(data,graph,t.key),t.key);
+      }
+      for (const group of step.give) for (const key of group) {
+        const c=core.term(data,graph,key), m=meds[c.atc];
+        assert.ok(c.eg && (m.example || m.study).amount,key);
+      }
+      if (step.who) assert.equal(step.who.length,step.give.length);
+      if (i<all.length-1) assert.ok(step.ask && step.yes && step.no,step.title);
+      else assert.ok(step.end && !step.ask);
+    });
+  }
+  // The dose shown for a group is the dose of the medicine that is named.
+  for (const layout of [layouts[0][1],layouts[1][1]]) for (const step of layout.ladder.steps) for (const key of step.give.flat()) {
+    const c=data.classes[key], names={losartan:'Losartan',amlodipinë:'Amlodipine',indapamid:'Indapamide',spironolakton:'Spironolactone',bisoprolol:'Bisoprolol',doksazosin:'Doxazosin'};
+    assert.equal(data.meds[c.atc].name,names[c.eg],key);
+  }
 });
 test('text is split into one thought per line without losing a word',()=>{
   const words=text=>text.replace(/[•\s]+/g,' ').trim();

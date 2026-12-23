@@ -47,6 +47,10 @@
     return {branch, inner, blocks, of, order, parent, level, roots, pill:roots.length > 1, stacked:new Set(branch.nodes.filter(follows))};
   }
 
+  // A closed branch is only its own card. An open one keeps that card and shows its steps beside it.
+  const folded = part => ({...part, pill:true, blocks:[], inner:[]});
+  const unfolded = part => ({...part, pill:true});
+
   // Closest positions to the wanted ones that keep the order and the free space between neighbours.
   function settle(items, want, space) {
     const shift = [0];
@@ -240,5 +244,5 @@
     return 'M'+n(x1)+' '+n(ay)+'C'+n(x1 + pull)+' '+n(ay)+' '+n(x2 - pull)+' '+n(by)+' '+n(x2)+' '+n(by);
   }
 
-  return {structure, arrange, bridge, GAP};
+  return {structure, folded, unfolded, arrange, bridge, GAP};
 });

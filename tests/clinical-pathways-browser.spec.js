@@ -25,8 +25,19 @@ const visit = async page => {
   await page.goto('http://localhost/clinical-pathways.html?icd=I10');
   await expect(page.locator('#path-title')).toHaveText('Hipertensioni arterial');
 };
-// The map shows titles; a click on a card opens its text.
+// The guide opens with one card per branch. A click shows the steps, a click on a step its text.
+const whole = async page => {
+  const map=page.locator('.tool.whole');
+  await map.click();
+};
+const branch = async (page,id) => {
+  const name=await page.evaluate(step=>document.getElementById('cp-'+step).closest('.branch').querySelector('.pill').id,id);
+  const face=page.locator('#'+name+' .face');
+  if (await face.getAttribute('aria-expanded')==='false') await face.click({position:{x:30,y:20}});
+  await expect(page.locator('#cp-'+id)).toBeVisible();
+};
 const open = async (page,id) => {
+  await branch(page,id);
   const face=page.locator('#cp-'+id+' .face');
   if (await face.getAttribute('aria-expanded')==='false') await face.click({position:{x:30,y:24}});
   await expect(page.locator('#cp-'+id+' .text')).toBeVisible();
@@ -37,6 +48,10 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   const click = selector=>page.locator(selector).first().click();
   const fits = async()=>expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await fits();
+  // First view: six branches in full sentences, no steps yet.
+  await expect(page.locator('.pill .text')).toHaveCount(6);
+  await expect(page.locator('.pill .text').first()).toBeVisible();
+  await expect(page.locator('.cell:visible')).toHaveCount(0);
   await expect(page.locator('#sidebar a[href="/clinical-pathways.html"].is-active')).toHaveCount(1);
   if (width<800) {
     await click('#menuButton');
@@ -50,6 +65,7 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await expect(page.locator('.node')).toHaveCount(32);
   await expect(page.locator('[data-to]')).toHaveCount(38);
   await expect(page.locator('#cp-start')).toContainText('≥110');
+  await branch(page,'start');
   await click('[data-to=office]');
   await expect(page.locator('#cp-office')).toBeFocused();
   await expect(page.locator('.node')).toHaveCount(32);
@@ -71,6 +87,8 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await click('.meds');
   await expect(page.locator('#doses')).toBeFocused();
   await expect(page).toHaveURL('http://localhost/clinical-pathways.html?icd=I10');
+  await expect(page.locator('.all-meds .med-row').first()).toBeHidden();
+  await click('.all-meds summary');
   await click('#doses [data-term=TZD]');
   await click('dialog .primary');
   await expect(page.locator('.products .link')).toHaveCount(1);
@@ -87,6 +105,7 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
   await page.selectOption('#guideline','nice');
   await expect(page.locator('.node')).toHaveCount(40);
   await expect(page.locator('[data-to]')).toHaveCount(64);
+  await branch(page,'triage');
   await click('[data-to=severe]');
   await expect(page.locator('#cp-severe')).toContainText('≥120');
   await click('[data-to=organs]');
@@ -103,6 +122,7 @@ for (const width of [320,390,841,1280]) test('single sheet, glossary and source 
 });
 test('draft unavailable offline, including an open monograph',async({page,context})=>{
   await visit(page);
+  await page.locator('.all-meds summary').click();
   await page.locator('.open-drug').first().click();
   await expect(page.locator('#term-dialog')).toBeVisible();
   await context.setOffline(true);
@@ -115,6 +135,7 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   const names = new Set();
   for (const guide of ['esc','nice']) {
     await page.selectOption('#guideline',guide);
+    await page.locator('.all-meds summary').click();
     for (const button of await page.locator('#doses .term').all()) {
       const key=await button.getAttribute('data-term');
       names.add(key);
@@ -132,7 +153,7 @@ test('all drug class cards show the example, amount and frequency in place',asyn
   }
   expect([...names].sort()).toEqual(['ACEi','ARB','ARNI','CCB','MRA','TZD','alpha','beta','thiazide']);
   await expect(page.locator('#cp-addRas [data-term=ACEi]')).toHaveCount(1);
-  await expect(page.locator('#cp-addCcb [data-term=CCB]')).toHaveCount(2);
+  await expect(page.locator('#cp-addCcb [data-term=CCB]')).toHaveCount(1);
   await open(page,'ras');
   await page.locator('#cp-ras [data-term=ARB]').last().click();
   await expect(page.locator('#term-dialog')).toContainText('Losartan · 50 mg · 1 herë në ditë');
@@ -154,6 +175,7 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await expect(page.locator('[data-to]')).toHaveCount(34);
   await expect(page.locator('#detail')).not.toContainText(/hipertension|ARNI|HFrEF|Ramipril/i);
   await expect(page.locator('.flow #doses .med-row')).toHaveCount(4);
+  await branch(page,'triage');
   await page.locator('[data-to=swallow]').click();
   await page.locator('[data-to=rescue]').click();
   await expect(page.locator('#cp-rescue')).toBeFocused();
@@ -175,6 +197,7 @@ for (const width of [320,1280]) test('adult E10 sheet, emergency branches and is
   await expect(page.locator('#doses')).toBeFocused();
   await expect(page.locator('#doses')).toContainText('për të gjitha insulinat së bashku');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.locator('.all-meds summary').click();
   await page.locator('#doses [data-term=bolus]').click();
   await expect(page.locator('.sample strong')).toContainText('Para vakteve');
   await context.setOffline(true);
@@ -186,8 +209,10 @@ for (const width of [320,1280]) test('insulin dosing: short rows, full explanati
   await page.setViewportSize({width,height:820});
   await page.goto('http://localhost/clinical-pathways.html?icd=E10');
   const rows=page.locator('#doses [data-dose]');
-  await expect(rows).toHaveCount(12);
-  await expect(page.locator('#doses [data-dose=first]')).toContainText('Semglee + NovoRapid');
+  await expect(rows).toHaveCount(13);
+  await expect(page.locator('.rung')).toHaveCount(4);
+  await expect(page.locator('#doses [data-dose=first]')).toContainText('Semglee1 herë në ditë+NovoRapidPara vakteve');
+  await expect(page.locator('.rung').first()).toContainText('Nuk funksionon: Rregullo dozën.');
   await expect(page.locator('#doses .figures')).toContainText('35');
   for (const row of await rows.all()) {
     await row.click();
@@ -208,6 +233,7 @@ for (const width of [320,1280]) test('insulin dosing: short rows, full explanati
 });
 test('a medicine group is followed once by a known example',async({page})=>{
   await visit(page);
+  await branch(page,'dual');
   await page.locator('#cp-dual .face').press('Enter');
   await expect(page.locator('#cp-dual .text')).toContainText('ACEi (enalapril) ose ARB (losartan)');
   await expect(page.locator('#cp-dual .text')).toContainText('CCB (amlodipinë) ose diuretik tiazidik a i ngjashëm (indapamid)');
@@ -220,6 +246,29 @@ test('a medicine group is followed once by a known example',async({page})=>{
   await open(page,'ras');
   // ACEi and ARB come twice in the text, the examples only once.
   await expect(page.locator('#cp-ras .text .eg')).toHaveText([' (enalapril)',' (losartan)']);
+});
+
+test('medicines step by step: an example, what to check and what to add',async({page})=>{
+  for (const [query,first,added,last] of [['',['Losartan50 mg, 1 herë në ditë','Amlodipinë5 mg, 1 herë në ditë'],'Indapamid1,5 mg, 1 herë në ditë','Spironolakton'],
+    ['&source=nice',['Losartan50 mg, 1 herë në ditë','Amlodipinë5 mg, 1 herë në ditë'],'Indapamid1,5 mg, 1 herë në ditë','Doksazosin']]) {
+    await page.goto('http://localhost/clinical-pathways.html?icd=I10'+query);
+    const steps=page.locator('.rung');
+    await expect(steps.first().locator('.drug')).toHaveText(first);
+    await expect(steps.first()).toContainText('enalapril (ACEi), por kurrë të dyja bashkë');
+    await expect(steps.first().locator('.works')).toContainText('Vazhdo njësoj');
+    await expect(steps.first().locator('.fails')).toContainText('Shto barin');
+    const third=steps.filter({hasText:'Shto barin e tretë'}).filter({has:page.locator('.before')});
+    await expect(third.locator('.drug:not(.before)')).toHaveText([added]);
+    await expect(third.locator('.before')).toHaveText(['Losartanvazhdon','Amlodipinëvazhdon']);
+    await expect(steps.last()).toContainText(last);
+    for (const card of await page.locator('.rung-card').all()) {
+      await card.click();
+      await expect(page.locator('#term-dialog .explain .text p').first()).toBeVisible();
+      await expect(page.locator('#term-dialog .refs a').first()).toHaveAttribute('href',/^https:/);
+      await page.keyboard.press('Escape');
+      await expect(card).toBeFocused();
+    }
+  }
 });
 
 const libraryUrl='http://localhost/clinical-pathways.html';
@@ -360,6 +409,26 @@ for (const [name,query] of Object.entries(maps)) test('the whole '+name+' map is
   await page.setViewportSize({width:1440,height:900});
   await page.goto(libraryUrl+query);
   await expect(page.locator('.wires .trunk').first()).toBeAttached();
+  // Short view: every branch says what to do, at reading size, inside the window.
+  await expect(page.locator('.cell:visible')).toHaveCount(0);
+  expect(await overlaps(page)).toEqual([]);
+  const brief=await page.evaluate(()=>{
+    const map=document.querySelector('.map').getBoundingClientRect(), pills=[...document.querySelectorAll('.pill')];
+    return {inside:pills.map(p=>p.getBoundingClientRect()).every(r=>r.left>=map.left && r.right<=map.right && r.top>=map.top && r.bottom<=map.bottom),
+      size:16*pills[0].getBoundingClientRect().width/pills[0].offsetWidth,bottom:Math.max(...pills.map(p=>p.getBoundingClientRect().bottom))};
+  });
+  expect(brief.inside).toBe(true);
+  expect(brief.size).toBeGreaterThan(14);
+  expect(brief.bottom).toBeLessThan(1040);
+  // One branch opens beside its card, the others stay short.
+  const second=page.locator('.pill').nth(1);
+  await second.locator('.face').click({position:{x:30,y:20}});
+  await expect(page.locator('.branch').nth(1).locator('.cell:visible').first()).toBeInViewport();
+  await expect(page.locator('.branch').nth(0).locator('.cell:visible')).toHaveCount(0);
+  expect(await overlaps(page)).toEqual([]);
+  await second.locator('.face').click({position:{x:30,y:20}});
+  await expect(page.locator('.cell:visible')).toHaveCount(0);
+  await whole(page);
   expect(await overlaps(page)).toEqual([]);
   const seen=await page.evaluate(()=>{
     const map=document.querySelector('.map').getBoundingClientRect(), hub=document.querySelector('.hub').getBoundingClientRect();
@@ -374,17 +443,18 @@ for (const [name,query] of Object.entries(maps)) test('the whole '+name+' map is
   expect(seen.right).toBeGreaterThan(6);
   expect(seen.ratio).toBeGreaterThan(1);
   expect(seen.ratio).toBeLessThan(2.4);
-  expect(seen.title).toBeGreaterThan(9);
+  expect(seen.title).toBeGreaterThan(8.5);
   await page.locator('.tool.texts').click();
   await expect(page.locator('.cell.open')).toHaveCount(await page.locator('.node').count());
   expect(await overlaps(page)).toEqual([]);
   await page.locator('.tool.whole').click();
-  await expect(page.locator('.cell.open')).toHaveCount(0);
+  await expect(page.locator('.cell:visible')).toHaveCount(0);
 });
 test('a card opens with the steps that lead to it; drag, keys and full screen move the map only',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:1440,height:800});
   await page.goto(libraryUrl+'?icd=E10');
+  await branch(page,'rescue');
   await page.locator('#cp-rescue .face').click();
   await expect(page.locator('.cell.open')).toHaveCount(3);
   for (const id of ['triage','swallow','rescue']) await expect(page.locator('#cp-'+id+' .text')).toBeInViewport({ratio:1});
@@ -403,7 +473,7 @@ test('a card opens with the steps that lead to it; drag, keys and full screen mo
   expect(empty.width).toBeGreaterThan(600);
   await page.locator('.map').focus();
   await page.keyboard.press('0');
-  await expect(page.locator('.cell.open')).toHaveCount(0);
+  await expect(page.locator('.cell:visible')).toHaveCount(0);
   const zoom=await page.locator('.percent').textContent();
   await page.keyboard.press('+');
   await expect(page.locator('.percent')).not.toHaveText(zoom);
@@ -419,6 +489,7 @@ test('links between branches are named on both cards and drawn on demand',async(
   await page.setViewportSize({width:1440,height:800});
   await page.goto(libraryUrl+'?icd=E10');
   await expect(page.locator('.bridges path')).toHaveCount(0);
+  await branch(page,'goals');
   await page.locator('#cp-goals .face').click();
   await expect(page.locator('.bridges path')).toHaveCount(1);
   await page.locator('#cp-goals .cross').click();

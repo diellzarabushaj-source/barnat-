@@ -292,38 +292,55 @@
     foot:'Dërgo në urgjencë spitalore për:\n• ulçerë me ethe, sepsë ose ishemi\n• dyshim për infeksion të thellë\n• gangrenë'
   });
   const branches = [
-    {id:'alarm',title:'Urgjenca',nodes:['triage','swallow','hospital','risk','oral','rescue','contact']},
-    {id:'diagnosis',title:'Diagnoza',nodes:['stage','newOnset','existing','classify','uncertain','plan']},
-    {id:'insulin',title:'Insulina',nodes:['regimen','education']},
-    {id:'measuring',title:'Monitorimi',nodes:['sensor','continuous','finger','goals']},
-    {id:'review',title:'Rishikimi',nodes:['response','lows','stable','variable','specialist']},
-    {id:'yearly',title:'Kontrolli vjetor',nodes:['annual','vision','routine','foot']}
+    {id:'alarm',title:'Urgjenca',
+        brief:'Glukoza është nën 4 mmol/L? Jep lëng frutash. Nuk gëlltit? Jep {glucagon|glukagon} dhe thirr urgjencën.\nVjell ose merr frymë thellë? Dërgoje menjëherë në spital.',
+        nodes:['triage','swallow','hospital','risk','oral','rescue','contact']},
+    {id:'diagnosis',title:'Diagnoza',
+        brief:'Etje, urinim i shpeshtë, rënie në peshë dhe glukozë e lartë?\nDërgoje urgjent te specialisti. Mos e vono trajtimin.',
+        nodes:['stage','newOnset','existing','classify','uncertain','plan']},
+    {id:'insulin',title:'Insulina',
+        brief:'Fillo me dy insulina: {basal|Semglee} 1 herë në ditë dhe {bolus|NovoRapid} para çdo vakti.\nSemglee nuk ndalet as kur pacienti nuk ha.',
+        nodes:['regimen','education']},
+    {id:'measuring',title:'Monitorimi',
+        brief:'Glukoza matet me {CGM|sensor} ose nga gishti.\nSynimi është 5–7 mmol/L në zgjim dhe 4–7 para vakteve.',
+        nodes:['sensor','continuous','finger','goals']},
+    {id:'review',title:'Rishikimi',
+        brief:'Mat {HbA1c} çdo 3–6 muaj.\nFunksionon? Vazhdo njësoj.\nNuk funksionon? Kontrollo si injekton, pastaj ndrysho planin.',
+        nodes:['response','lows','stable','variable','specialist']},
+    {id:'yearly',title:'Kontrolli vjetor',
+        brief:'Një herë në vit kontrollo sytë, këmbët, veshkat, tensionin dhe lipidet.',
+        nodes:['annual','vision','routine','foot']}
   ];
 
   // How the doses are worked out. Short rows on the page, the full text opens on a click.
   // One fixed example (70 kg) so that every figure can be checked by hand. See docs.
   const dosing = {
-    lines:{title:'Çka jepet dhe kur',items:[
+    lines:{items:[
       {id:'first',tag:'Linja e parë',title:'Bazal–bolus',eg:'Semglee + NovoRapid',
         short:'Bazale 1 herë në ditë dhe e shpejtë para çdo vakti.',
         more:[
           ['Kujt i jepet','Çdo të rrituri me diabet tip 1, që në diagnozë.\nMos fillo vetëm me bazale, vetëm me të shpejtë ose me përzierje.'],
           ['Çka jepet','• {basal|Bazale}: 1 herë në ditë, çdo ditë në të njëjtën orë\n• {bolus|E shpejtë}: menjëherë para çdo vakti\nNë të njëjtin grup është edhe Apidra (glulizinë).'],
           ['Cila bazale?','NICE i hoqi rekomandimet për zgjedhjen e bazales në dhjetor 2026. Tani nuk ka renditje zyrtare mes tyre.\n• Semglee (glarginë 100): 1 herë në ditë\n• Tresiba (degludek): kur ka hipoglikemi natën, orar të çrregullt ose kur injeksionin e jep dikush tjetër\n• Levemir (detemir): mos e fillo, sepse prodhimi ndalet në fund të dhjetorit 2026'],
-          ['Sa jepet','Shih shembullin për 70 kg, poshtë këtyre rreshtave.']],
+          ['Sa jepet','Shih shembullin për 70 kg, poshtë hapave.']],
         refs:['1.7.1','1.7.2','1.7.10','1.7.11','NG17 · Ndryshimet','ADA 2026 · Kreu 9']},
-      {id:'second',tag:'Linja e dytë',title:'Kur synimi nuk arrihet',eg:'Tresiba, pompë me sensor',
+      {id:'second',tag:'Linja e dytë',title:'Ndërro insulinën bazale',eg:'Tresiba',
         short:'Kontrollo teknikën. Pastaj ndërro bazalen ose shqyrto pompën.',
         more:[
           ['Kur','{HbA1c} mbi synim, ose hipoglikemi që përsëriten.'],
           ['1. Kontrollo para se ta ndryshosh dozën','• teknikën dhe vendet e injektimit\n• si e mat glukozën dhe si i llogarit dozat\n• vaktet dhe mënyrën e jetesës\n• shëndetin mendor dhe problemet sociale'],
           ['2. Ndërro bazalen','Ka hipoglikemi natën ose orar të çrregullt? Shqyrto {ultra|degludekun}.\nKur kalon në Tresiba, shqyrto ulje 20% të dozës.'],
-          ['3. Pompë ose sistem hibrid','• {pump|Pompë}: hipoglikemi që e pengojnë jetën e përditshme, ose HbA1c ≥69 mmol/mol (8,5%) me bazal–bolus\n• {loop|Sistem hibrid}: HbA1c ≥58 mmol/mol (7,5%) ose hipoglikemi që e pengojnë jetën, edhe me kujdesin më të mirë me pompë ose sensor\nKëto janë kriteret e NICE. Verifiko çka ofrohet në Kosovë.'],
-          ['Shtesë: metformina','Shqyrtoje vetëm bashkë me insulinën, kur BMI është ≥25 kg/m² dhe pacienti do kontroll më të mirë me më pak insulinë.\nShembull: Glucophage 500 mg, 2–3 herë në ditë, me ushqim.\nNë diabetin tip 1 është përdorim jashtë indikacionit. Mos e jep me eGFR <30 mL/min.'],
+          ['Nëse nuk mjafton','Shqyrto pompën bashkë me diabetologun.'],
           ['Mos shto SGLT2','Dapagliflozina ose empagliflozina e rrisin rrezikun e {DKA|ketoacidozës} në diabetin tip 1.']],
-        refs:['1.7.22','1.7.24','1.7.25','1.7.26','NICE TA151 · Pompa','ADA 2026 · Kreu 9','SmPC · Tresiba','SmPC · Glucophage']},
-      {id:'third',tag:'Vetëm nëse bazal–bolus nuk mundet',title:'Përzierje 2 herë në ditë',eg:'NovoMix 30',
-        short:'Para mëngjesit dhe para darkës.',
+        refs:['1.7.22','1.7.26','ADA 2026 · Kreu 9','SmPC · Tresiba']},
+      {id:'pump',title:'Pompa dhe sistemi hibrid',
+        more:[
+          ['Kur','• {pump|Pompë}: hipoglikemi që e pengojnë jetën e përditshme, ose HbA1c ≥69 mmol/mol (8,5%) me bazal–bolus\n• {loop|Sistem hibrid}: HbA1c ≥58 mmol/mol (7,5%) ose hipoglikemi që e pengojnë jetën, edhe me kujdesin më të mirë me pompë ose sensor\nKëto janë kriteret e NICE. Verifiko çka ofrohet në Kosovë.'],
+          ['Shtesë: metformina','Shqyrtoje vetëm bashkë me insulinën, kur BMI është ≥25 kg/m² dhe pacienti do kontroll më të mirë me më pak insulinë.\nShembull: Glucophage 500 mg, 2–3 herë në ditë, me ushqim.\nNë diabetin tip 1 është përdorim jashtë indikacionit. Mos e jep me eGFR <30 mL/min.'],
+          ['Para pompës','Kontrollo teknikën, dozat dhe mënyrën e jetesës.']],
+        refs:['1.7.22','1.7.24','1.7.25','NICE TA151 · Pompa','SmPC · Glucophage']},
+      {id:'third',title:'Pacienti nuk mund të injektohet 4 herë',eg:'NovoMix 30',
+        short:'Jep përzierje 2 herë në ditë, para mëngjesit dhe para darkës.',
         more:[
           ['Kur','Kur disa injeksione në ditë nuk janë të mundura.\nNuk është fillimi i duhur te diagnoza e re.'],
           ['Çka jepet','Sipas NICE, shqyrto së pari përzierje humane, 2 herë në ditë.\nNëse shkakton hipoglikemi që e pengojnë jetën, provo përzierje analoge si NovoMix 30.'],
@@ -339,7 +356,8 @@
           ['Ketoacidoza','Nuk trajtohet me këtë skemë.\nKërkon spital dhe insulinë në venë sipas protokollit.']],
         refs:['1.9.10','1.9.11','1.10.2','SmPC · GlucaGen']}
     ]},
-    day:{title:'Shembull: 70 kg, gjendje e qëndrueshme',
+    day:{title:'Sa njësi? Shembull: pacient me 70 kg',
+      say:'Pesha × 0,5 jep 35 njësi në ditë. Gjysma është bazale, gjysma tjetër ndahet në 3 vakte.',
       doses:{basal:17,meal:6},
       figures:[
         {id:'total',value:'35',unit:'njësi në ditë',short:'70 kg × 0,5',title:'Sa insulinë në ditë?',
@@ -365,8 +383,10 @@
             ['Më saktë se 6 + 6 + 6','Llogarit karbohidratet e vaktit, si te shembulli i drekës.']],
           refs:['ADA 2026 · Kreu 9','SmPC · NovoRapid','1.7.10','1.7.11']}
       ]},
-    meal:{title:'Shembull: drekë me 70 g karbohidrate, glukoza 13 mmol/L',
-      item:{id:'lunch',title:'Si dalin 7 njësi',
+    meal:{
+      item:{id:'lunch',title:'Sa njësi jepen para një vakti?',
+        short:'Shembull: 5 njësi për ushqimin + 2 për glukozën e lartë = 7 njësi.',
+        lead:'Dreka ka 70 g karbohidrate dhe glukoza është 13 mmol/L.',
         sum:[['5','për ushqimin'],['2','për glukozën e lartë'],['7','njësi para drekës']],
         more:[
           ['1. Karbohidratet','500 ÷ 35 ≈ 14. Pra 1 njësi mbulon rreth 14 g.\n70 g ÷ 14 = 5 njësi.'],
@@ -375,17 +395,17 @@
           ['Nga vijnë 35, 500 dhe 100?','35 është doza ditore e këtij pacienti.\n500 dhe 100 janë rregulla të përafërta për fillim. Rregulloji sipas matjeve.'],
           ['Kujdes','Doza e shpejtë vepron 3–5 orë.\nLlogarite atë që ende vepron, para se ta përsëritësh korrigjimin.']],
         refs:['Formulat 500 dhe 100','Formulat · Penat e lidhura','ADA 2026 · Kreu 9','1.6.22']}},
-    adjust:{title:'Glukoza jashtë synimit: cilën dozë ndryshon?',
-      pairs:[['Në mëngjes, esëll','Bazalen'],['Para drekës','Dozën e mëngjesit'],['Para darkës','Dozën e drekës'],['Para gjumit','Dozën e darkës']],
-      item:{id:'change',title:'Sa dhe sa shpesh ndryshohet',short:'5–10% ose 1–4 njësi, 1–2 herë në javë.',
+    adjust:{
+      item:{id:'change',title:'Rregullo dozën',short:'Ndrysho 1–4 njësi, 1–2 herë në javë.',
         more:[
+          ['Cilën dozë ndryshon?','• E lartë në mëngjes, para ngrënies: bazalen\n• E lartë para drekës: dozën e mëngjesit\n• E lartë para darkës: dozën e drekës\n• E lartë para gjumit: dozën e darkës'],
           ['Rregulli','• E lartë: rrite dozën përkatëse\n• E ulët: ule dozën përkatëse\nHipoglikemia rregullohet e para.'],
           ['Sa','5–10% ose 1–4 njësi. Disa pacientë kanë nevojë për 10–20%.'],
           ['Sa shpesh','1–2 herë në javë, sipas matjeve të 3–4 ditëve të fundit.'],
           ['Shembull','Bazalja është 17 njësi. Glukoza në mëngjes del 9 mmol/L disa ditë me radhë.\n10% e 17 është rreth 2, pra doza e re është 19 njësi.\nKa hipoglikemi natën? Ule në 15 njësi.'],
           ['Para se ta rritësh bazalen','Shiko glukozën gjatë natës. Nëse bie natën, mos e rrit.']],
         refs:['ADA 2026 · Kreu 9','1.6.22']}},
-    cases:{title:'Raste të veçanta',items:[
+    cases:{title:'Kur të duhet më shumë',items:[
       {id:'sick',title:'Pacienti është i sëmurë',short:'Bazalja nuk ndalet. Mat glukozën dhe ketonet.',
         more:[
           ['Gjithmonë','• Mos e ndal bazalen, edhe kur nuk ha\n• Mat glukozën dhe {ketones|ketonet} 4–6 herë në ditë, edhe natën\n• Sëmundje e rëndë ose ketone ≥1,6 mmol/L: çdo 2 orë'],
@@ -416,8 +436,23 @@
     source:{title:'Type 1 diabetes in adults: diagnosis and management',version:'NICE NG17',url:base,
       published:'2015-08-26',updated:'2022-08-17',sections:'1.1–1.4, 1.6–1.7, 1.9–1.10, 1.12 dhe 1.14. Ndryshim në dhjetor 2026 për insulinën bazale. NHS për triazhin dhe NG19 për këmbën diabetike.'},
     links,chapters,nodes,edges,classes,meds,terms,
-    sheet:{rows,branches,caption,dosing,doseStep:'regimen',examples:['basal','ultra','bolus','glucagon'],title:'Si dozohet insulina',
-      intro:'Prek çdo rresht për shpjegimin e plotë.',medsTitle:'Barnat e përmendura',
+    sheet:{rows,branches,caption,dosing,doseStep:'regimen',examples:['basal','ultra','bolus','glucagon'],
+      ladder:{title:'Insulina hap pas hapi',intro:'Për çdo hap ka një shembull. Prek hapin për shpjegimin e plotë.',steps:[
+        {open:'first',title:'Fillo me dy insulina',give:[['basal','bolus']],
+          say:'Semglee jepet gjithmonë në të njëjtën orë. NovoRapid jepet menjëherë para vaktit.',
+          ask:'A është glukoza 5–7 mmol/L në zgjim dhe 4–7 para vakteve?',yes:'Vazhdo njësoj.',no:'Rregullo dozën.'},
+        {open:'change',title:'Rregullo dozën',give:[],
+          say:'Glukoza është e lartë në mëngjes? Rrite Semglee. Është e lartë para drekës? Rrite NovoRapidin e mëngjesit. Është e ulët? Ule po atë dozë. Ndrysho 1–4 njësi njëherësh.',
+          ask:'A erdhi glukoza në synim?',yes:'Vazhdo njësoj.',no:'Ndërro insulinën bazale.'},
+        {open:'second',title:'Ndërro insulinën bazale',give:[['ultra']],
+          say:'Kontrollo së pari si injekton. Pastaj shqyrto Tresiba në vend të Semglee, sidomos kur ka hipoglikemi natën.',
+          ask:'A erdhi glukoza në synim?',yes:'Vazhdo njësoj.',no:'Shqyrto pompën.'},
+        {open:'pump',title:'Shqyrto pompën, me diabetologun',give:[],
+          say:'Shqyrtohet kur HbA1c mbetet 8,5% ose më lart, ose kur hipoglikemitë ia pengojnë jetën e përditshme.',
+          end:'Gjatë gjithë kohës: insulina bazale nuk ndalet kurrë.'}]},
+      labels: {'Në synim':'Funksionon','Jashtë synimit':'Nuk funksionon','Paralelisht':'Njëkohësisht','Skema e njohur':'Pastaj','Trajtimi':'Pastaj','Plani individual':'Pastaj','Monitorimi':'Pastaj','Synimet':'Pastaj','Rivlerëso':'Pastaj','Ndjekja':'Pastaj'},
+      heads:{hospital:'Dërgoje menjëherë në spital',risk:'A duhet thirrur ekipi?',oral:'Jep lëng frutash ose sheqer',rescue:'Jep glukagon dhe thirr urgjencën',newOnset:'Dërgoje urgjent te specialisti',existing:'Kontrollo insulinën që merr',classify:'A është i paqartë tipi?',uncertain:'Shqyrto peptidin C',plan:'Fillo trajtimin pa vonesë',regimen:'Fillo me dy insulina',education:'Mësoja pacientit këto',sensor:'A do pacienti sensor?',goals:'Sa duhet të jetë glukoza?',response:'A funksionon trajtimi?',lows:'Rishiko dozat dhe vaktet',stable:'Funksionon: vazhdo njësoj',variable:'Kontrollo si injekton',specialist:'Dërgoje te diabetologu',annual:'Kontrollo një herë në vit',vision:'Dërgoje urgjent te okulisti',routine:'Cakto vizitën e radhës'},
+      medsTitle:'Barnat e përmendura',
       medsIntro:'Përqendrimi në penë nuk është doza e injeksionit. Prek barin për kufizimet dhe monitorimin.',
       note:total,noteSource:'SmPC · NovoRapid'}
   };
