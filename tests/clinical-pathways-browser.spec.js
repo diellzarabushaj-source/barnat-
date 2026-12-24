@@ -128,7 +128,7 @@ for (const width of [320,390,841,1280]) test('flowchart, glossary and source iso
   await click('#toggleCatalog');
   await page.fill('#search','I10');
   await expect(page.locator('.item')).toHaveCount(1);
-  await page.fill('#search','astma');
+  await page.fill('#search','dislipidemi');
   await expect(page.locator('.item')).toContainText('Në përgatitje');
   await expect(page.locator('a.item,.box')).toHaveCount(0);
 });
@@ -316,6 +316,87 @@ for (const width of [320,1280]) test('type 2 diabetes: own flowchart, medicines 
   await context.setOffline(true);
   await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
 });
+// The three guides for primary care: what the numbered steps give, what a special case opens and how the emergency is treated.
+const primary=[
+  {name:'asthma',search:'fishkëllimë',icd:'J45',title:'Astma',boxes:30,graph:23,meds:6,rows:9,lanes:[],
+    drugs:[
+      ['ICS/formoterol (Symbicort)1 inhalim, kur ka simptoma'],
+      ['ICS/formoterol (Symbicort)1 inhalim, 2 herë në ditë'],
+      ['ICS/formoterol (Symbicort)2 inhalime, 2 herë në ditë'],
+      ['ICS/formoterol (Symbicort)2 inhalime, 2 herë në ditë','LTRA (montelukast)10 mg në mbrëmje'],
+      ['LABA/LAMA/ICS (Trimbow)2 inhalime, 2 herë në ditë']],
+    cases:[['Përdorte vetëm SABA (salbutamol)?',/ICS\/formoterol \(Symbicort\)/]],
+    acute:[['Jep oksigjen','SpO₂ të mbetet 94–98%'],['Jep kortikosteroid (prednizolon)','40 mg ÷ 5 mg = 8 tableta'],['PEF ende nën 50%? Jep magnez','ampulë 50%: 2 g = 4 ml']],
+    atc:'R03DC03',row:'LTRA (montelukast)10 mg1 herë në ditë në mbrëmje'},
+  {name:'COPD',search:'SPOK',icd:'J44',title:'COPD',boxes:24,graph:20,meds:11,rows:7,lanes:[],
+    drugs:[
+      ['SABA (salbutamol)1–2 inhalime, kur merr frymë keq'],
+      ['SABA (salbutamol)vazhdon','LABA/LAMA (Ultibro)1 kapsulë, 1 herë në ditë, në të njëjtën orë'],
+      ['LABA/LAMA/ICS (Trimbow)2 inhalime, 2 herë në ditë'],
+      ['Makrolid (azitromicinë)250 mg, 3 herë në javë']],
+    cases:[['Ndihmoje ta lërë duhanin',/nikotinë/i],['SpO₂ 92% ose më pak?',/15 orë/]],
+    acute:[['Jep oksigjen me kujdes','SpO₂ 88–92%'],['Hapi bronket','Oksigjeni i fortë e rrit PaCO₂'],['Jep kortikosteroid (prednizolon)','30 mg ÷ 5 mg = 6 tableta']],
+    atc:'H02AB06',row:'Kortikosteroid (prednizolon)30 mg1 herë në ditë në mëngjes'},
+  {name:'urinary infection',search:'cistit',icd:'N39.0',title:'Infeksionet urinare',boxes:23,graph:21,meds:6,rows:7,lanes:['Pielonefrit','Prostatit akut'],
+    drugs:[
+      ['Nitrofuran (nitrofurantoinë)50 mg, 4 herë në ditë, me ushqim'],
+      ['Fosfonik (fosfomicinë)3 g, vetëm një herë, para gjumit'],
+      ['Cefalosporinë (cefaleksinë)500 mg, 2 herë në ditë','Sulfonamid (ko-trimoksazol)160/800 mg, 2 herë në ditë']],
+    cases:[['Shtatzënë?',/50 mg, 4 herë në ditë, 7 ditë/],['Burrë?',/160\/800 mg, 2 herë në ditë, 7 ditë/],['Mbi 65 vjeç?',/shirit/i],['Me kateter?',/kateter/i]],
+    acute:[['Trajto sepsën brenda 1 ore','5 mg × 80 kg = 400 mg'],['Jep cefalosporinë (cefaleksinë)','500 mg, 2 ose 3 herë në ditë, 7–10 ditë'],['Jep kinolon (ciprofloksacinë)','500 mg, 2 herë në ditë, 14 ditë']],
+    atc:'J01XX01',row:'Fosfonik (fosfomicinë)3 gvetëm një herë, para gjumit'}
+];
+for (const g of primary) for (const width of [320,1280]) test(g.name+': own flowchart, medicines step by step, special cases and emergency at '+width,async({page,context})=>{
+  await page.setViewportSize({width,height:820});
+  await visit(page);
+  await page.locator('#toggleCatalog').click();
+  await page.fill('#search',g.search);
+  await expect(page.locator('.item')).toHaveCount(1);
+  await page.locator('.item').click();
+  await expect(page).toHaveURL(new RegExp('\\?icd='+g.icd.replace('.','\\.')+'$'));
+  await expect(page.locator('#path-title')).toHaveText(g.title);
+  await expect(page.locator('.notice')).toContainText('Draft');
+  await expect(page.locator('.lanes .box')).toHaveCount(g.boxes);
+  await fitsWidth(page);
+  // The numbered steps give a medicine as group, example, dose and frequency.
+  const numbered=page.locator('#cp-treatment .box').filter({has:page.locator('.step-no')});
+  await expect(numbered).toHaveCount(g.drugs.length);
+  for (const [i,drugs] of g.drugs.entries()) await expect(numbered.nth(i).locator('.drug')).toHaveText(drugs);
+  // Every medicine is followed by the question whether it works.
+  await expect(numbered.last()).toBeVisible();
+  const dialog=page.locator('#term-dialog');
+  for (const [title,text] of g.cases) {
+    await expect(await read(page,title)).toContainText(text);
+    await expect(dialog.locator('.refs a').first()).toHaveAttribute('href',/^https:/);
+    await page.keyboard.press('Escape');
+  }
+  const rows=page.locator('#doses [data-dose]');
+  await expect(rows).toHaveCount(g.rows);
+  for (const row of await rows.all()) {
+    await row.click();
+    await expect(dialog.locator('.explain .text p').first()).toBeVisible();
+    await expect(dialog.locator('.refs a').first()).toHaveAttribute('href',/^https:/);
+    await page.keyboard.press('Escape');
+    await expect(row).toBeFocused();
+  }
+  // The emergency stands on the same page, with its doses worked out. Only two or more emergencies need a name each.
+  if (width<700) for (const s of await page.locator('.acute-lanes details > summary').all()) await s.click();
+  await expect(page.locator('.acute-lanes .lane-title')).toHaveText(g.lanes);
+  for (const [title,text] of g.acute) {
+    await press(box(page,title,'#acute'));
+    await expect(dialog.locator('h2')).toHaveText(title);
+    await expect(dialog).toContainText(text);
+    await page.keyboard.press('Escape');
+  }
+  await steps(page);
+  await expect(page.locator('.step-row')).toHaveCount(g.graph);
+  await page.locator('.all-meds summary').click();
+  await expect(page.locator('.med-row')).toHaveCount(g.meds);
+  await expect(page.locator('.med-row[data-atc='+g.atc+']')).toContainText(g.row);
+  await fitsWidth(page);
+  await context.setOffline(true);
+  await expect(page.locator('dialog[open],.flow,#doses')).toHaveCount(0);
+});
 test('a medicine group is followed by a known example, every time',async({page})=>{
   await visit(page);
   await expect(box(page,'Fillo me dy barna bashkë').locator('.text')).toHaveText('Në vend të ARB (losartan) mund të japësh ACEi (enalapril).Kurrë të dyja bashkë.');
@@ -341,7 +422,7 @@ test('a medicine group is followed by a known example, every time',async({page})
 });
 // A group of medicines without its example behind it.
 const unnamed=new RegExp('(?<![\\p{L}/-])(?:'+core.groups.map(g=>g[0]).join('|')+')(?![\\p{L}/-])(?! \\()','giu');
-for (const [name,query] of [['esc','?icd=I10'],['nice','?icd=I10&source=nice'],['e10','?icd=E10'],['e11','?icd=E11']]) test('every medicine group of '+name+' stands with its example: page, explanations, short explanations and monographs',async({page})=>{
+for (const [name,query] of [['esc','?icd=I10'],['nice','?icd=I10&source=nice'],['e10','?icd=E10'],['e11','?icd=E11'],['asthma','?icd=J45'],['copd','?icd=J44'],['uti','?icd=N39.0']]) test('every medicine group of '+name+' stands with its example: page, explanations, short explanations and monographs',async({page})=>{
   expect('Jep ARB ose CCB (amlodipinë), kurrë ACEi.'.match(unnamed)).toEqual(['ARB','ACEi']);
   await page.goto('http://localhost/clinical-pathways.html'+query);
   await expect(page.locator('.flow .box').first()).toBeVisible();
@@ -423,7 +504,7 @@ test('the short explanation names the medicine with its dose and leaves the text
   await long.click();
   await expect(page.locator('#term-content')).toContainText('Në vizitën e parë mat të dy krahët.');
   // Wherever the word stands in the window, the whole text around it stays readable.
-  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11']) {
+  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11','?icd=J45','?icd=J44','?icd=N39.0']) {
     await page.goto('http://localhost/clinical-pathways.html'+query);
     await expect(page.locator('.flow .box').first()).toBeVisible();
     const seen=await page.evaluate(()=>{
@@ -459,7 +540,7 @@ test('the short explanation names the medicine with its dose and leaves the text
 
 for (const width of [320,1280,1440]) test('the medicines of a step stand in line under each other at '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
-  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11']) {
+  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11','?icd=J45','?icd=J44','?icd=N39.0']) {
     await page.goto('http://localhost/clinical-pathways.html'+query);
     await expect(page.locator('.flow .drug').first()).toBeVisible();
     const seen=await page.evaluate(()=>{
@@ -477,6 +558,35 @@ for (const width of [320,1280,1440]) test('the medicines of a step stand in line
       return wrong;
     });
     expect(seen).toEqual([]);
+  }
+});
+for (const width of [320,540,1280]) test('a range of numbers is never broken over two lines at '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  for (const query of ['?icd=I10','?icd=I10&source=nice','?icd=E10','?icd=E11','?icd=J45','?icd=J44','?icd=N39.0']) {
+    await page.goto('http://localhost/clinical-pathways.html'+query);
+    await expect(page.locator('.flow .box').first()).toBeVisible();
+    expect(await page.evaluate(()=>{
+      for (const d of document.querySelectorAll('.flow details')) d.open=true;
+      const broken=[], walk=document.createTreeWalker(document.querySelector('.flow'),NodeFilter.SHOW_TEXT);
+      for (let n; n=walk.nextNode();) for (const m of n.data.matchAll(/\d+(?:,\d+)?–\d+(?:,\d+)?/g)) {
+        const r=document.createRange();
+        r.setStart(n,m.index);
+        r.setEnd(n,m.index+m[0].length);
+        if (new Set([...r.getClientRects()].filter(b=>b.width).map(b=>Math.round(b.top))).size>1) broken.push(m[0]+' in '+n.parentElement.closest('.box')?.querySelector('h3')?.textContent);
+      }
+      return broken;
+    }),query).toEqual([]);
+  }
+});
+test('litres per minute stay together with their number',async({page})=>{
+  await visit(page);
+  await page.goto('http://localhost/clinical-pathways.html?icd=J44');
+  for (const width of [340,500,1280]) {
+    await page.setViewportSize({width,height:820});
+    if (width<700) for (const s of await page.locator('.acute-lanes details:not([open]) > summary').all()) await s.click();
+    const flow=page.locator('#acute .num').filter({hasText:'1–2 L/min'});
+    await expect(flow).toHaveCount(1);
+    expect(await flow.evaluate(e=>e.getClientRects().length)).toBe(1);
   }
 });
 test('medicines step by step: an example, whether it works and what to add',async({page})=>{
@@ -561,7 +671,7 @@ for (const width of [320,390,1024,1366]) test('chapter picker and continuous rea
   await expect(page.locator('#detail')).toBeHidden();
   await expect(page.locator('#chapterTotal')).toHaveText('10');
   await expect(page.locator('#catalog .item')).toHaveCount(27);
-  await expect(page.locator('#catalog a')).toHaveCount(3);
+  await expect(page.locator('#catalog a')).toHaveCount(6);
   const category='Endokrinologji';
   if (width>980) {
     await page.locator('#chapters [data-category="'+category+'"]').click();
@@ -657,7 +767,7 @@ const measure = page => page.evaluate(()=>{
       return [...s.querySelectorAll(':scope > .sides .box')].map(R).every(b=>b.left>=q.right-1 || b.right<=q.left+1);
     })};
 });
-const guides={esc:['?icd=I10',46],nice:['?icd=I10&source=nice',43],e10:['?icd=E10',52],e11:['?icd=E11',60]};
+const guides={esc:['?icd=I10',46],nice:['?icd=I10&source=nice',43],e10:['?icd=E10',52],e11:['?icd=E11',60],asthma:['?icd=J45',43],copd:['?icd=J44',35],uti:['?icd=N39.0',44]};
 for (const [name,[query,count]] of Object.entries(guides)) test('the '+name+' flowchart reads from top to bottom, with every answer beside its question',async({page})=>{
   for (const width of [1920,1440,1366]) {
     await page.setViewportSize({width,height:900});

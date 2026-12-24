@@ -56,7 +56,27 @@
     ['beta-bllokues(?:i|in|it)?','beta','bisoprolol'],
     ['alfa-bllokues(?:i|in|it)?','alpha','doksazosin'],
     ['NSAID','','ibuprofen'],
-    ['kortikosteroide(?:t)?','','prednizolon']
+    ['ICS/formoterol','icsform','Symbicort'],
+    ['LABA/LAMA/ICS','triple','Trimbow'],
+    ['LABA/LAMA','dual','Ultibro'],
+    ['LABA/ICS','labaics','Symbicort'],
+    ['SABA','saba','salbutamol'],
+    ['SAMA','','ipratropium'],
+    ['LAMA','lama','tiotropium'],
+    ['LABA','','formoterol'],
+    ['ICS','','budezonid'],
+    ['LTRA','ltra','montelukast'],
+    ['bar(?:i|in|it)? biologjik','biologic','omalizumab'],
+    ['kortikosteroid(?:i|in|it|e|et)?','ocs','prednizolon'],
+    ['mukolitik(?:u|un|ut)?','muco','karbocisteinë'],
+    ['penicilin(?:ë|a|ën|ës)','penicillin','amoksicilinë'],
+    ['tetraciklin(?:ë|a|ën|ës)','tetra','doksiciklinë'],
+    ['makrolid(?:i|in|it)?','macro','azitromicinë'],
+    ['cefalosporin(?:ë|a|ën|ës)','ceph','cefaleksinë'],
+    ['kinolon(?:i|in|it)?','quin','ciprofloksacinë'],
+    ['aminoglikozid(?:i|in|it)?','','gentamicinë'],
+    ['sulfonamid(?:i|in|it)?','sulfa','ko-trimoksazol'],
+    ['estrogjen(?:i|in|it)? vaginal','estro','estriol']
   ];
   const words = new RegExp('(?<![\\p{L}/-])('+groups.map(g=>'('+g[0]+')').join('|')+')(?![\\p{L}/-])','iu');
   const written = /^ \(([^()]+)\)/;
@@ -143,15 +163,23 @@
     return nodes;
   }
   // Compare to official price-list evidence without shipping a second drug register.
+  // The whole combination, in any order. One part of it, or one more substance, is another medicine.
+  const combinations = {
+    C09DX04:['sacubitril','valsartan'], R03AK07:['budesonide','formoterol'], R03AL04:['indacaterol','glycopyrronium'],
+    R03AL09:['beclometasone','formoterol','glycopyrronium'], J01EE01:['sulfamethoxazole','trimethoprim']
+  };
+  function whole(atc, substance) {
+    const parts = normalize(substance).split(/[+;&/]/).map(s => s.trim()).filter(Boolean), names = combinations[atc];
+    return names ? parts.length === names.length && names.every(n => parts.some(p => p.startsWith(n))) : parts.length === 1;
+  }
   async function verifiedRow(data, atc, row, subtle = globalThis.crypto?.subtle) {
-    const stamp = data.ks.index[atc]?.[row.pdid];
+    // A few rows of the list have no PDID. They are found by their strength.
+    const stamp = data.ks.index[atc]?.[row.pdid || row.strength];
     const insulin = {A10AB05:'insulin aspart',A10AE04:'insulin glargine',A10AE06:'insulin degludec'}[atc];
     if (insulin && normalize(row.activeSubstance)!==insulin) return null;
     if (!subtle || !stamp || row.atc !== atc || row.qualityStatus !== 'published' ||
         !row.tradeName || !row.form || !row.strength || !row.activeSubstance ||
-        (atc === 'C09DX04'
-          ? !/^sacubitril\s*[+;&/]\s*valsartan$/i.test(row.activeSubstance.trim())
-          : /[+;&/]/.test(row.activeSubstance.replace(/^amlodipine besilate;\s*equivalent to amlodipine$/i,''))) || /withdrawn|revoked|suspend|anuluar|pezull/i.test(row.productStatus)) return null;
+        !whole(atc,row.activeSubstance.replace(/^(amlodipine besilate);\s*equivalent to amlodipine$/i,'$1')) || /withdrawn|revoked|suspend|anuluar|pezull/i.test(row.productStatus)) return null;
     const value = [atc,row.pdid,row.tradeName,row.strength,row.form].map(x =>
       normalize(x).replace(/[^a-z0-9.,]/g,'').replaceAll(',','.')).join('|');
     const digest = await subtle.digest('SHA-256', new TextEncoder().encode(value));

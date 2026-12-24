@@ -147,7 +147,7 @@
       for (const [row, sourceRow] of matches) {
         if (!sourceRow) continue;
         const a = link(row.tradeName+' · '+row.strength,'/index.html?'+new URLSearchParams({atc:m.atc,q:row.tradeName}));
-        a.append(el('small','',row.form+' · PDID '+row.pdid+' · rreshti '+sourceRow));
+        a.append(el('small','',row.form+(row.pdid ? ' · PDID '+row.pdid : ' · Pa PDID në listë')+' · rreshti '+sourceRow));
         box.append(a);
       }
       if (!box.childElementCount) box.textContent = 'Nuk u konfirmua përputhje e saktë me listën e çmimeve.';
@@ -209,14 +209,16 @@
     return annotate(b,{title:groupName(t),lines:[['long',t.title],['dose',dose(ex)],['',ex.note],...t.care ? [['',t.care]] : []]});
   }
   // Values with a comparison or a unit, for example ≥140/90 mmHg or 10–15 minutash.
-  const amount = /((?:[≥≤<>]\s?\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?\+?|\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?(?=\s?(?:njësi|mmol|mmHg|mg|mL|%|minuta|orë|jav|muaj|vjeç|vjet|herë|ditë)))(?:\s?(?:njësi\/kg\/ditë|njësi\/kg|njësi|mmol\/mol|mmol\/L|mmHg|mg|mL\/min\/1,73 m²|%|minutash|minuta|orë|jave|javë|muajsh|muaji|muaj|vjeç|vjet|herë në ditë|ditëve|ditë)(?![\p{L}]))?)/u;
+  const amount = /((?:[≥≤<>]\s?\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?\+?|\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?(?=\s?(?:njësi|mmol|mmHg|mg|mL|L\/min|%|minuta|orë|jav|muaj|vjeç|vjet|herë|ditë)))(?:\s?(?:njësi\/kg\/ditë|njësi\/kg|njësi|mmol\/mol|mmol\/L|mmHg|mg|mL\/min\/1,73 m²|L\/min|%|minutash|minuta|orë|jave|javë|muajsh|muaji|muaj|vjeç|vjet|herë në ditë|ditëve|ditë)(?![\p{L}]))?)/u;
+  // A range such as 10–15 stays on one line, otherwise only half of the dose is read.
+  const whole = text => text.split(/(\d+(?:,\d+)?–\d+(?:,\d+)?)/).map((part,i)=>i%2 ? el('span','whole',part) : part).filter(Boolean);
   // The same text with its words to click. A group opens its card wherever it is named,
   // and a medicine everybody knows stands behind it each time: ARB (losartan).
   function rich(text,tag='p') {
     const p = el(tag);
     for (const {key,label,eg} of core.parts(data,graph,text)) {
       if (key) p.append(termButton(key,label));
-      else label.split(amount).forEach((part,i)=>{ if (part) p.append(i%2 ? el('b','num',part) : part); });
+      else label.split(amount).forEach((part,i)=>p.append(...i%2 ? [el('b','num',part)] : whole(part)));
       if (eg) p.append(el('span','eg',' ('+eg+')'));
     }
     return p;
@@ -305,11 +307,13 @@
   }
   // One flowchart: a column of steps, and beside a question the answer that leaves the column.
   // The same boxes draw the diagnosis, the medicines and the emergencies.
-  function chip(name,dose,cls='drug') {
+  function chip(name,dose='',cls='drug') {
     const c = el('span',cls), b = el('b');
     // A long name breaks only between the group and its example.
     name.split(/ (?=\()/).forEach((part,i)=>b.append(i ? ' ' : '',el('span','',part)));
-    c.append(b,el('small','',dose));
+    const small = el('small');
+    small.append(...whole(dose));
+    c.append(b,small);
     return c;
   }
   function chips(b) {
@@ -348,7 +352,7 @@
     card.dataset.nodes = (b.nodes || []).join(' ');
     if (b.type==='ask') card.append(el('span','shape'));
     if (no) title.append(el('span','step-no',String(no)));
-    title.append(named(b.title));
+    title.append(...whole(named(b.title)));
     card.append(title);
     if (b.go || why) {
       // The button covers the box, so the whole box answers a click.
@@ -483,7 +487,7 @@
     if (d.day.doses) day.append(dayChart(d.day.doses));
     const list = el('div','matrix'), items = doses();
     list.append(...d.list.map(id=>doseRow(items.get(id))));
-    const example = [el('h3','',d.day.title),el('p','muted',named(d.day.say)),day,el('p','muted dose-note',d.note)];
+    const example = [el('h3','',named(d.day.title)),el('p','muted',named(d.day.say)),day,el('p','muted dose-note',d.note)];
     const cases = [el('h3','',d.cases.title),list];
     return d.first==='cases' ? [...cases,...example] : [...example,...cases];
   }
@@ -519,7 +523,7 @@
     }
     table.append(rows);
     if (layout.note) {
-      const note = el('aside','warning',layout.note);
+      const note = el('aside','warning',named(layout.note));
       note.append(link(layout.noteSource,core.reference(graph,layout.noteSource)));
       table.append(note);
     }

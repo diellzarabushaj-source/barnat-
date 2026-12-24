@@ -65,6 +65,8 @@ window.DRxPathwayData = {
     },
     {
       "id": "asthma",
+      "guides": ["ng245"],
+      "aliases": "asthma bronkiale fishkëllimë",
       "title": "Astma",
       "icd": "J45",
       "category": "Pulmologji",
@@ -74,6 +76,8 @@ window.DRxPathwayData = {
     },
     {
       "id": "copd",
+      "guides": ["ng115"],
+      "aliases": "SPOK bronkit kronik emfizema chronic obstructive pulmonary disease",
       "title": "COPD",
       "icd": "J44",
       "category": "Pulmologji",
@@ -92,6 +96,8 @@ window.DRxPathwayData = {
     },
     {
       "id": "uti",
+      "guides": ["ng109"],
+      "aliases": "UTI cistit pielonefrit prostatit infeksion urinar traktit urinar",
       "title": "Infeksionet urinare",
       "icd": "N39.0",
       "category": "Infektologji",
@@ -624,7 +630,7 @@ window.DRxPathwayData = {
       "renal": "Doza e zakonshme. Dializa nuk e largon barin.",
       "hepatic": "Fillo në skajin e ulët të intervalit. Në dëmtim të rëndë përdor dozën më të ulët, me rritje të ngadaltë dhe monitorim të afërt.",
       "contra": "Alergji ndaj dihidropiridinave, hipotension i rëndë, shok, pengesë e daljes së gjakut nga barkushja e majtë ose insuficiencë kardiake hemodinamikisht e paqëndrueshme pas infarktit akut.",
-      "interactions": "Klaritromicina dhe frenues të tjerë të CYP3A4 mund të shtojnë hipotensionin. Kufizo simvastatinën në 20 mg/ditë. Monitoro nivelet e takrolimusit në bashkëpërdorim.",
+      "interactions": "Makrolidi (klaritromicinë) dhe frenues të tjerë të CYP3A4 mund të shtojnë hipotensionin. Kufizo simvastatinën në 20 mg/ditë. Monitoro nivelet e takrolimusit në bashkëpërdorim.",
       "monitor": "Presioni arterial, marramendja dhe edema e kyçeve. Siguria dhe efikasiteti në krizën hipertensive nuk janë përcaktuar.",
       "source": "SmPC UK · Amlodipine 5 mg · Milpharm · §§4.1–4.5, 4.8",
       "url": "https://www.medicines.org.uk/emc/product/4717/smpc",
@@ -646,7 +652,7 @@ window.DRxPathwayData = {
       "pediatric": "Siguria dhe efikasiteti te fëmijët dhe adoleshentët nuk janë përcaktuar.",
       "renal": "Kundërindikohet kur klirensi i kreatininës është <30 mL/min. Te të moshuarit përdoret kur funksioni renal është normal ose vetëm pak i dëmtuar.",
       "hepatic": "Kundërindikohet në dëmtim të rëndë ose encefalopati hepatike.",
-      "contra": "Hipokalemi, alergji ndaj indapamidit ose sulfonamideve të tjera, dëmtim i rëndë renal apo hepatik ose encefalopati hepatike.",
+      "contra": "Hipokalemi, alergji ndaj indapamidit ose sulfonamideve (ko-trimoksazol), dëmtim i rëndë renal apo hepatik ose encefalopati hepatike.",
       "interactions": "Kombinimi me litium nuk rekomandohet. Hipokalemia shton rrezikun e aritmive me digoksinë dhe barna që zgjasin intervalin QT. Kujdes me NSAID gjatë dehidrimit.",
       "monitor": "Natriumi para fillimit dhe rregullisht më pas. Kaliumi gjatë javës së parë, më shpesh te grupet me rrezik të lartë. Kontrollo funksionin renal dhe glukozën te personat me diabet.",
       "source": "SmPC UK · Indapamide Krka 1.5 mg prolonged-release · §§4.1–4.5",
@@ -697,7 +703,7 @@ window.DRxPathwayData = {
       "renal": "Doza e zakonshme e të rriturve. Dializa nuk e largon barin.",
       "hepatic": "Kujdes në dëmtim hepatik. Nuk rekomandohet në dëmtim të rëndë.",
       "contra": "Alergji ndaj kinazolinave ose përbërësve, histori hipotensioni ortostatik, hiperplazi beninje e prostatës me pengesë të rrugëve të sipërme urinare, infeksion urinar kronik ose gurë në fshikëz. Monoterapia kundërindikohet në anuri ose retencion urinar me tejmbushje.",
-      "interactions": "Sildenafili, tadalafili dhe antihipertensivët e tjerë mund të shtojnë hipotensionin. Kujdes me frenuesit e fortë të CYP3A4, përfshirë klaritromicinën.",
+      "interactions": "Sildenafili, tadalafili dhe antihipertensivët e tjerë mund të shtojnë hipotensionin. Kujdes me frenuesit e fortë të CYP3A4, përfshirë makrolidin (klaritromicinë).",
       "monitor": "Kontrollo tensionin në fillim të trajtimit. Vlerëso marramendjen, hipotensionin ortostatik dhe rrezikun e sinkopës.",
       "source": "SmPC UK · Doxazosin 2 mg tablets · Aurobindo Pharma – Milpharm · §§3, 4.1–4.5, 5.1",
       "url": "https://www.medicines.org.uk/emc/product/4076/smpc",
@@ -1133,6 +1139,114 @@ window.DRxPathwayData = {
           1944,
           "4daa2f69ca746327f9171c240adfd3e70917d231c8d382a544b1083a82eede99"
         ]
+      },
+      "R03DC03": {
+        "562": [751,"41da8dcb49ddf7c259d516495bc1c4ce123312cb48a59521de884016c76b1614"],
+        "2788": [113,"3dca5ab9f1a567830f9d20efcc2c620d42fda7c8e1db3e072cea997a65f4b9ca"],
+        "3204": [572,"258aa0b066ba9f42bbe3c1926d11ec725f9f5595897e6458c156ee268448e176"],
+        "3596": [1796,"52700fb265c3d8d95f2d8ec9589e33b38f7e0ff5dc96366e00964c78e3b29065"],
+        "3959": [1671,"44a59e671c7d03cbd8653140c6b48206620c6bec308ddcd5eb77e16522245676"],
+        "4112": [614,"eeeea24f2653b6769b8c011dc4878f865edb4cca94b396d88c1cf510ed68a60d"],
+        "4338": [45,"76a43872fa90d11ca4093dcdd3af0e84a12b6a5bfd82e107857beb924369d545"],
+        "4485": [1034,"60dc4103565b72b647e8778fd0decaa9d184edc45b8b1cf1097cd863049c9947"],
+        "5717": [3842,"9f8563b0f1614f120b5dee2c867de2f384934b6738dfc423cd6937863ad3e0f6"]
+      },
+      "H02AB06": {
+        "3523": [93,"7545314536e73b4018af7532ba0877584549a8601f7d67dc5ae4a08ba59e8654"],
+        "8346": [3957,"74c2661d98698ff6eecf92d75ea02c8705b783b5ea4d3ab2cc449a2606bb2a51"],
+        "8347": [3956,"3bb25e4f47f807f7e1d8de594f010b9112379333c30c152d0375a020461b7c1b"]
+      },
+      "J01MA02": {
+        "146": [287,"3dfbf036d98c877de9fdd4e38688990a3c0708b04cdfb3129ab505b3d1f0ac65"],
+        "245": [3229,"b179c7b67bcbcd0ec782f3cace17f7533a9d9a7cb322fb69e5627c908a2d16a4"],
+        "324": [463,"475572d23eb7f0bc88e49a324aa4d7c3b3a9edbb92cbc73072cb4c0278160e37"],
+        "1170": [2041,"2f591d4e8f92bf0053c83a047f59870ac7a3279608d607ec2210d93b57014e94"],
+        "1419": [414,"10f2ffdbbb4b9b8f1cc19f255b9fa94f554982ae11ae4fa6f93a0232e38a0089"],
+        "1675": [1220,"cf7ccd0c61d68d08e6f5e4b741a296c6e845ef1b8d28fbdd89e3a3281c38e0c7"],
+        "3016": [822,"c145c1468325d94111fc699388ccfdbf708adb6096d1a92564e092dfdefb478d"],
+        "4235": [1973,"45504a416a489b1c75dae0fda5050590bb7771002d8315a82e8775fd8f4d00dd"],
+        "4258": [2868,"3ea0d91b056b103d79d86fc5858995e051935e3d392bdd17b819d048d0216aee"],
+        "4526": [1022,"b55f225d758f57378f95647dfcb002da692c3f11953f193d41d533b54416b3e9"],
+        "7121": [3664,"696ce171f156dee5f409d9e8bcb35c409c0e44344b64e64285e4d4188fa93303"],
+        "8342": [3961,"6b1716941e461a7e1f57369dc21921674cf0eca7045e0018da78f24d386035a0"],
+        "8578": [1157,"2dde89cb6e133355694744d8f835fdad846187be96e102dee7ac34f6a947642c"],
+        "8656": [3464,"6f7bfb41df004fa0d09830b2c25e8262af40291f20f555e517d097dda9bd695d"]
+      },
+      "J01DB01": {
+        "142": [291,"919fd1edefde66a70624d3a77d3669d52579abeafb6e558b593e3ee2b8c89d7a"],
+        "212": [3234,"55a50ac46a25a7207966e6dcefe2a96e881f2566a9d6c42eacde4336e3360f5a"]
+      },
+      "R05CB03": {
+        "113": [303,"bc7f17795792d3b2ecdfa2e69d1a9d9998148fc83eb33ebbfd8e561b6b1d18d2"]
+      },
+      "J01CA04": {
+        "31": [329,"b8de794bb17dbaae9d9e71237740ddeae0604f12d5755ce49c9cd22b5d0da6fe"],
+        "854": [2302,"2081e8c48963f4ba61885f368fe3767e02776fa5c9523148476629d756acf203"],
+        "855": [2301,"1fb990c37b2cdeb8d81ab0a53afede7c2c1624e107b4379ad9d92871d6f6ee90"],
+        "856": [2300,"7eadbcaf5168c209e86ef1116dcb72fb7e9c5c4c05ba62cd87142d1c21569e06"],
+        "1596": [2177,"9f1f44cfc693bc1e4ea86ee9539f78936c618d7bc9fff5a50627ed4424bf6843"],
+        "2754": [864,"efa63804c3a6417e29be1f06072e93d42e864b80e9e5d87c5e239713c9d618b7"],
+        "2995": [3076,"f7d015d4a0aca50ce1f341b234757c4018f3369764b09016082d7da5600ee2bb"],
+        "3345": [2408,"868a37828626bb964e4cc840639e9ef743bb125d9404bfede4af9839bb856109"],
+        "3353": [3151,"90e30786d8913b0d6006ee9feeab5907ef94197ede19151f05da759e0cc744e6"],
+        "3676": [2821,"5b0759ab03924c8c090369b92f3296448920802f68349783a62d75afc2f55821"],
+        "4358": [1936,"4e3f54e2862630db1c90f93bec502e8e052e8a21bae624d7475a93288b60369e"],
+        "4478": [1037,"18c064b93725dadd898a14d94f05e38802584f2e107d5d33346ac68f545d1b32"]
+      },
+      "R03AK07": {
+        "(160 mcg+4.5 mcg)/1 dose": [453,"6288611caedb5322a4f72d397deedcc0ee4cbd8f4b3b52d1e5351205e649f0ac"]
+      },
+      "J01EE01": {
+        "208": [3238,"39b05fb412ccc4e8f5f630631bd37c13d8224c4d515785a0ab02cdcba98f8e2b"],
+        "209": [3237,"dca223c528de2a0afd1c56c470d2d868571c82a7940d0747e7a2df7bcbf6274a"],
+        "334": [459,"3a56247e845cd7c161a86f5a000eeb6f22788b6c27268679a4b3788ad752b4b1"],
+        "1659": [1481,"887dd019d1bab839c6fa0b8ad900bdc2bdbfc8ddddeda62a7bba040731c7c444"],
+        "4260": [2867,"f4b6078ce6d96c6ff20f3f9f28882f445ce26d1084d6f32b299580d57aa98882"]
+      },
+      "R03AL09": {
+        "3254": [918,"57fcbf051886cfe4e1653fef5886df29fc0a19969792359b88c2c562c17b2f6c"]
+      },
+      "R03AC02": {
+        "3540": [2054,"e6968b05561549cefb648d6e6cf3c2e12b6df1f24e4c6e0cad8d10c1d884f024"],
+        "8688": [1081,"0bac78ed6b0a9e77e61f849cedb2a2adbd739cb961910bbefc9c0cab7c0a38e9"]
+      },
+      "J01AA02": {
+        "1010": [1989,"542e4c5630e077ff6e12d8e341a82a57cbbc25853d61c98366779409b206e3ab"],
+        "3774": [1472,"661e62ba0423d920c8988337f0d40d8b71e12e16224b4541e18d9f68b7b12c78"],
+        "3865": [2748,"5731d42d2963ba4a97359b298bde5e0c81811cf6edb836a60c0c466532ae80a0"],
+        "4610": [3079,"4e6395f074b15aae02c053ebf2dd0673586b2a6b492159c1bf78cb8fc12bc930"],
+        "7215": [4041,"931cbd486e69545c107909736d13f840378068138f40b57e806d359fb4eef2fc"],
+        "8672": [1100,"b0027d64c12eaadc8c7ef54b1669985112de7c0d02193d2d9da2748d0ca1d1fb"]
+      },
+      "R03BB04": {
+        "3583": [3478,"80e10d851cb5385cefda6ef9f3c32185d5921626615698e695db79da066bd947"],
+        "8576": [1163,"b8c5cec05053782f156686c9d54288a04a0dd05e28728168cb281a3425e5c77c"]
+      },
+      "J01FA10": {
+        "883": [1165,"62dc8bc79b28274e61257f93890204278cf8bb9e17feefa0f7549756036d0a09"],
+        "3640": [1731,"e1dcb78120304cf3d3ab953f7adbc28151f6ab4de9f3a51a840ed04dd8b26401"]
+      },
+      "J01XX01": {
+        "601": [1227,"2775440cbe70367ec3e30f87f72412e52a725e197d5fdf8ae527b2ecb4fbc91a"],
+        "7034": [3728,"a9b19087021ff5aede6d3c9577e9c000628fa0a62338cee2fbb5757e91b4d53b"],
+        "8381": [4063,"0134fa07e0db2c4d92a9d0c023cf9761e0633ca0a8b03933a55bb091a1673006"]
+      },
+      "N07BA01": {
+        "896": [2243,"bdda3001f39ca641a6a257d59628b567fbfb4cfc6ca25c0905b30ffcce10d090"],
+        "8949": [2242,"7f43107412882992e4f80fe2fd55a45459cf8a344a6bedf737849df9212a34a8"]
+      },
+      "R03AL04": {
+        "3461": [2502,"16a1029c2e5625ed13ca9aedf889c13b1ac6401f69dc32538d569b2215e31b9e"]
+      },
+      "J01XE01": {
+        "1307": [3462,"44b4057b0120cea8d1a7fc495c54d093db9c65918b94938b7688a276e033b508"]
+      },
+      "G03CA04": {
+        "6823": [3539,"e392035776372db6af50a188e32a27da6d247a126d15bbb0214c1282fc7229f9"],
+        "0.5mg": [3516,"9ac2425c3496bb409b8e0d7bd1d1f38e2443e7f45a0b414d539790bf2c79bbc1"]
+      },
+      "R03DX05": {
+        "3462": [2504,"80c0f125bf654fd164541b710b827c629f434ec17ee756c0e3dc6feddc467176"]
       },
       "A10AE06": {
         "878": [
