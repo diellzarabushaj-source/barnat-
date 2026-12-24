@@ -93,6 +93,58 @@ test('dose, frequency, indication boundaries and exact combination evidence',asy
   for(const activeSubstance of ['Sacubitril','Valsartan','Sacubitril/Valsartan + Other'])
     assert.equal(await core.verifiedRow(data,atc,{...row,activeSubstance}),null);
 });
+test('combination products match the price list only as the whole combination',async()=>{
+  for (const [atc,activeSubstance,pdid,tradeName,strength,form,index,part] of [
+    ['R03AK07','budesonide; formoterol fumarate dihydrate','','Symbicort Turbuhaler','(160 mcg+4.5 mcg)/1 dose','Inhalation powder',453,'budesonide'],
+    ['R03AL04','Indacaterol maleate; Glycopyrronium bromide','3461','Ultibro Breezhaler','110 mcg+50 mcg','Inhalation powder, hard capsule',2502,'Indacaterol maleate'],
+    ['R03AL09','Beclometasone dipropionate anhydrous; Formoterol fumarate dehydrate; Glycopyrronium bromide','3254','TRIMBOW','(87 mcg+5 mcg+9 mcg)/1 dose','Pressurised inhalation, solution',918,'Formoterol fumarate dehydrate; Glycopyrronium bromide'],
+    ['J01EE01','Sulfamethoxazole; Trimethoprim','1659','Bactrim','400 mg + 80 mg','Tablet',1481,'Trimethoprim'],
+    ['J01EE01','Trimethoprim; Sulfamethoxazole','334','Trimoks Fort','160 mg+800 mg','Tablet',459,'Sulfamethoxazole']
+  ]) {
+    const row={atc,activeSubstance,pdid,tradeName,strength,form,qualityStatus:'published'};
+    assert.equal(await core.verifiedRow(data,atc,row),index,tradeName);
+    for (const patch of [{activeSubstance:part},{activeSubstance:activeSubstance+'; ibuprofen'},{strength:'1 mg'},{form:'Syrup'},{tradeName:'Other'},{qualityStatus:'draft'}])
+      assert.equal(await core.verifiedRow(data,atc,{...row,...patch}),null,tradeName+' '+JSON.stringify(patch));
+  }
+});
+test('the price list rows are those whose strength and form fit the dose of the example',async()=>{
+  for (const [atc,activeSubstance,pdid,tradeName,strength,form,index] of [
+    ['R03AC02','Salbutamol (as sulphate)','3540','SALBUTAMOL ALDO-UNION 100','100 mcg/dose','Pressurised inhalation, suspension',2054],
+    ['R03BB04','Tiotropium bromide','8576','BRONTIO','18 mcg','Inhalation powder, hard capsule',1163],
+    ['R03DC03','Montelukast sodium equivalent to montelukast','3204','MONLAST 10MG','10 mg','Film coated tablet',572],
+    ['H02AB06','PREDNISOLONE','3523','ADELCORT','5 mg','Tablet',93],
+    ['J01XE01','Nitrofurantoin','1307','Nifuran','50 mg','Capsule',3462],
+    ['J01XX01','fosfomycin trometamol','601','urocare','3 g','Granules',1227],
+    ['J01DB01','Cefalexin monohydrate','142','CEFALEXIN ALKALOID ®','500 mg','Capsule, hard',291],
+    ['J01MA02','ciprofloxacin','146','CITERAL ®','500 mg','Film coated tablet',287],
+    ['J01CA04','Amoxicillin trihydrate','31','ALMACIN ®','500 mg','Capsule, hard',329],
+    ['J01AA02','Doxycycline Hyclate','8672','Monodoks','100 mg','Capsule',1100],
+    ['J01FA10','Azithromycin','3640','Hemomycin','250 mg','Capsule, hard',1731],
+    ['R05CB03','Carbocisteine Micronized','113','BRONLES','375 mg','Capsule, hard',303],
+    ['N07BA01','Nicotine','896','Nicorette Freshmint','2 mg','Medicated chewing-gum',2243],
+    ['G03CA04','estriol','6823','Ovestin','0.5mg','Pessary',3539],
+    ['R03DX05','Omalizumab','3462','Xolair','150 mg','Powder and solvent for solution for injection',2504]
+  ]) {
+    const row={atc,activeSubstance,pdid,tradeName,strength,form,qualityStatus:'published'};
+    assert.equal(await core.verifiedRow(data,atc,row),index,tradeName);
+    assert.equal(await core.verifiedRow(data,atc,{...row,activeSubstance:activeSubstance+'; other'}),null,tradeName);
+  }
+  // Another strength or form has another schedule: 100 mg nitrofurantoin tablets, 500 mg azithromycin, children's syrup, nebuliser solution.
+  for (const [atc,pdid] of [['J01XE01','4015'],['J01XE01','611'],['J01FA10','64'],['J01EE01','4261'],['R05CB03','115'],['R03AC02','2877'],['R03AK07','2869'],['J01MA02','568']])
+    assert.equal(data.ks.index[atc][pdid],undefined,atc+' '+pdid);
+});
+test('inhalers and antibiotics: the group is written with its example, the longest group first',()=>{
+  for (const [text,expected] of [
+    ['Jep ICS/formoterol, LABA/LAMA/ICS, LABA/LAMA ose LABA/ICS.','Jep ICS/formoterol (Symbicort), LABA/LAMA/ICS (Trimbow), LABA/LAMA (Ultibro) ose LABA/ICS (Symbicort).'],
+    ['SABA, SAMA, LAMA, LABA, ICS dhe LTRA','SABA (salbutamol), SAMA (ipratropium), LAMA (tiotropium), LABA (formoterol), ICS (budezonid) dhe LTRA (montelukast)'],
+    ['Jep kortikosteroid. Kortikosteroidin mos e zgjat.','Jep kortikosteroid (prednizolon). Kortikosteroidin (prednizolon) mos e zgjat.'],
+    ['Penicilina, tetraciklinë, makrolidin, cefalosporinën, kinoloni, aminoglikozid.','Penicilina (amoksicilinë), tetraciklinë (doksiciklinë), makrolidin (azitromicinë), cefalosporinën (cefaleksinë), kinoloni (ciprofloksacinë), aminoglikozid (gentamicinë).'],
+    ['Mukolitiku dhe estrogjen vaginal','Mukolitiku (karbocisteinë) dhe estrogjen vaginal (estriol)'],
+    ['Shqyrto bar biologjik. Bari biologjik ose sulfonamidi?','Shqyrto bar biologjik (omalizumab). Bari biologjik (omalizumab) ose sulfonamidi (ko-trimoksazol)?'],
+    // Another medicine of the group, and the substance itself, stay as written.
+    ['Makrolid (klaritromicinë) ose cefalosporinë (ceftriakson), pastaj nitrofurantoinë.','Makrolid (klaritromicinë) ose cefalosporinë (ceftriakson), pastaj nitrofurantoinë.']
+  ]) assert.equal(core.say(data,nice,text),expected);
+});
 test('direct, unique guides link in the clinical sidebar before scripts run',()=>{
   for (const page of 'index.html icd.html klasifikimi.html medlex.html librat-mjekesore.html dozologjia.html antibiotiket.html protokollet.html urgjencat.html recetat.html analizat.html medical-hub.html sistemi.html'.split(' ')) {
     const html=fs.readFileSync(require.resolve('../'+page),'utf8');
@@ -250,6 +302,205 @@ test('E11 checks local evidence for modified-release products of the named examp
   // Immediate-release metformin has another schedule and is not offered for the XR example.
   assert.equal(data.ks.index.A10BA02['747'],undefined);
 });
+const ng245 = require('../clinical-pathways-ng245');
+const ng115 = require('../clinical-pathways-ng115');
+const ng109 = require('../clinical-pathways-ng109');
+const card=['form','indication','start','max','duration','frequency','renal','hepatic','pediatric','contra','interactions','monitor','date','url'];
+for (const [g,id,icd,chapter,queries,other] of [
+  [ng245,'asthma','J45','Pulmologji',['J45','astma','asthma','bronkiale'],'J44'],
+  [ng115,'copd','J44','Pulmologji',['J44','COPD','SPOK','bronkit kronik','emfizema'],'J45'],
+  [ng109,'uti','N39.0','Infektologji',['N39.0','infeksionet urinare','cistit','pielonefrit','UTI'],'J45']
+]) test(icd+' is a separate draft with a complete, connected and referenced sheet',()=>{
+  const item=data.catalog.find(x=>x.id===id);
+  assert.deepEqual(Array.from(item.guides),[g.id]);
+  for (const q of queries) assert.equal(core.match(item,q,chapter),true,q);
+  assert.equal(core.match(item,other,''),false);
+  assert.equal(core.approved(item,g),false);
+  assert.equal(g.status,'draft');
+  assert.match(g.localAlignment,/Nuk u gjet protokoll i Kosovës/);
+  const nodes=core.compile(data,g);
+  assert.deepEqual(Object.keys(g.sheet.caption).sort(),[...nodes.keys()].sort());
+  for (const n of nodes.values()) {
+    for (const ref of n.refs) assert.match(core.reference(g,ref) || '',/^https:\/\/(www\.(nice\.org\.uk|gov\.uk|medicines\.org\.uk|sign\.ac\.uk)|goldcopd\.org|uroweb\.org|pmc\.ncbi\.nlm\.nih\.gov)\//,n.id+' '+ref);
+    if (n.kind==='urgent' || n.kind==='end') assert.equal(n.next.length,0,n.id);
+    if (n.kind==='decision') assert.ok(n.next.length>=2,n.id);
+  }
+  assert.throws(()=>core.compile(data,{...g,links:{}}));
+  assert.equal(core.reference(g,'1.1.1'),'https://www.nice.org.uk/guidance/'+g.id+'/chapter/Recommendations#'+g.id+'-1_1_1');
+  assert.equal(core.reference(g,'NICE 9.9'),null);
+  // Its own formulary: nothing comes from hypertension or diabetes, and every card is shown in the table.
+  for (const key of ['ACEi','metformin','basal']) assert.equal(core.term(data,g,key),undefined);
+  assert.deepEqual([...new Set(g.sheet.examples.map(k=>core.term(data,g,k).atc))].sort(),Object.keys(g.meds).sort());
+  for (const m of Object.values(g.meds)) {
+    for (const field of card) assert.ok(m[field]?.trim(),m.atc+' '+field);
+    assert.ok(m.example.amount && m.example.schedule && m.example.note,m.atc);
+    assert.match(m.url,/^https:\/\/www\.medicines\.org\.uk\/emc\/product\/\d+\/smpc$/);
+    assert.ok(Object.values(g.links).includes(m.url),m.atc);
+  }
+  // Special cases: each stands in one place, is short, explained and referenced.
+  const d=g.sheet.dosing, items=[...d.cases.items,...d.day.figures], opened=new Set(boxes(g.sheet).map(b=>b.open));
+  assert.equal(new Set(items.map(i=>i.id)).size,items.length);
+  for (const i of d.cases.items) assert.notEqual(d.list.includes(i.id),opened.has(i.id),i.id);
+  assert.ok(d.list.every(id=>items.some(i=>i.id===id)));
+  for (const i of items) {
+    assert.ok(i.title && i.more.length && i.refs.length,i.id);
+    assert.ok(written(g,i.short || '').length<=90,i.id+': '+written(g,i.short));
+    for (const r of i.refs) assert.match(core.reference(g,r) || '',/^https:\/\//,i.id+' '+r);
+    for (const [head,text] of i.more) {
+      assert.ok(head.trim() && text.trim());
+      for (const t of core.tokens(text)) if (t.key) assert.ok(core.term(data,g,t.key)?.url,t.key);
+    }
+  }
+  assert.match(d.note,/Nuk është dozë për një pacient/);
+});
+// The parts of a guide a physician acts on, as the page writes them.
+const acts=(g,id)=>written(g,JSON.stringify(id ? core.compile(data,g).get(id) : [g.nodes,g.sheet.flow,g.sheet.dosing,acute[g.id]]));
+const goes=(g,id,label)=>core.compile(data,g).get(id).next.find(e=>e.label===label)?.to;
+const treatment=g=>Array.from(g.sheet.flow)[1].steps;
+const casesOf=(g,id)=>written(g,JSON.stringify(g.sheet.dosing.cases.items.find(i=>i.id===id)));
+const laneOf=(g,id)=>acute[g.id].lanes.find(l=>l.id===id);
+const chipsOf=(g,id)=>[...all(laneOf(g,id).steps)].flatMap(b=>b.chips || []).map(c=>c.join(' '));
+test('J45 needs one objective test, and SABA never stands without ICS',()=>{
+  assert.equal(goes(ng245,'crisis','Po'),'attack');
+  assert.equal(goes(ng245,'crisis','Jo'),'history');
+  // The history alone confirms nothing. Only a positive test leads to the diagnosis.
+  const into=[...core.compile(data,ng245).values()].filter(n=>n.next.some(e=>e.to==='confirmed')).map(n=>n.id);
+  assert.deepEqual(into,['blood','spiro','peak','challenge']);
+  for (const [id,label] of [['blood','Po'],['spiro','Po'],['peak','Po'],['challenge','Pozitiv']]) assert.equal(goes(ng245,id,label),'confirmed',id);
+  assert.match(acts(ng245,'blood'),/50 ppb/);
+  assert.match(acts(ng245,'spiro'),/12% ose më shumë dhe të paktën 200 ml/);
+  assert.match(acts(ng245,'peak'),/2 herë në ditë, për 2 javë.*20%/);
+  // Every step of the ladder carries an inhaled corticosteroid.
+  const steps=treatment(ng245).filter(b=>b.step), carried=b=>[...(b.give || []).flat().map(k=>ng245.classes[k].label),...(b.chips || []).map(c=>c[0])].join(' ');
+  for (const b of steps) assert.match(carried(b),/ICS/,b.title);
+  assert.match(acts(ng245,'needed'),/Mos jep SABA \(salbutamol\) pa ICS \(budezonid\)/);
+  assert.match(casesOf(ng245,'sabaOnly'),/ICS\/formoterol \(Symbicort\) 1 inhalim kur ka simptoma/);
+  assert.doesNotMatch(acts(ng245),/(hiq|ndale) ICS/i);
+  // Frequent symptoms start with the second step, and the ladder goes up one step at a time.
+  assert.equal(goes(ng245,'severity','Po'),'low');
+  assert.equal(goes(ng245,'severity','Jo'),'needed');
+  assert.deepEqual(['needed','low','moderate','ltra','triple'].filter(id=>!steps.some(b=>b.nodes.includes(id))),[]);
+  assert.equal(goes(ng245,'markers','Po'),'biologic');
+  assert.equal(goes(ng245,'markers','Jo'),'ltra');
+  // Montelukast comes with its warning, on the page and in the explanation.
+  const ltra=steps.find(b=>b.nodes.includes('ltra'));
+  assert.match(ltra.say,/Ndale menjëherë/);
+  assert.match(JSON.stringify(ltra.more),/vetëvrasje/);
+  assert.match(casesOf(ng245,'avoid'),/Mos e jep në astmë/);
+  assert.match(casesOf(ng245,'pregnant'),/vazhdojnë njësoj/);
+});
+test('J45 doses agree between the steps, the worked example, the card and the emergency',()=>{
+  const steps=treatment(ng245).filter(b=>b.step), m=ng245.meds;
+  assert.equal(m.R03AK07.example.amount,'1 inhalim');
+  assert.deepEqual(steps.slice(1,3).map(b=>b.chips[0][1]),['1 inhalim, 2 herë në ditë','2 inhalime, 2 herë në ditë']);
+  const [daily,extra,sum]=ng245.sheet.dosing.day.figures.map(f=>Number(f.value));
+  assert.equal(daily,2*1);
+  assert.equal(daily+extra,sum);
+  assert.ok(sum<=8);
+  assert.match(m.R03AK07.max,/6 inhalime njëherësh.*8.*12/);
+  // 200 µg budesonide a puff: 400 µg a day is the low dose, 800 µg the moderate one.
+  assert.match(acts(ng245),/2 × 200 µg = 400 µg/);
+  assert.match(acts(ng245),/4 × 200 µg = 800 µg/);
+  const lane=JSON.stringify(acute.ng245);
+  for (const p of ['40 mg ÷ 5 mg = '+40/5+' tableta','2 g = '+2/0.5+' ml','0,5 mg ÷ 0,25 mg = '+0.5/0.25+' ampula']) assert.ok(lane.includes(p),p);
+  assert.match(acts(ng245,'peak'),/500 − 400 = 100.*100 ÷ 450 = 22%/);
+  assert.equal(Math.round(100/450*100),22);
+});
+test('oxygen: 94–98% in asthma, 88–92% in COPD, never the other way round',()=>{
+  const oxygen=(g,id)=>all(laneOf(g,id).steps).flatMap(b=>b.chips || []).find(c=>c[0]==='Oksigjen')[1];
+  assert.match(oxygen(ng245,'attack'),/94–98%/);
+  assert.match(oxygen(ng115,'flare'),/88–92%/);
+  // With a normal PaCO₂ the target rises, but not for whoever was ventilated before or lives with a low SpO₂.
+  assert.match(written(ng115,JSON.stringify(laneOf(ng115,'flare'))),/Synimi bëhet 94–98%\.\\nMbetet 88–92% kur ka pasur më parë nevojë për ventilim, ose kur SpO₂ e zakonshme është nën 94%/);
+  // Magnesium is never given undiluted into a vein.
+  assert.match(written(ng245,JSON.stringify(laneOf(ng245,'attack'))),/Holloje gjithmonë në 20% ose më pak, p\.sh\. në 100 ml NaCl 0,9%/);
+  assert.doesNotMatch(JSON.stringify([ng245.nodes,ng245.sheet,acute.ng245]),/88–92/);
+  for (const g of [ng245,ng115]) assert.match(acts(g,g===ng245 ? 'attack' : 'exacerbation'),g===ng245 ? /94–98%/ : /88–92%/);
+  // The nebuliser of a COPD patient runs on air, that of an asthma attack on oxygen.
+  assert.match(JSON.stringify(acute.ng115),/me ajër, jo me oksigjen/);
+  assert.match(JSON.stringify(acute.ng245),/Me oksigjen/);
+});
+test('J44 needs spirometry, and ICS only with eosinophils or asthma',()=>{
+  assert.equal(goes(ng115,'flare','Po'),'exacerbation');
+  assert.equal(goes(ng115,'spirometry','Nën 0,7'),'tests');
+  assert.equal(goes(ng115,'spirometry','0,7 ose më shumë'),'notcopd');
+  assert.equal(goes(ng115,'asthma','Po'),'labaics');
+  assert.equal(goes(ng115,'asthma','Jo'),'reliever');
+  const steps=treatment(ng115).filter(b=>b.step);
+  assert.deepEqual(steps.map(b=>b.give.flat().at(-1)),['saba','dual','triple','macro']);
+  // ICS raises the risk of pneumonia, so the threshold stands on the box and in the explanation.
+  const triple=steps[2];
+  assert.match(written(ng115,JSON.stringify([triple.say,triple.side])),/100\/µl/);
+  assert.match(acts(ng115,'triple'),/nën 100\/µl\? Mos jep ICS \(budezonid\)/);
+  assert.match(acts(ng115,'triple'),/pneumoni/);
+  assert.doesNotMatch(written(ng115,JSON.stringify([steps[0],steps[1]])),/ICS/);
+  // Azithromycin only after ECG, sputum and CT, and only without smoking.
+  for (const part of [/nuk pi duhan/,/EKG/,/[Ss]putum/,/CT/,/3 herë në javë/]) assert.match(acts(ng115,'azithro'),part);
+  assert.match(casesOf(ng115,'ltot'),/7,3 kPa.*15 orë/);
+  assert.match(casesOf(ng115,'ltot'),/pi duhan\? Mos/);
+  assert.match(casesOf(ng115,'heart'),/Beta-bllokuesi \(bisoprolol\)/);
+});
+test('J44 doses agree between the steps, the worked example, the card and the emergency',()=>{
+  const m=ng115.meds, [tablets,days,sum]=ng115.sheet.dosing.day.figures.map(f=>Number(f.value));
+  assert.equal(m.H02AB06.example.amount,'30 mg');
+  assert.equal(tablets,30/5);
+  assert.equal(days,5);
+  assert.equal(tablets*days,sum);
+  assert.deepEqual(ng115.sheet.dosing.day.signs,['×','=']);
+  assert.ok(chipsOf(ng115,'flare').some(c=>c.startsWith('Kortikosteroid (prednizolon) 30 mg')));
+  assert.ok(JSON.stringify(acute.ng115).includes('30 mg ÷ 5 mg = '+30/5+' tableta'));
+  assert.ok(chipsOf(ng115,'flare').some(c=>/amoksicilinë\) 500 mg, 3 herë në ditë/.test(c)));
+  assert.ok(chipsOf(ng115,'flare').some(c=>/doksiciklinë\) 200 mg.*100 mg/.test(c)));
+  assert.equal(m.J01CA04.example.amount,'500 mg');
+  assert.equal(m.R03AL04.example.amount,'1 kapsulë');
+  assert.equal(m.R03AL09.example.amount,'2 inhalime');
+  assert.equal(ng245.meds.R03AL09.example.amount,'2 inhalime');
+});
+test('N39.0 asks for fever first, and treats bacteria without symptoms only in pregnancy',()=>{
+  assert.equal(goes(ng109,'fever','Po'),'pyelo');
+  assert.equal(goes(ng109,'fever','Jo'),'who');
+  assert.deepEqual(core.compile(data,ng109).get('who').next.map(e=>e.to).sort(),['catheter','man','older','pregnant','vaginal']);
+  assert.equal(goes(ng109,'vaginal','Po'),'sti');
+  assert.equal(goes(ng109,'signs','2 ose 3'),'cystitis');
+  assert.equal(goes(ng109,'signs','1 ose asnjë'),'dipstick');
+  assert.equal(goes(ng109,'dipstick','Të gjitha negative'),'unlikely');
+  assert.match(acts(ng109,'unlikely'),/Mos jep antibiotik/);
+  assert.match(acts(ng109,'older'),/Mos bëj shirit/);
+  assert.match(casesOf(ng109,'silent'),/vetëm në shtatzëni/);
+  for (const id of ['pregnant','man','older','catheter']) assert.match(acts(ng109,id),/[Uu]rinokultur/,id);
+});
+test('N39.0 nitrofurantoin stays out of weak kidneys, birth, pyelonephritis and prostatitis',()=>{
+  const m=ng109.meds;
+  assert.match(m.J01XE01.renal,/eGFR <45: e kundërindikuar/);
+  assert.match(acts(ng109,'first'),/eGFR nën 45\? Mos e jep/);
+  assert.match(acts(ng109,'pregnant'),/afër lindjes/);
+  assert.match(casesOf(ng109,'pregnant'),/afër lindjes.*cefaleksinë/);
+  for (const id of ['pyelo','prostate']) {
+    assert.ok(!chipsOf(ng109,id).some(c=>/nitrofurantoin|fosfomicin/i.test(c)),id);
+    assert.match(JSON.stringify(laneOf(ng109,id)),/[Mm]os jep nitrofurantoinë/,id);
+  }
+  // A quinolone is the last choice of pyelonephritis, and prostatitis is the only place where it comes first.
+  assert.match(JSON.stringify(laneOf(ng109,'pyelo')),/vetëm kur antibiotikët e tjerë nuk përshtaten/);
+  assert.ok(!treatment(ng109).some(b=>/ciprofloksacin|kinolon/i.test(JSON.stringify([b.title,b.give,b.chips]))));
+  assert.match(m.J01MA02.contra,/tizanidin/);
+  // Ko-trimoxazole raises potassium together with the common blood pressure medicines.
+  assert.match(casesOf(ng109,'together'),/ACEi \(enalapril\).*ARB \(losartan\).*MRA \(spironolakton\)/);
+  assert.match(casesOf(ng109,'pregnant'),/[Kk]o-trimoksazol/);
+});
+test('N39.0 doses agree between the steps, the worked example, the card and the emergency',()=>{
+  const m=ng109.meds, kg=80, [caps,days,sum]=ng109.sheet.dosing.day.figures.map(f=>Number(f.value));
+  assert.deepEqual([m.J01XE01.example.amount,m.J01XX01.example.amount,m.J01DB01.example.amount,m.J01MA02.example.amount],['50 mg','3 g','500 mg','500 mg']);
+  assert.match(m.J01XE01.example.schedule,/4 herë në ditë/);
+  assert.equal(caps,4);
+  assert.equal(caps*days,sum);
+  assert.match(written(ng109,JSON.stringify(ng109.sheet.dosing.day)),new RegExp('4 × 7 = '+4*7));
+  const steps=treatment(ng109).filter(b=>b.step);
+  assert.deepEqual(steps.map(b=>b.give.flat()),[['nitro'],['fosfo'],['ceph','sulfa']]);
+  const lane=JSON.stringify(laneOf(ng109,'pyelo'));
+  for (const p of ['5 mg × '+kg+' kg = '+5*kg+' mg','7 mg × '+kg+' kg = '+7*kg+' mg','4 × 250 ml = '+4*250+' ml']) assert.ok(lane.includes(p),p);
+  assert.match(lane,/Mos e përziej me Ringer/);
+  assert.ok(chipsOf(ng109,'prostate').some(c=>/ciprofloksacinë\) 500 mg, 2 herë në ditë/.test(c)));
+});
 test('directory covers each specialty and diagnosis once and keeps the source order intact',()=>{
   const ids=data.catalog.map(i=>i.id);
   const all=core.directory(data.catalog);
@@ -258,7 +509,7 @@ test('directory covers each specialty and diagnosis once and keeps the source or
   const chapters=[...new Set(all.map(i=>i.category))];
   assert.equal(chapters.length,10);
   assert.deepEqual(chapters.flatMap(c=>Array.from(core.directory(data.catalog,'',c),i=>i.id)).sort(),Array.from(ids).sort());
-  assert.deepEqual(Array.from(core.directory(data.catalog,'','','diagram'),i=>i.icd),['E10','E11','I10']);
+  assert.deepEqual(Array.from(core.directory(data.catalog,'','','diagram'),i=>i.icd),['J45','J44','E10','E11','I10','N39.0']);
   assert.equal(core.directory(data.catalog,'tip 2','Endokrinologji','pending').length,0);
   assert.equal(core.directory(data.catalog,'E10','Kardiologji').length,0);
   assert.equal(core.directory(data.catalog,'urgjence').length,4);
@@ -268,7 +519,7 @@ test('directory covers each specialty and diagnosis once and keeps the source or
 });
 
 const sheetOf = context.window.DRxSheets;
-const layouts = [[esc,sheetOf.esc],[nice,sheetOf.nice],[ng17,ng17.sheet],[ng28,ng28.sheet]];
+const layouts = [[esc,sheetOf.esc],[nice,sheetOf.nice],...[ng17,ng28,ng245,ng115,ng109].map(g=>[g,g.sheet])];
 const all = steps => Array.from(steps).flatMap(b=>[b,...b.side || []]);
 function boxes(layout) { return Array.from(layout.flow).flatMap(part=>all(part.steps)); }
 const lanes = part => part.lanes.flatMap(l=>[...all(l.steps),...l.organs?.items || []]);
@@ -312,7 +563,7 @@ for (const [g,layout] of layouts) test(g.id+' flowchart: every step has a box, e
   }
 });
 test('medicines step by step: one named example with its dose, then the question whether it works',()=>{
-  const steps={esc:5,nice:4,ng17:4,ng28:6};
+  const steps={esc:5,nice:4,ng17:4,ng28:6,ng245:5,ng115:4,ng109:3};
   for (const [g,layout] of layouts) {
     const meds=g.meds || data.meds, list=Array.from(Array.from(layout.flow)[1].steps);
     assert.equal(list.filter(b=>b.step).length,steps[g.id],g.id);
@@ -327,7 +578,8 @@ test('medicines step by step: one named example with its dose, then the question
       } else if (list.slice(i+1).some(x=>x.step)) {
         assert.equal(next.type,'ask',b.title);
         assert.equal(next.down,'Jo');
-        assert.match(next.side[0].title,/^Vazhdo njësoj$/,b.title);
+        // A single dose is finished when it works.
+        assert.match(next.side[0].title,b.give?.flat()[0]==='fosfo' ? /^Mjafton kaq$/ : /^Vazhdo njësoj$/,b.title);
       }
     });
     for (const b of boxes(layout)) for (const key of [...(b.give || []).flat(),...b.added ? [b.added] : []]) {
@@ -368,7 +620,7 @@ test('the guides treat: no text sends the patient away instead of telling what t
 });
 test('emergencies: treatment in order with doses, sources and a calculation that adds up',()=>{
   assert.deepEqual(Object.fromEntries(layouts.map(([g])=>[g.id,acute[g.id].lanes.map(l=>l.id)])),
-    {esc:['pressure'],nice:['pressure'],ng17:['hypo','dka','sick'],ng28:['hypo','dka','hhs']});
+    {esc:['pressure'],nice:['pressure'],ng17:['hypo','dka','sick'],ng28:['hypo','dka','hhs'],ng245:['attack'],ng115:['flare'],ng109:['pyelo','prostate']});
   for (const [g] of layouts) for (const l of acute[g.id].lanes) {
     for (const b of all(l.steps)) if (b.more || b.refs) assert.ok(b.more?.length && b.refs?.length,b.title);
     for (const b of l.steps) if (b.type==='ask') {
@@ -377,7 +629,7 @@ test('emergencies: treatment in order with doses, sources and a calculation that
       assert.ok(b.more?.length && b.refs?.length,b.title);
     } else if (b.type!=='start') assert.ok(b.more?.length && b.refs?.length,b.title);
     for (const b of lanes({lanes:[l]})) {
-      for (const [name,address] of b.refs || []) { assert.ok(name); assert.match(address,/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk|diabetes\.org\.uk)|pmc\.ncbi\.nlm\.nih\.gov|mydiabetesmyway\.scot\.nhs\.uk|doi\.org)\//,b.title); }
+      for (const [name,address] of b.refs || []) { assert.ok(name); assert.match(address,/^https:\/\/(www\.(nice\.org\.uk|nhs\.uk|medicines\.org\.uk|diabetes\.org\.uk|gov\.uk|sign\.ac\.uk)|pmc\.ncbi\.nlm\.nih\.gov|mydiabetesmyway\.scot\.nhs\.uk|doi\.org|goldcopd\.org|uroweb\.org)\//,b.title); }
       for (const [head,text] of b.more || []) assert.ok(head.trim() && text.trim(),b.title);
       assert.ok(written(g,b.say || '').length<=125,b.title);
     }
@@ -415,7 +667,8 @@ test('hypertension short text adds no number and keeps those of the full text',(
   }
 });
 test('every medicine group names one example from its own formulary',async()=>{
-  for (const [classes,meds] of [[data.classes,data.meds],[ng17.classes,ng17.meds],[ng28.classes,ng28.meds]]) for (const [key,c] of Object.entries(classes)) {
+  const formularies=[[data.classes,data.meds],...[ng17,ng28,ng245,ng115,ng109].map(g=>[g.classes,g.meds])];
+  for (const [classes,meds] of formularies) for (const [key,c] of Object.entries(classes)) {
     assert.ok(c.eg && c.label,key);
     const m=meds[c.atc];
     // The example beside the group is the medicine whose dose opens, spelled the same on its card, or its brand.
@@ -425,8 +678,7 @@ test('every medicine group names one example from its own formulary',async()=>{
     assert.ok(!m.example?.note?.startsWith(c.eg+','),key+': '+m.example?.note);
   }
   // No medicine card without a group, because the group stands in its title.
-  for (const [classes,meds] of [[data.classes,data.meds],[ng17.classes,ng17.meds],[ng28.classes,ng28.meds]])
-    for (const atc of Object.keys(meds)) assert.ok(Object.values(classes).some(c=>[c.atc,c.also].includes(atc)),atc);
+  for (const [classes,meds] of formularies) for (const atc of Object.keys(meds)) assert.ok(Object.values(classes).some(c=>[c.atc,c.also].includes(atc)),atc);
   // What must never be missed stands in the short explanation too.
   assert.equal(written(esc,data.classes.ACEi.care),'Jo në shtatzëni. Jo bashkë me ARB (losartan).');
   assert.equal(written(esc,data.classes.ARB.care),'Jo në shtatzëni. Jo bashkë me ACEi (enalapril).');
@@ -455,7 +707,7 @@ test('a medicine group is written with a medicine everybody knows, every time',(
   assert.equal(core.term(data,ng28,'ARB'),undefined);
   assert.equal(written(ng17,'Insulina bazale nuk ndalet.'),'Insulina bazale (Semglee) nuk ndalet.');
   // The example of a word is the example of the card that opens.
-  for (const [,key,eg] of core.groups) for (const g of [esc,ng17,ng28]) {
+  for (const [,key,eg] of core.groups) for (const g of [esc,ng17,ng28,ng245,ng115,ng109]) {
     const c=key && core.term(data,g,key);
     if (c) assert.equal(c.eg,eg,g.id+' '+key);
   }
@@ -467,14 +719,16 @@ const texts=(x,where='')=>typeof x==='string' ? [[where,x]] : !x || typeof x!=='
 const everything=(g,layout)=>[...texts({steps:g.nodes,caption:layout.caption,heads:layout.heads,flow:layout.flow,dosing:layout.dosing || {},acute:acute[g.id],items:acute.items}),
   ...texts(g.id==='nice' ? data.terms : g.terms,'terms'),...Object.entries(g.classes || data.classes).map(([k,c])=>['classes/'+k,c.body+' '+(c.care || '')])];
 // Words for a group. Each has to be followed by its example.
-const unnamed=text=>text.match(/(?<![\p{L}/-])(?:(?:ACEi|ARB|CCB|MRA|ARNI|SGLT2i?|DPP-4i?|(?:GIP\/)?GLP-1(?: RA|(?! RA))|(?:alfa\/beta|alfa|beta)-bllokues\p{L}*|sulfonilure\p{L}*|glitazon\p{L}*|NSAID|antiinflamator\p{L}*|kortikosteroid\p{L}*|statin\p{L}*|benzodiazepin\p{L}*|nitrat\p{L}*|opioid\p{L}*|insulin(?:ë|a|ën|ës) (?:bazale|(?:e|të|së) shpejt\p{L}*))(?![\p{L}-]| \()|(?:diuretik|heparin|insulinave)\p{L}*(?![^().;:?\n]*\()|bazal(?:ja|en|es)(?!\p{L}| \()|(?:të shpejtën|e shpejta)(?!\p{L}))/giu) || [];
+const unnamed=text=>text.match(/(?<![\p{L}/-])(?:(?:ACEi|ARB|CCB|MRA|ARNI|SGLT2i?|DPP-4i?|(?:GIP\/)?GLP-1(?: RA|(?! RA))|(?:alfa\/beta|alfa|beta)-bllokues\p{L}*|sulfonilure\p{L}*|glitazon\p{L}*|NSAID|antiinflamator\p{L}*|kortikosteroid\p{L}*|statin\p{L}*|benzodiazepin\p{L}*|nitrat\p{L}*|opioid\p{L}*|insulin(?:ë|a|ën|ës) (?:bazale|(?:e|të|së) shpejt\p{L}*)|bar\p{L}* biologjik\p{L}*|(?:penicilin|tetraciklin|makrolid|cefalosporin|kinolon|sulfonamid|aminoglikozid|mukolitik)\p{L}*|estrogjen\p{L}* vaginal)(?![\p{L}-]| \()|(?:LABA\/LAMA\/ICS|LABA\/LAMA|LABA\/ICS|ICS\/formoterol|SABA|SAMA|LAMA|LABA|ICS|LTRA)(?![\p{L}/-]| \()|(?:diuretik|heparin|insulinave)\p{L}*(?![^().;:?\n]*\()|bazal(?:ja|en|es)(?!\p{L}| \()|(?:të shpejtën|e shpejta)(?!\p{L}))/giu) || [];
 // Medicines that stand as an example. On the page they come behind their group: ARB (losartan).
-const examples=/(?<!\p{L})(losartan|enalapril|ramipril|captopril|amlodipin|nifedipin|nikardipin|indapamid|furosemid|spironolakton|eplerenon|bisoprolol|doksazosin|urapidil|fentolamin|labetalol|nitroglicerin|morfin|diazepam|enoksaparin|empagliflozin|dapagliflozin|sitagliptin|gliklazid|pioglitazon|ozempic|mounjaro|ibuprofen|atorvastatin)\p{L}*/giu;
+const examples=/(?<!\p{L})(losartan|enalapril|ramipril|captopril|amlodipin|nifedipin|nikardipin|indapamid|furosemid|spironolakton|eplerenon|bisoprolol|doksazosin|urapidil|fentolamin|labetalol|nitroglicerin|morfin|diazepam|enoksaparin|empagliflozin|dapagliflozin|sitagliptin|gliklazid|pioglitazon|ozempic|mounjaro|ibuprofen|atorvastatin|symbicort|foster|trimbow|ultibro|salbutamol|ipratropium|tiotropium|budezonid|montelukast|omalizumab|prednizolon|hidrokortizon|karbocistein|nicorette|timolol|amoksicilin|doksiciklin|azitromicin|klaritromicin|cefaleksin|ceftriakson|ciprofloksacin|gentamicin|ko-trimoksazol|estriol)\p{L}*/giu;
 const bare=(text,own='')=>[...text.matchAll(examples)].filter(m=>!/\([^()]*$/.test(text.slice(0,m.index)) && m[1].toLowerCase()!==own).map(m=>m[0]);
 test('the wording checks find a group without example and a medicine without group',()=>{
   assert.deepEqual(unnamed('Jep ARB. Pastaj SGLT2i (empagliflozinë), diuretik ose beta-bllokuesin. Rrite bazalen.'),['ARB','diuretik','beta-bllokuesin','bazalen']);
   assert.deepEqual(unnamed('ARB (losartan), diuretik të ansës (furosemid), alfa/beta-bllokues (labetalol)'),[]);
   assert.deepEqual(bare('Losartani është ARB (losartan). Jep furosemid.'),['Losartani','furosemid']);
+  assert.deepEqual(unnamed('Jep LABA/LAMA/ICS, SABA, LABA/ICS (Symbicort) ose ICS/formoterol. Makrolidi, cefalosporinë (ceftriakson), bar biologjik.'),['LABA/LAMA/ICS','SABA','ICS/formoterol','Makrolidi','bar biologjik']);
+  assert.deepEqual(bare('Jep Symbicort ose penicilinë (amoksicilinë). Nitrofurantoinë. Ceftriakson.'),['Symbicort','Ceftriakson']);
 });
 for (const [g,layout] of layouts) test(g.id+' names every medicine as group and example: ARB (losartan)',()=>{
   const found=[];
@@ -490,9 +744,46 @@ for (const [g,layout] of layouts) test(g.id+' names every medicine as group and 
   }
   assert.deepEqual(found,[]);
 });
+test('an answer beside the question says how to go on when the treatment is not over',()=>{
+  const beside=(steps,title)=>[...steps].flatMap(b=>b.side || []).find(b=>b.title===title && b.when);
+  for (const [steps,title] of [[laneOf(ng115,'flare').steps,'Jep oksigjen me kujdes'],[laneOf(ng115,'flare').steps,'Jep antibiotik, 5 ditë'],[laneOf(ng109,'prostate').steps,'Vendos kateter']])
+    assert.match(beside(steps,title).say,/[Vv]azhdo me hapat poshtë\.$/,title);
+  assert.match(beside(ng245.sheet.flow[0].steps,'Është astmë').say,/Vazhdo te inhalatori dhe plani\.$/);
+});
+test('a pregnant woman and a man see their medicine with its dose in the box',()=>{
+  const side=title=>[...ng109.sheet.flow[0].steps].flatMap(b=>b.side || []).find(b=>b.title===title);
+  assert.equal(JSON.stringify(side('Shtatzënë?').give),'[["nitro"]]');
+  assert.match(side('Shtatzënë?').say,/^7 ditë\. Merr urinokulturë para barit\. Afër lindjes jep cefalosporinë\.$/);
+  assert.equal(JSON.stringify(side('Burrë?').give),'[["sulfa"]]');
+  assert.match(side('Burrë?').say,/^7 ditë\. Merr urinokulturë para barit\.$/);
+});
+test('a medicine given into a vein never borrows the example that is taken by mouth',()=>{
+  const oral=/\((?:cefaleksin|amoksicilin|prednizolon|doksiciklin|nitrofurantoin|losartan|enalapril|amlodipin|indapamid|spironolakton|metformin)\p{L}*\)/u;
+  const wrong=t=>t.split(/[.;:?\n]|, | ose /).filter(c=>/në venë|Ringer/.test(c) && oral.test(c));
+  assert.deepEqual(wrong('Cefalosporina (cefaleksinë) në venë'),['Cefalosporina (cefaleksinë) në venë']);
+  assert.deepEqual(wrong('Kortikosteroid (prednizolon) 40 mg nga goja, ose kortikosteroid (hidrokortizon) 100 mg në venë.'),[]);
+  const found=[];
+  for (const [g,layout] of layouts) for (const [where,text] of everything(g,layout)) for (const c of wrong(written(g,text))) found.push(where+': '+c);
+  assert.deepEqual(found,[]);
+});
+test('a use outside the SmPC is said beside its dose, not only on the card of the medicine',()=>{
+  const said='NICE e lejon, por ky përdorim nuk është në SmPC.';
+  const step=ng115.sheet.flow.flatMap(l=>[...l.steps]).find(b=>b.title==='Shto makrolid');
+  assert.ok(step.more.find(([head])=>head==='Sa jepet')[1].endsWith(said));
+  const again=JSON.stringify(ng109.sheet).match(/"Pas menopauzës","([^"]+)"/);
+  assert.ok(again[1].endsWith(said));
+  for (const [g,atc] of [[ng115,'J01FA10'],[ng109,'G03CA04']]) assert.match(g.meds[atc].indication,/ky përdorim nuk është në SmPC/);
+});
+test('the medicines of a box are written as rows of known groups',()=>{
+  // The page cannot draw anything else and would show no flowchart at all.
+  for (const [g,layout] of layouts) for (const b of boxes(layout)) for (const row of b.give || []) {
+    assert.ok(Array.isArray(row) || typeof row!=='string',b.title+': '+row);
+    for (const key of row) assert.ok(core.term(data,g,key)?.atc,b.title+': '+key);
+  }
+});
 test('every medicine of a step shows its group first',()=>{
   // Only what is no group of medicines stands alone.
-  const single=/^(NaCl 0,9%|Glukozë 20%|Magnez sulfat)$/;
+  const single=/^(NaCl 0,9%|Glukozë 20%|Magnez sulfat|Oksigjen)$/;
   for (const [g,layout] of layouts) for (const b of [...boxes(layout),...acute[g.id].lanes.flatMap(l=>[...all(l.steps),...l.organs?.items || []])]) {
     for (const [name] of b.chips || []) assert.ok(single.test(name) || /^.+ \([^()]+\)$/.test(name),b.title+': '+name);
     for (const key of (b.give || []).flat()) assert.ok(core.term(data,g,key).label,key);

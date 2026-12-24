@@ -8,6 +8,7 @@
   'use strict';
   const smpc = id => 'https://www.medicines.org.uk/emc/product/'+id+'/smpc';
   const pmc = id => 'https://pmc.ncbi.nlm.nih.gov/articles/PMC'+id+'/';
+  const sign = p => 'https://www.sign.ac.uk/media/2342/sign-158-2024-british-guideline-on-the-management-of-asthma-may-2025.pdf#page='+p;
   const nice = (guide,ref) => 'https://www.nice.org.uk/guidance/'+guide+'/chapter/Recommendations#'+guide+'-'+ref.replaceAll('.','_');
   // A source is a name and its page, so the same texts can stand under more than one guide.
   const src = {
@@ -26,7 +27,23 @@
     gtn:['SmPC · Nitroglicerinë',smpc(6296)], furosemide:['SmPC · Furosemid',smpc(102194)],
     morphine:['SmPC · Morfinë',smpc(3576)], diazepam:['SmPC · Diazepam',smpc(6274)], captopril:['SmPC · Captopril',smpc(14008)],
     foot:['NICE NG19 · 1.4.1',nice('ng19','1.4.1')], footDrug:['NICE NG19 · 1.6',nice('ng19','1.6.1')], footLoad:['NICE NG19 · 1.5',nice('ng19','1.5.5')],
-    eye:['NICE NG242 · Retinopatia','https://www.nice.org.uk/guidance/ng242/chapter/Recommendations']
+    eye:['NICE NG242 · Retinopatia','https://www.nice.org.uk/guidance/ng242/chapter/Recommendations'],
+    asthmaGrade:['SIGN 158 · Sa e rëndë është',sign(42)], asthmaCheck:['SIGN 158 · Matjet',sign(43)], asthmaOxygen:['SIGN 158 · Oksigjeni dhe shtrimi',sign(44)],
+    asthmaDrugs:['SIGN 158 · Barnat e para në krizë',sign(45)], asthmaMore:['SIGN 158 · Ipratropiumi dhe magnezi',sign(46)], asthmaPef:['SIGN 158 · PEF gjatë trajtimit',sign(49)],
+    asthmaMonitor:['SIGN 158 · Ndjekja dhe dalja',sign(50)], asthmaFollow:['SIGN 158 · Kontrolli pas krizës',sign(51)], asthmaPrimary:['SIGN 158 · Kriza te mjeku familjar',sign(96)], asthmaHospital:['SIGN 158 · Kriza në spital',sign(98)],
+    copdPlace:['NICE NG115 · 1.3.1',nice('ng115','1.3.1')], copdTests:['NICE NG115 · 1.3.3',nice('ng115','1.3.3')], copdNeb:['NICE NG115 · 1.3.8–1.3.12',nice('ng115','1.3.11')], copdSteroid:['NICE NG115 · 1.3.13–1.3.19',nice('ng115','1.3.16')],
+    copdOxygen:['NICE NG115 · 1.3.27–1.3.29',nice('ng115','1.3.29')], copdNiv:['NICE NG115 · 1.3.30–1.3.32',nice('ng115','1.3.30')], copdDischarge:['NICE NG115 · 1.3.41–1.3.47',nice('ng115','1.3.41')], copdRehab:['NICE NG115 · 1.2.82',nice('ng115','1.2.82')],
+    copdAntibiotic:['NICE NG114 · 1.1.2',nice('ng114','1.1.2')], copdChoice:['NICE NG114 · 1.2.1',nice('ng114','1.2.1')],
+    oxygen:['BTS · Oksigjeni',pmc(5531304)], gold:['GOLD 2027','https://goldcopd.org/2027-gold-report-and-pocket-guide/'],
+    salbutamolNeb:['SmPC · Salbutamol për nebulizator',smpc(10257)], ipratropium:['SmPC · Ipratropium për nebulizator',smpc(3818)], prednisolone:['SmPC · Prednisolone',smpc(2427)],
+    hydrocortisone:['SmPC · Hydrocortisone',smpc(14379)], magnesium:['SmPC · Magnesium sulfate 50%',smpc(1990)],
+    utiSigns:['UKHSA · Diagnoza','https://www.gov.uk/government/publications/urinary-tract-infection-diagnosis/diagnosis-of-urinary-tract-infections-quick-reference-tools-for-primary-care'],
+    utiMen:['NICE NG109 · 1.4.1',nice('ng109','1.4.1')], eau:['EAU 2026','https://uroweb.org/guidelines/urological-infections/chapter/the-guideline'],
+    pyeloCulture:['NICE NG111 · 1.1.2–1.1.6',nice('ng111','1.1.2')], pyeloReview:['NICE NG111 · 1.1.8',nice('ng111','1.1.8')], pyeloRisk:['NICE NG111 · 1.1.10',nice('ng111','1.1.10')], pyeloCare:['NICE NG111 · 1.2',nice('ng111','1.2.1')],
+    pyeloChoice:['NICE NG111 · 1.3.1',nice('ng111','1.3.1')], pyeloRoute:['NICE NG111 · 1.3.2–1.3.3',nice('ng111','1.3.2')],
+    prostateCulture:['NICE NG110 · 1.1.3',nice('ng110','1.1.3')], prostateAdvice:['NICE NG110 · 1.1.5',nice('ng110','1.1.5')], prostateRisk:['NICE NG110 · 1.1.6–1.1.7',nice('ng110','1.1.6')], prostateCare:['NICE NG110 · 1.2',nice('ng110','1.2.1')], prostateChoice:['NICE NG110 · 1.3.1',nice('ng110','1.3.1')], prostateReview:['NICE NG110 · 1.3.4',nice('ng110','1.3.4')],
+    sepsisSigns:['NICE NG253 · Rreziku i sepsës','https://www.nice.org.uk/guidance/ng253/chapter/Evaluating-risk'], sepsisDrugs:['NICE NG253 · 1.8.3','https://www.nice.org.uk/guidance/ng253/chapter/Managing-suspected-sepsis#ng253-1_8_3'], sepsisFluids:['NICE NG253 · 1.8.4–1.8.9','https://www.nice.org.uk/guidance/ng253/chapter/Managing-suspected-sepsis#ng253-1_8_4'],
+    ceftriaxone:['SmPC · Ceftriaxone',smpc(1361)], gentamicin:['SmPC · Gentamicin',smpc(12877)], cefalexin:['SmPC · Cefalexin',smpc(554)], ciprofloxacin:['SmPC · Ciprofloxacin',smpc(7257)], cotrimoxazole:['SmPC · Co-Trimoxazole',smpc(6997)], paracetamol:['SmPC · Paracetamol',smpc(742)]
   };
 
   // Low glucose. The same steps for both types of diabetes.
@@ -297,12 +314,238 @@
   const calmNice = {type:'care',title:'Mate prapë brenda 7 ditëve',say:'Kontrollo sot urinën, kreatininën, EKG-në dhe fundusin. Janë dëmtuar? Fillo barnat pa pritur holterin.',
     more:[['Organet janë mirë','Përsërite matjen brenda 7 ditëve, ose bëj holter dhe kontrolloje brenda 7 ditëve.'],['Organet janë dëmtuar','Fillo barnat menjëherë, pa pritur holterin ose matjen në shtëpi.'],['Mos jep','CCB (nifedipinë) nën gjuhë.']],refs:[src.ng136,src.review]};
 
+  // Asthma attack in an adult. The nebuliser runs on oxygen.
+  const attack = {id:'attack',title:'Krizë e astmës',steps:[
+    {type:'start',title:'Frymëmarrja u rëndua shpejt',say:'Mat SpO₂, PEF, pulsin dhe frymëmarrjen.',
+      more:[
+        ['Sa e rëndë është?','• mesatare: PEF 50–75% dhe asnjë shenjë e rëndë\n• e rëndë: PEF 33–50%, 25 ose më shumë frymëmarrje në minutë, puls 110 ose më shumë, ose nuk e përfundon fjalinë me një frymë\n• rrezik për jetën: krizë e rëndë me SpO₂ nën 92%, PEF nën 33% ose pacient që po lodhet'],
+        ['PEF','Krahasoje me vlerën më të mirë të pacientit, ose me vlerën e pritur.'],
+        ['Radiografia','Bëje kur dyshon për pneumotoraks ose pneumoni, kur ka rrezik për jetën ose kur trajtimi nuk ndihmon.']],
+      refs:[src.asthmaGrade,src.asthmaCheck]},
+    {type:'ask',title:'A ka rrezik për jetën?',say:'SpO₂ nën 92%, PEF nën 33%, gjoks i heshtur, cianozë, lodhje ose hutim.',down:'Jo',
+      more:[['Shenjat','Mjafton njëra nga këto në krizë të rëndë:\n• SpO₂ nën 92% ose PaO₂ nën 8 kPa\n• PEF nën 33%\n• gjoks i heshtur ose frymëmarrje e dobët\n• cianozë, aritmi ose tension i ulët\n• lodhje, hutim ose përgjumje\n• PaCO₂ "normale" (4,6–6,0 kPa)']],refs:[src.asthmaGrade],
+      side:[{when:'Po',type:'red',title:'Jepi të gjitha menjëherë',say:'Oksigjen, SABA, SAMA, kortikosteroid dhe magnez. Thirr reanimatorin te pacienti.',
+        more:[
+          ['Çka bën','Jepi bashkë, pa pritur njërën pas tjetrës:\n• oksigjen\n• SABA 5 mg dhe SAMA 0,5 mg me nebulizator, me oksigjen\n• kortikosteroid 40 mg nga goja, ose kortikosteroid (hidrokortizon) 100 mg në venë\n• magnez sulfat 2 g në venë, në 20 minuta'],
+          ['Gazrat në gjak','Mati menjëherë. PaCO₂ "normale" ose e lartë do të thotë që pacienti po lodhet.'],
+          ['Reanimatori','Duhet te pacienti kur PaCO₂ rritet, kur pacienti lodhet ose hutohet, ose kur PEF vazhdon të bjerë. Mund t’i duhet intubim.'],
+          ['Mos jep','Qetësues. Mund ta ndalin frymëmarrjen.']],
+        refs:[src.asthmaGrade,src.asthmaOxygen,src.asthmaHospital]}]},
+    {type:'med',title:'Jep oksigjen',chips:[['Oksigjen','SpO₂ 94–98%']],say:'Me maskë ose kanjulë. Mos e vono kur nuk ke pulsoksimetër.',
+      more:[
+        ['Si jepet','Me maskë, Venturi ose kanjulë. Rregullo rrjedhën që SpO₂ të mbetet 94–98%.\nMos jep më shumë se sa duhet, sepse edhe teprica dëmton.'],
+        ['SpO₂ nën 92%?','Mat gazrat në gjak.']],
+      refs:[src.asthmaOxygen,src.asthmaCheck]},
+    {type:'med',title:'Jep SABA me nebulizator',chips:[['SABA (salbutamol)','5 mg']],say:'Me oksigjen, të paktën 6 L/min. Përsërite çdo 15–30 minuta.',
+      more:[
+        ['Sa jepet','5 mg me nebulizator, me oksigjen 6 L/min ose më shumë.\n5 mg janë 1 ml nga tretësira 5 mg/ml, ose 2 ampula nga 2,5 mg.'],
+        ['Nuk mjafton?','Përsërite çdo 15–30 minuta. Ose jep pa ndërprerje 5–10 mg në orë, kur ke nebulizator të posaçëm.\nDeri në 40 mg në ditë, me mbikëqyrje në spital.'],
+        ['Nuk ke oksigjen?','Jepe nebulizatorin me ajër. Mos e vono barin.'],
+        ['Kujdes','Mat kaliumin dhe glukozën. SABA e ul kaliumin.']],
+      refs:[src.asthmaDrugs,src.asthmaMonitor,src.salbutamolNeb],
+      side:[{type:'med',title:'Krizë mesatare, pa nebulizator?',chips:[['SABA (salbutamol)','deri në 10 inhalime']],say:'Me spacer, 1 inhalim çdo 60 sekonda.',
+        more:[
+          ['Si jepet','Shtyp 1 inhalim në spacer dhe pacienti merr frymë normalisht.\nSipas përgjigjes, shto 1 inhalim çdo 60 sekonda, deri në 10 inhalime.'],
+          ['Nuk përmirësohet?','Kalo te nebulizatori.']],
+        refs:[src.asthmaPrimary]}]},
+    {type:'med',title:'Jep kortikosteroid',chips:[['Kortikosteroid (prednizolon)','40 mg nga goja']],say:'Jepe sa më herët. Vazhdo 1 herë në ditë, të paktën 5 ditë.',
+      more:[
+        ['Sa jepet','40–50 mg, 1 herë në ditë, të paktën 5 ditë ose derisa të shërohet.\n40 mg ÷ 5 mg = 8 tableta.'],
+        ['Si ndalet','Pas shërimit ndalet pa e ulur gradualisht, kur pacienti merr ICS.\nZgjati 3 javë ose më shumë? Ule gradualisht.'],
+        ['Inhalatori me ICS','Mos e ndal gjatë kësaj kure.']],
+      refs:[src.asthmaDrugs,src.asthmaMore,src.prednisolone],
+      side:[{type:'med',title:'Nuk gëlltit ose vjell?',chips:[['Kortikosteroid (hidrokortizon)','100 mg në venë, çdo 6 orë']],say:'Vepron njësoj si tabletat.',
+        more:[
+          ['Sa jepet','100 mg në venë çdo 6 orë, pra 400 mg në ditë. Çdo dozë jepet ngadalë, në 1–10 minuta.'],
+          ['Pastaj','Kalo në tableta sapo të gëlltitë.']],
+        refs:[src.asthmaDrugs,src.hydrocortisone]}]},
+    {type:'ask',title:'A po përmirësohet?',say:'Mat PEF 15–30 minuta pas fillimit.',down:'Jo',
+      more:[['Si e vlerëson','Mat PEF 15–30 minuta pas fillimit, pastaj sipas përgjigjes.\nShiko edhe SpO₂, pulsin dhe a flet lehtë.']],refs:[src.asthmaPef],
+      side:[{when:'Po',type:'ok',title:'Vazhdo njësoj',say:'Jep SABA më rrallë. Kortikosteroidi vazhdon të paktën 5 ditë.',
+        more:[['Çka vazhdon','• oksigjeni, derisa SpO₂ të mbetet 94–98% pa të\n• SABA, gjithnjë më rrallë, jo më shpesh se çdo 4 orë para se të shkojë në shtëpi\n• kortikosteroidi, të paktën 5 ditë']],refs:[src.asthmaMonitor,src.asthmaDrugs]}]},
+    {type:'med',title:'Shto SAMA',chips:[['SAMA (ipratropium)','0,5 mg, çdo 4–6 orë']],say:'Me nebulizator, bashkë me SABA. Në krizë të rëndë jepe që në fillim.',
+      more:[
+        ['Sa jepet','0,5 mg me nebulizator, çdo 4–6 orë.\n0,5 mg ÷ 0,25 mg = 2 ampula.'],
+        ['Bashkë me SABA','Përzieji në të njëjtin nebulizator dhe përdori menjëherë.'],
+        ['Kujdes','Mbi 2 mg në ditë vetëm me mbikëqyrje. Ka glaukomë? Mbroji sytë nga avulli.']],
+      refs:[src.asthmaMore,src.ipratropium]},
+    {type:'med',title:'PEF ende nën 50%? Jep magnez',chips:[['Magnez sulfat','2 g në venë, në 20 minuta']],say:'Vetëm një herë. Shiko sa përqind është ampula.',
+      more:[
+        ['Kur','Krizë e rëndë me PEF nën 50%, kur SABA dhe SAMA nuk ndihmuan mjaft.'],
+        ['Sa jepet','1,2–2 g në venë në 20 minuta, vetëm një herë.\nHolloje gjithmonë në 20% ose më pak, p.sh. në 100 ml NaCl 0,9%.\n• ampulë 50%: 2 g = 4 ml\n• ampulë 25%: 2 g = 8 ml'],
+        ['Mos e jep','Me bllok të zemrës, miasteni ose dëmtim të rëndë të veshkave.'],
+        ['Nuk ndihmoi?','Vendosni bashkë me reanimatorin për kujdes intensiv.']],
+      refs:[src.asthmaMore,src.magnesium]},
+    {type:'end',title:'Kur shkon në shtëpi?',say:'PEF mbi 75% një orë pas trajtimit. Shihe prapë brenda 2 ditëve të punës.',
+      more:[
+        ['Mund të shkojë','PEF është mbi 75% 1 orë pas trajtimit dhe simptomat janë të lehta.'],
+        ['Mbaje më gjatë','• ende ka simptoma të forta\n• është shtatzënë ose jeton vetëm\n• pati më parë krizë që ia rrezikoi jetën\n• kriza erdhi natën, ose edhe pse merrte kortikosteroid nga goja'],
+        ['Para se të shkojë','• kortikosteroid për të paktën 5 ditë\n• inhalator me ICS për çdo ditë\n• shiko si e merr inhalatorin\n• plan me shkrim'],
+        ['Kontrolli','Brenda 2 ditëve të punës. Gjej pse ndodhi kriza dhe ndrysho trajtimin.']],
+      refs:[src.asthmaOxygen,src.asthmaMonitor,src.asthmaFollow]}
+  ]};
+
+  // COPD exacerbation. Less oxygen, and the nebuliser runs on air.
+  const flare = {id:'flare',title:'Përkeqësim i COPD-së',steps:[
+    {type:'start',title:'COPD u përkeqësua papritur',say:'Merr frymë më keq, kollitet më shumë ose ka më shumë sputum.',
+      more:[
+        ['Çka mat','SpO₂, frymëmarrjen, pulsin, tensionin dhe temperaturën.'],
+        ['Duket njësoj','Pneumoni, emboli pulmonare, insuficiencë kardiake, pneumotoraks. Mendo për to para se ta trajtosh.']],
+      refs:[src.copdPlace,src.gold]},
+    {type:'ask',title:'A ka shenja të rënda?',say:'SpO₂ nën 90%, cianozë, hutim, gjendje e rëndë ose këmbë që po enjten.',down:'Jo',
+      more:[
+        ['Shenjat','• SpO₂ nën 90% ose cianozë\n• hutim ose përgjumje\n• gjendje e përgjithshme e rëndë, nuk ngrihet nga shtrati\n• këmbë që po enjten\n• filloi shumë shpejt'],
+        ['Mund të trajtohet në shtëpi','Kur frymëmarrja është rënduar pak, gjendja është e mirë dhe nuk është vetëm.']],refs:[src.copdPlace],
+      side:[{when:'Po',type:'red',title:'Jep oksigjen me kujdes',chips:[['Oksigjen','SpO₂ 88–92%']],say:'Venturi 24% ose 28%, ose kanjulë 1–2 L/min. Mat gazrat pas 30–60 minutash. Pastaj vazhdo me hapat poshtë.',
+        more:[
+          ['Sa jepet','• Venturi 24%: 2–3 L/min\n• Venturi 28%: 4 L/min\n• kanjulë: 1–2 L/min\nSynimi është SpO₂ 88–92%.'],
+          ['Pse jo më shumë','Tepër oksigjen e rrit PaCO₂ dhe shkakton acidozë.'],
+          ['Gazrat në gjak','Mati menjëherë dhe prapë pas 30–60 minutash.\nPaCO₂ është normale? Synimi bëhet 94–98%.\nMbetet 88–92% kur ka pasur më parë nevojë për ventilim, ose kur SpO₂ e zakonshme është nën 94%.'],
+          ['Bëj edhe','Radiografi, EKG, hemogram, elektrolite dhe kreatininë.\nSputum i qelbosur? Kulturë e sputumit. Ethe? Hemokulturë.']],
+        refs:[src.oxygen,src.copdTests,src.copdOxygen]}]},
+    {type:'med',title:'Hapi bronket',chips:[['SABA (salbutamol)','2,5–5 mg'],['SAMA (ipratropium)','0,5 mg']],say:'Jepe nebulizatorin me ajër, jo me oksigjen. Në shtëpi jep SABA me spacer.',
+      more:[
+        ['Sa jepet','• SABA 2,5–5 mg, deri në 4 herë në ditë\n• SAMA 0,5 mg, 3–4 herë në ditë\nMund të përzihen në të njëjtin nebulizator. Në spital jepen më shpesh, me mbikëqyrje.'],
+        ['Pse me ajër','Oksigjeni i fortë e rrit PaCO₂. I duhet oksigjen? Jepe njëkohësisht me kanjulë.'],
+        ['Në shtëpi','SABA me spacer, më shpesh se zakonisht. Nebulizatori nuk është i domosdoshëm.'],
+        ['Kur qetësohet','Kalo te inhalatori sa më shpejt.']],
+      refs:[src.copdNeb,src.salbutamolNeb,src.ipratropium]},
+    {type:'med',title:'Jep kortikosteroid',chips:[['Kortikosteroid (prednizolon)','30 mg, 1 herë në ditë']],say:'5 ditë, në mëngjes. Dozën e parë jepe menjëherë.',
+      more:[
+        ['Kujt','Çdo pacienti në spital. Në shtëpi, kur frymëmarrja e pengon në punët e përditshme.'],
+        ['Sa jepet','30 mg, 1 herë në ditë, 5 ditë. Pastaj ndalet.\n30 mg ÷ 5 mg = 6 tableta.\nGOLD jep 40 mg, 5 ditë.'],
+        ['Kujdes','Ka diabet? Mate glukozën më shpesh.']],
+      refs:[src.copdSteroid,src.gold,src.prednisolone],
+      side:[{type:'med',title:'Nuk gëlltit ose vjell?',chips:[['Kortikosteroid (hidrokortizon)','100 mg në venë']],say:'Kalo në tableta sapo të gëlltitë.',
+        more:[['Sa jepet','100 mg në venë, ngadalë, në 1–10 minuta. Mund të përsëritet çdo 6 orë.\nKalo në tableta sapo të gëlltitë.']],
+        refs:[src.hydrocortisone]}]},
+    {type:'ask',title:'A është sputumi më i qelbosur?',say:'Ndryshoi ngjyrë, dhe u shtua ose u trash.',down:'Jo',
+      more:[
+        ['Pse pyet','Shumë përkeqësime vijnë nga viruset. Atëherë antibiotiku nuk ndihmon.'],
+        ['Vendos sipas','Ngjyrës, sasisë dhe trashësisë së sputumit, sa i sëmurë është, dhe shtrimeve të mëparshme.']],refs:[src.copdAntibiotic],
+      side:[{when:'Po',type:'med',title:'Jep antibiotik, 5 ditë',either:true,chips:[['Penicilinë (amoksicilinë)','500 mg, 3 herë në ditë'],['Tetraciklinë (doksiciklinë)','200 mg ditën e parë, pastaj 100 mg']],say:'Jep vetëm njërin. Vazhdo me hapat poshtë.',
+        more:[
+          ['Zgjidh njërin','• penicilinë 500 mg, 3 herë në ditë, 5 ditë\n• tetraciklinë 200 mg ditën e parë, pastaj 100 mg, 1 herë në ditë, 5 ditë gjithsej\n• makrolid (klaritromicinë) 500 mg, 2 herë në ditë, 5 ditë'],
+          ['Alergji ndaj penicilinës?','Jep tetraciklinë ose makrolid (klaritromicinë).'],
+          ['Merr makrolid për parandalim?','Zgjidh një grup tjetër.'],
+          ['Nuk është më mirë pas 2–3 ditësh?','Merr kulturë të sputumit dhe kalo në një grup tjetër.']],
+        refs:[src.copdAntibiotic,src.copdChoice]}]},
+    {type:'ask',title:'A ka acidozë respiratore?',say:'Gazrat: pH nën 7,35 dhe PaCO₂ mbi 6 kPa, edhe pas trajtimit.',down:'Jo',
+      more:[['Kur mat gazrat','Te çdo pacient në spital, dhe prapë pas 30–60 minutash kur merr oksigjen.\nAcidozë respiratore: pH nën 7,35 dhe PaCO₂ mbi 6 kPa.']],refs:[src.oxygen,src.copdOxygen],
+      side:[{when:'Po',type:'red',title:'Fillo ventilim jo-invaziv',say:'Bashkë me reanimatorin, kur acidoza vazhdon mbi 30 minuta me trajtim të plotë.',
+        more:[
+          ['Kur','pH nën 7,35 dhe PaCO₂ mbi 6 kPa vazhdojnë mbi 30 minuta, edhe pse merr trajtim të plotë.'],
+          ['Si bëhet','Në repart me staf të trajnuar. Vendosni që në fillim çka bëhet nëse nuk ndihmon.'],
+          ['Vazhdo','Oksigjenin me synim 88–92%, SABA, SAMA dhe kortikosteroidin.']],
+        refs:[src.oxygen,src.copdNiv]}]},
+    {type:'end',title:'Kur shkon në shtëpi?',say:'SpO₂ është e qëndrueshme, merr prapë inhalatorët e përditshëm dhe ka plan me shkrim.',
+      more:[
+        ['Para se të shkojë','• bëj spirometri\n• SpO₂ ose gazrat janë në rregull\n• merr prapë inhalatorët e përditshëm\n• di si t’i marrë barnat'],
+        ['Pastaj','Shiko duhanin, vaksinat dhe hapin e barnave në diagramë. Jepi rehabilitim pulmonar.']],
+      refs:[src.copdDischarge,src.copdRehab]}
+  ]};
+
+  // Pyelonephritis. Worked example for 80 kg.
+  const pyelo = {id:'pyelo',title:'Pielonefrit',steps:[
+    {type:'start',title:'Ethe ose dhimbje në ijë',say:'37,9 °C ose më shumë, të dridhura, të vjella ose dhimbje në ijë.',
+      more:[['Çka mat','Temperaturën, tensionin, pulsin, frymëmarrjen dhe vetëdijen.\nPyet a është shtatzënë, sepse antibiotiku në venë është tjetër.']],
+      refs:[src.utiSigns]},
+    {type:'ask',title:'A ka shenja të sepsës?',say:'Hutim i ri, 25 ose më shumë frymëmarrje në minutë, ose tension sistolik 90 ose më pak.',down:'Jo',
+      more:[['Shenjat e rrezikut të lartë','• hutim i ri\n• 25 ose më shumë frymëmarrje në minutë\n• tension sistolik 90 mmHg ose më pak\nEdhe lëkurë me njolla, cianozë ose pak urinë.']],refs:[src.sepsisSigns],
+      side:[{when:'Po',type:'red',title:'Trajto sepsën brenda 1 ore',chips:[['Cefalosporinë (ceftriakson)','2 g në venë'],['Aminoglikozid (gentamicinë)','5–7 mg/kg në venë'],['NaCl 0,9%','250 ml në 10–15 minuta']],say:'Merr hemokulturë, urinokulturë dhe laktat, por mos e vono antibiotikun.',
+        more:[
+          ['Antibiotikët','• cefalosporinë (ceftriakson) 2 g në venë, 1 herë në ditë\n• aminoglikozid 5–7 mg/kg në venë, 1 herë në ditë'],
+          ['Aminoglikozidi për 80 kg','5 mg × 80 kg = 400 mg, deri në 7 mg × 80 kg = 560 mg.\nMat kreatininën para tij dhe nivelin në gjak para dozës së dytë. Te obeziteti llogarite me peshë të korrigjuar.'],
+          ['Lëngjet','NaCl 0,9% ose tretësirë e balancuar, 250 ml në 10–15 minuta. Shikoje pas çdo dhënieje dhe përsërite kur duhet, deri në 1000 ml: 4 × 250 ml = 1000 ml.\nTensioni mbetet i ulët? Vendosni për vazopresor bashkë me reanimatorin.'],
+          ['Cefalosporina (ceftriakson) në venë','Mos e përziej me Ringer ose tretësirë tjetër me kalcium, sepse krijon kristale.'],
+          ['Shtatzënë?','Cefalosporinë (cefuroksim) 1,5 g në venë, 3–4 herë në ditë. Bar tjetër zgjidhe bashkë me gjinekologun dhe mikrobiologun.']],
+        refs:[src.sepsisDrugs,src.sepsisFluids,src.pyeloChoice,src.ceftriaxone,src.gentamicin]}]},
+    {type:'do',title:'Merr urinokulturë',say:'Para antibiotikut, por mos e prit rezultatin. Bëj hemogram dhe kreatininë.',
+      more:[
+        ['Pse','Rezultati tregon cili antibiotik ndihmon.'],
+        ['Ka pasur gurë, ose i ka veshkat të dobëta?','Bëj ekografi. Bllokimi kërkon drenim nga urologu.']],
+      refs:[src.pyeloCulture,src.eau]},
+    {type:'ask',title:'A mund ta mbajë barin nga goja?',say:'Nuk vjell dhe nuk është i sëmurë rëndë.',down:'Po',
+      more:[['Si vendos','Nga goja, kur pacienti pi lëngje, nuk vjell dhe nuk ka shenja të sepsës.\nNë venë, kur vjell, dehidrohet ose është i sëmurë rëndë.']],refs:[src.pyeloRoute],
+      side:[{when:'Jo',type:'med',title:'Jep antibiotik në venë',chips:[['Cefalosporinë (ceftriakson)','1–2 g, 1 herë në ditë']],say:'Kalo te goja brenda 48 orësh, kur nuk vjell më.',
+        more:[
+          ['Sa jepet','Cefalosporinë (ceftriakson) 1–2 g në venë, 1 herë në ditë.\nRishikoje brenda 48 orësh dhe kalo te goja sapo të mundet. Krejt kura zgjat 7–10 ditë.'],
+          ['Mos e përziej','Me Ringer ose tretësirë tjetër me kalcium.'],
+          ['Shtatzënë?','Cefalosporinë (cefuroksim) 750 mg–1,5 g në venë, 3–4 herë në ditë.']],
+        refs:[src.pyeloChoice,src.pyeloRoute,src.ceftriaxone]}]},
+    {type:'med',title:'Jep cefalosporinë',chips:[['Cefalosporinë (cefaleksinë)','500 mg, 3 herë në ditë']],say:'7–10 ditë. Mos jep nitrofurantoinë ose fosfomicinë.',
+      more:[
+        ['Sa jepet','500 mg, 2 ose 3 herë në ditë, 7–10 ditë. Infeksion më i rëndë: 1 g, 3 ose 4 herë në ditë.\nEdhe shtatzëna merr të njëjtën dozë.'],
+        ['Mos jep','Nitrofurantoinë ose fosfomicinë. Nuk ka mjaft të dhëna që e shërojnë veshkën.'],
+        ['Dhimbja dhe ethet','Paracetamol 500–1000 mg, deri në 4 herë në ditë, me të paktën 4 orë mes dozave. Lëngje mjaftueshëm.']],
+      refs:[src.pyeloChoice,src.pyeloCare,src.cefalexin,src.paracetamol,src.eau],
+      side:[{type:'med',title:'Nuk i përshtatet?',chips:[['Kinolon (ciprofloksacinë)','500 mg, 2 herë në ditë']],say:'7 ditë, vetëm kur antibiotikët e tjerë nuk përshtaten.',
+        more:[
+          ['Sa jepet','500 mg, 2 herë në ditë, 7 ditë.'],
+          ['NICE dhe EAU ndryshojnë','NICE: vetëm kur antibiotikët e tjerë nuk përshtaten, sepse mund të dëmtojë tetivat, nervat dhe aortën.\nEAU e jep si zgjedhje të parë, aty ku rezistenca është nën 10%.'],
+          ['Mos e jep','Shtatzënës, me tizanidin, ose kur ka pasur dëmtim të tetivës nga një kinolon.']],
+        refs:[src.pyeloChoice,src.eau,src.ciprofloxacin]}]},
+    {type:'ask',title:'A është më mirë pas 48 orësh?',say:'Ethet bien dhe dhimbja pakësohet.',down:'Po',
+      more:[['Çka shikon','Pas 48 orësh shiko ethet, dhimbjen, të vjellat dhe tensionin. Më herët, kur rëndohet.\nKrahaso antibiotikun me urinokulturën.']],refs:[src.pyeloReview],
+      side:[{when:'Jo',type:'care',title:'Kërko bllokim ose absces',say:'Bëj ekografi ose CT. Ka gurë ose bllokim? Urologu e drenon urinën.',
+        more:[
+          ['Çka bën','• shiko urinokulturën dhe ndrysho antibiotikun\n• bëj ekografi, dhe CT kur ethet vazhdojnë mbi 72 orë\n• bllokim ose absces: drenim nga urologu'],
+          ['Rrezikojnë më shumë','Shtatzëna, dhe pacienti me diabet, me imunitet të dobët ose me probleme të rrugëve urinare.']],
+        refs:[src.pyeloReview,src.pyeloRisk,src.eau]}]},
+    {type:'end',title:'Përfundo sipas urinokulturës',say:'Ndrysho antibiotikun kur bakteri i reziston. Urinokulturë kontrolli nuk duhet.',
+      more:[
+        ['Kur vjen rezultati','Bakteri i reziston antibiotikut? Kalo në atë që tregon urinokultura, sa më të ngushtë.'],
+        ['Pas kurës','Pa simptoma nuk duhet urinokulturë kontrolli.']],
+      refs:[src.pyeloCulture,src.eau]}
+  ]};
+
+  // Acute prostatitis.
+  const prostate = {id:'prostate',title:'Prostatit akut',steps:[
+    {type:'start',title:'Ethe dhe dhimbje në perineum',say:'Burrë me djegie kur urinon, urinim të vështirë ose dhimbje në fund të shpinës.',
+      more:[['Çka shikon','Temperaturën, tensionin dhe a është e mbushur fshikëza.\nEkzaminoje prostatën butë. Zakonisht është e ënjtur dhe dhemb.']],
+      refs:[src.utiSigns,src.eau]},
+    {type:'do',title:'Merr urinokulturë',say:'Para antibiotikut. Me ethe merr edhe hemokulturë dhe hemogram. Mos e masazho prostatën.',
+      more:[
+        ['Pse jo masazh','Masazhi i prostatës mund t’i fusë bakteriet në gjak.'],
+        ['PSA','Mos e mat tani. Rritet nga inflamacioni dhe nuk ndihmon për diagnozën.'],
+        ['I ri dhe aktiv seksualisht?','Testo edhe për klamidie dhe gonorre.']],
+      refs:[src.prostateCulture,src.eau,src.utiSigns]},
+    {type:'ask',title:'A mund të urinojë?',say:'Shiko a është e mbushur fshikëza.',down:'Po',
+      more:[['Pse pyet','Rreth 10% e burrave me prostatit akut nuk urinojnë dot.']],refs:[src.eau],
+      side:[{when:'Jo',type:'red',title:'Vendos kateter',say:'Më mirë mbi pubis, kur e bën urologu. Përndryshe nga uretra, butë. Pastaj vazhdo me hapat poshtë.',
+        more:[['Cili kateter','Të dy ndihmojnë. Kateteri mbi pubis e ul rrezikun që prostatiti të bëhet kronik.']],refs:[src.eau,src.prostateRisk]}]},
+    {type:'med',title:'Jep kinolon',chips:[['Kinolon (ciprofloksacinë)','500 mg, 2 herë në ditë']],say:'14 ditë, pastaj rishikoje. Mos jep nitrofurantoinë, sepse nuk arrin mjaft në prostatë.',
+      more:[
+        ['Sa jepet','500 mg, 2 herë në ditë, 14 ditë. Pastaj rishikoje.'],
+        ['Kujdes','Dhimbje e tetivës, mpirje ose hutim? Ndale menjëherë.\nMos e jep me tizanidin. Kalciumin, hekurin dhe antacidet merri veç.'],
+        ['Mos jep','Nitrofurantoinë ose fosfomicinë, sepse nuk arrijnë mjaft në prostatë.'],
+        ['Dhimbja','Paracetamol 500–1000 mg, deri në 4 herë në ditë. Ose NSAID, kur i lejohet.']],
+      refs:[src.prostateChoice,src.prostateCare,src.utiMen,src.ciprofloxacin,src.paracetamol],
+      side:[
+        {type:'med',title:'Nuk i lejohet kinoloni?',chips:[['Sulfonamid (ko-trimoksazol)','160/800 mg, 2 herë në ditë']],say:'14 ditë, sipas urinokulturës dhe bashkë me urologun.',
+          more:[['Sa jepet','160/800 mg, 2 herë në ditë, 14 ditë. Pastaj rishikoje.\nVetëm kur urinokultura tregon që bakteri është i ndjeshëm.'],['Kujdes','E rrit kaliumin bashkë me ACEi, ARB ose MRA.']],refs:[src.prostateChoice,src.cotrimoxazole]},
+        {type:'red',title:'I sëmurë rëndë ose vjell?',chips:[['Cefalosporinë (ceftriakson)','2 g në venë, 1 herë në ditë']],say:'Me shenja të sepsës shto aminoglikozid. Shih pielonefritin.',
+          more:[['Sa jepet','Cefalosporinë (ceftriakson) 2 g në venë, 1 herë në ditë.\nMe shenja të sepsës shto aminoglikozid 5–7 mg/kg në venë, si te pielonefriti.\nRishikoje brenda 48 orësh dhe kalo te goja, gjithsej 14 ditë.']],refs:[src.prostateChoice,src.ceftriaxone,src.gentamicin]}]},
+    {type:'ask',title:'A është më mirë pas 48 orësh?',say:'Ethet bien dhe urinon më lehtë.',down:'Po',
+      more:[['Çka shikon','Pas 48 orësh shiko ethet, dhimbjen dhe urinimin. Më herët, kur rëndohet.\nKrahaso antibiotikun me urinokulturën.']],refs:[src.prostateRisk],
+      side:[{when:'Jo',type:'care',title:'Kërko absces',say:'Bëj ekografi nga rektumi. Absces mbi 1 cm? Urologu e drenon.',
+        more:[['Çka bën','• ndrysho antibiotikun sipas urinokulturës\n• bëj ekografi nga rektumi\n• absces nën 1 cm: vazhdo antibiotikun\n• absces mbi 1 cm: urologu e drenon']],refs:[src.eau,src.prostateRisk]}]},
+    {type:'end',title:'Rishikoje pas 14 ditësh',say:'Pa simptoma ndale antibiotikun. Ende ka? Vazhdo edhe 14 ditë.',
+      more:[
+        ['Si vendos','Pyet për simptomat, ekzaminoje, dhe përsërit urinën e gjakun.\n• pa simptoma: ndale\n• ende ka simptoma: vazhdo edhe 14 ditë'],
+        ['Tregoji','Shërimi mund të zgjasë disa javë.']],
+      refs:[src.prostateReview,src.prostateAdvice]}
+  ]};
+
   const intro = 'Radha e trajtimit me doza. Kliko një kuti për llogarinë dhe burimin.';
   return {
     src, items,
     ng17:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[hypo,dka,sick]},
     ng28:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[hypo,dka,hhs]},
     esc:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[pressure({limit:'180/110',ref:src.esc,calm:calmEsc})]},
-    nice:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[pressure({limit:'180/120',ref:src.alarm,calm:calmNice})]}
+    nice:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[pressure({limit:'180/120',ref:src.alarm,calm:calmNice})]},
+    ng245:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[attack]},
+    ng115:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[flare]},
+    ng109:{title:'Urgjenca: çka bën menjëherë',intro,lanes:[pyelo,prostate]}
   };
 });

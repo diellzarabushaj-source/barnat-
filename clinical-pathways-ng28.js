@@ -121,7 +121,7 @@
       renal:'Dozë e njëjtë në dëmtim të lehtë ose mesatar, me kontroll më të shpeshtë. E kundërindikuar në dëmtim të rëndë.',
       hepatic:'E kundërindikuar në dëmtim të rëndë.',
       contra:'Diabeti tip 1, ketoacidoza, dëmtimi i rëndë i veshkave ose i mëlçisë, mikonazoli dhe gjidhënia.',
-      interactions:'Mikonazoli është i kundërindikuar. Alkooli, flukonazoli, klaritromicina dhe NSAID e rrisin rrezikun për hipoglikemi. Kortikosteroidet e rrisin glukozën.',
+      interactions:'Mikonazoli është i kundërindikuar. Alkooli, flukonazoli, makrolidi (klaritromicinë) dhe NSAID e rrisin rrezikun për hipoglikemi. Kortikosteroidet e rrisin glukozën.',
       monitor:'Hipoglikemia, sidomos te të moshuarit dhe kur pacienti kapërcen vaktet. HbA1c dhe pesha.',
       pediatric:adult,
       example:{amount:'30 mg',schedule:'1 herë në ditë me mëngjes',note:'Formë me çlirim të modifikuar (MR). Jepe vetëm kur pacienti ha rregullisht.'}
