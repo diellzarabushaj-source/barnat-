@@ -56,7 +56,7 @@
   }
   function field(title, value) {
     const section = el('div','field');
-    section.append(el('strong','',title),el('p','',value));
+    section.append(el('strong','',named(title)),el('p','',named(value)));
     return section;
   }
   const date = value => value ? value.split('-').reverse().join('.') : 'Në pritje';
@@ -66,11 +66,29 @@
   }
   let entry,graph,nodes,offline=false;
   const formulary = () => graph.meds || data.meds;
+  // A plain text of the guide as the page writes it, with an example behind every group: ARB (losartan).
+  const named = text => core.say(data,graph,text);
+  const groupName = c => c.label+' ('+c.eg+')';
+  // The group comes first on the card of a medicine too: ARB (losartan), ACEi (ramipril).
+  function medicine(m) {
+    const c = Object.values(graph.classes || data.classes).find(c=>[c.atc,c.also].includes(m.atc));
+    return c.atc===m.atc ? groupName(c) : c.label+' ('+m.name.toLowerCase()+')';
+  }
+  const often = ex => ex.schedule || ex.times+' herë në ditë';
+  // An individual dose has no amount to show, only how often it is given.
+  const dose = ex => /\d/.test(ex.amount) ? ex.amount+', '+often(ex) : often(ex);
   let readController, verifiedSession = false;
   const active = () => !!graph && core.approved(entry, graph);
   const blocked = () => !verifiedSession || ((offline || !navigator.onLine) && !active());
   const draft = 'Draft · Pa miratim klinik';
   const status = () => active() ? 'I verifikuar' : draft;
+  // The short explanation holds the first sentences. The click shows them all.
+  function brief(text) {
+    const all = core.lines(text).map(l=>l.text);
+    let n = 1;
+    while (n<all.length && all.slice(0,n+1).join(' ').length<=200) n++;
+    return all.slice(0,n).join(' ')+(n<all.length ? ' …' : '');
+  }
   let tipOwner;
   function hideTip() {
     tip.hidden = true;
@@ -82,17 +100,17 @@
     hideTip();
     tipOwner = b;
     b.setAttribute('aria-describedby',tip.id);
-    const message = t.body;
-    tip.textContent = t.title + ' — ' + message;
+    tip.replaceChildren(el('strong','',t.title),...t.lines.map(([cls,line])=>el('span',cls,named(line))),el('small','','Kliko për më shumë.'));
     tip.hidden = false;
-    const r = b.getBoundingClientRect();
+    // It stands under the whole text around the word, or above it, so the text can still be read.
+    const r = b.getBoundingClientRect(), text = (b.closest('.text') || b.closest('p') || b).getBoundingClientRect();
     tip.style.left = Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left))+'px';
-    tip.style.top = (r.bottom+tip.offsetHeight+12 < innerHeight ? r.bottom+6 : Math.max(8,r.top-tip.offsetHeight-6))+'px';
+    tip.style.top = (text.bottom+tip.offsetHeight+14 < innerHeight ? text.bottom+7 : Math.max(7,text.top-tip.offsetHeight-7))+'px';
   }
   function openPanel(title,...children) {
     hideTip();
     readController?.abort();
-    $('term-title').textContent = title;
+    $('term-title').textContent = named(title);
     panel.replaceChildren(el('small','status',status()), ...children);
     if (!dialog.open) dialog.showModal();
     panel.scrollTop = 0;
@@ -146,9 +164,9 @@
       el('p','muted','Përputhje me DRx sipas produktit, formës dhe fortësisë. Autorizimi aktual, indikacioni vendor dhe stoku mbeten të pakonfirmuara.'),box,
       link('Të gjitha format në DRx','/index.html?atc='+m.atc),link('Kontrollo AKPPM',ks.akppm));
     const child = el('details');
-    child.append(el('summary','','Pediatria · jashtë algoritmit'),el('p','',m.pediatric));
-    openPanel(m.name+' · '+m.atc,
-      ...(m.indication ? [el('p','indication',m.indication)] : []),
+    child.append(el('summary','','Pediatria · jashtë algoritmit'),el('p','',named(m.pediatric)));
+    openPanel(medicine(m)+' · '+m.atc,
+      ...(m.indication ? [el('p','indication',named(m.indication))] : []),
       ...(m.ema ? [link('EMA · Entresto',m.ema)] : []),
       ...(m.study ? [sample(m)] : []),
       el('h3','',m.form),link(m.source+' · '+date(m.date),m.url),
@@ -161,11 +179,10 @@
       field('Monitorimi',m.monitor),child,local);
     products(m,box);
   }
-  function exampleScope(key,m) {
+  function exampleScope(t,m) {
     if (m.indication) return m.indication;
     if (m.study) return 'Dozë e studiuar në hipertension rezistent. Kërkohet vlerësim specialistik.';
-    const avoid = key==='ACEi' || key==='ARB' ? 'Shmang në shtatzëni. Mos kombino ACEi me ARB. ' : '';
-    return avoid+'Shembull i dozës fillestare individuale për hipertension te të rriturit. Doza në kombinim mund të ndryshojë.';
+    return (t.care ? t.care+' ' : '')+'Shembull i dozës fillestare individuale për hipertension te të rriturit. Doza në kombinim mund të ndryshojë.';
   }
   function termButton(key,label) {
     const t = core.term(data,graph,key);
@@ -175,56 +192,43 @@
       if (m) {
         const open = btn('primary',m.name+' · SmPC dhe produktet',() => drug(m));
         open.append(icon('next'));
+        children.push(el('p','muted',t.title));
         if (t.group) children.push(field('Barnat e këtij grupi',t.group));
-        children.push(el('p','',exampleScope(key,m)),sample(m),open);
+        children.push(el('p','',named(exampleScope(t,m))),sample(m),open);
         const other = formulary()[t.also];
         if (other) children.push(sample(other),btn('substance',other.name+' · SmPC dhe produktet',()=>drug(other)));
         children.push(field('Si vepron',t.body),
           field('Kufizimet për '+m.name,m.contra),field('Monitorimi',m.monitor));
-      } else children.push(el('p','',t.body));
+      } else children.push(el('p','',named(t.body)));
       children.push(link(t.atc ? 'Burimi · SmPC' : 'Burimi zyrtar',t.url));
-      openPanel(t.title,...children);
+      openPanel(m ? groupName(t) : t.title,...children);
     });
     b.dataset.term = key;
-    return annotate(b, m ? {title:t.title,body:exampleScope(key,m)+' '+exampleText(m)+' · '+(m.example || m.study).note} : t);
+    if (!m) return annotate(b,{title:named(t.title),lines:[['',brief(named(t.body))]]});
+    const ex = m.example || m.study;
+    return annotate(b,{title:groupName(t),lines:[['long',t.title],['dose',dose(ex)],['',ex.note],...t.care ? [['',t.care]] : []]});
   }
   // Values with a comparison or a unit, for example ≥140/90 mmHg or 10–15 minutash.
   const amount = /((?:[≥≤<>]\s?\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?\+?|\d+(?:[.,]\d+)?(?:[–/]\d+(?:[.,]\d+)?)?(?=\s?(?:njësi|mmol|mmHg|mg|mL|%|minuta|orë|jav|muaj|vjeç|vjet|herë|ditë)))(?:\s?(?:njësi\/kg\/ditë|njësi\/kg|njësi|mmol\/mol|mmol\/L|mmHg|mg|mL\/min\/1,73 m²|%|minutash|minuta|orë|jave|javë|muajsh|muaji|muaj|vjeç|vjet|herë në ditë|ditëve|ditë)(?![\p{L}]))?)/u;
-  // Abbreviations can recur in a heading, caption or expanded note. Preserve
-  // the source wording and reuse the same class card at every occurrence.
-  // A group name is followed once by a medicine everybody knows: ARB (losartan).
-  function named(p,key,label,seen) {
-    p.append(termButton(key,label));
-    const eg = core.term(data,graph,key)?.eg;
-    if (!eg || !seen || seen.has(key) || core.same(label,eg)) return;
-    seen.add(key);
-    p.append(el('span','eg',' ('+eg+')'));
-  }
-  function rich(text,tag='p',seen=new Set()) {
+  // The same text with its words to click. A group opens its card wherever it is named,
+  // and a medicine everybody knows stands behind it each time: ARB (losartan).
+  function rich(text,tag='p') {
     const p = el(tag);
-    for (const t of core.tokens(text)) {
-      if (t.key) {
-        named(p,t.key,t.label,seen);
-        continue;
-      }
-      for (const word of t.label.split(/\b(ACEi|ARB|CCB|MRA|TZD|ARNI|beta-bllokues(?:i|in)?)\b/g)) {
-        if (!word) continue;
-        const key = word.startsWith('beta-bllokues') ? 'beta' : word;
-        if (Object.hasOwn(graph.classes || data.classes,key)) named(p,key,word,seen);
-        else word.split(amount).forEach((part,i)=>{ if (part) p.append(i%2 ? el('b','num',part) : part); });
-      }
+    for (const {key,label,eg} of core.parts(data,graph,text)) {
+      if (key) p.append(termButton(key,label));
+      else label.split(amount).forEach((part,i)=>{ if (part) p.append(i%2 ? el('b','num',part) : part); });
+      if (eg) p.append(el('span','eg',' ('+eg+')'));
     }
     return p;
   }
-  const classNames = {thiazide:'Si tiazidet',TZD:'Si tiazidet',alpha:'Alfa-bllokues',beta:'Beta-bllokues'};
   function exampleText(m) {
     const ex = m.example || m.study;
-    return m.name+' · '+ex.amount+' · '+(ex.schedule || ex.times+' herë në ditë');
+    return medicine(m)+' · '+ex.amount+' · '+often(ex);
   }
   function sample(m) {
     const ex = m.example || m.study;
     const frag = el('div','sample');
-    frag.append(el('strong','',exampleText(m)),el('p','',ex.note));
+    frag.append(el('strong','',exampleText(m)),el('p','',named(ex.note)));
     if (m.study) frag.append(link('Doza e studiuar · '+m.study.source,m.study.url));
     return frag;
   }
@@ -233,9 +237,9 @@
     : link((/^\d/.test(r) ? 'NICE ' : /^(?:§|Fig|Tab)/.test(r) ? 'ESC ' : '')+r,core.reference(graph,r));
   // How a dose is worked out: short rows here, the whole explanation in the dialog.
   function explain(item) {
-    const seen = new Set(), body = el('div','explain');
-    if (item.lead) body.append(el('p','lead',item.lead));
-    for (const [head,text] of item.more) body.append(...(head ? [el('h3','',head)] : []),prose(text,seen));
+    const body = el('div','explain');
+    if (item.lead) body.append(el('p','lead',named(item.lead)));
+    for (const [head,text] of item.more) body.append(...(head ? [el('h3','',named(head))] : []),prose(text));
     // Two names of one paragraph are one source. The ESC sections share one address and stay apart.
     const refs = el('div','refs'), seenRefs = new Set();
     for (const a of item.refs.map(source)) {
@@ -260,9 +264,9 @@
   function doseRow(item) {
     const text = el('span','what');
     if (item.tag) text.append(el('span','tag',item.tag));
-    text.append(el('strong','',item.title),el('span','short',item.short));
+    text.append(el('strong','',named(item.title)),el('span','short',named(item.short)));
     const b = opener(item,'dose-row',text);
-    if (item.eg) b.append(el('span','brand',item.eg));
+    if (item.eg) b.append(el('span','brand',named(item.eg)));
     b.append(icon('next'));
     return b;
   }
@@ -271,7 +275,7 @@
   function dayChart(doses) {
     const box = el('div','day-chart'), ns = 'http://www.w3.org/2000/svg';
     box.setAttribute('role','img');
-    box.setAttribute('aria-label','Një ditë: '+doses.meal+' njësi të shpejta para mëngjesit, drekës dhe darkës, '+doses.basal+' njësi bazale një herë, që veprojnë gjithë ditën dhe natën.');
+    box.setAttribute('aria-label',named('Një ditë: '+doses.meal+' njësi insulinë e shpejtë para mëngjesit, drekës dhe darkës, '+doses.basal+' njësi insulinë bazale një herë, që veprojnë gjithë ditën dhe natën.'));
     const svg = document.createElementNS(ns,'svg');
     svg.setAttribute('viewBox','0 0 240 100');
     svg.setAttribute('preserveAspectRatio','none');
@@ -295,32 +299,32 @@
       mark('hour',h,h+':00');
     });
     shape('band','M0 74H240V100H0Z');
-    box.append(el('span','band-mark',doses.basal+' njësi bazale, ditë e natë'));
+    box.append(el('span','band-mark',doses.basal+' njësi bazale ('+core.term(data,graph,'basal').eg+'), ditë e natë'));
     mark('hour basal',22,'22:00');
     return box;
   }
   // One flowchart: a column of steps, and beside a question the answer that leaves the column.
   // The same boxes draw the diagnosis, the medicines and the emergencies.
-  const plain = {has:()=>true,add() {}};
   function chip(name,dose,cls='drug') {
-    const c = el('span',cls);
-    c.append(el('b','',name),el('small','',dose));
+    const c = el('span',cls), b = el('b');
+    // A long name breaks only between the group and its example.
+    name.split(/ (?=\()/).forEach((part,i)=>b.append(i ? ' ' : '',el('span','',part)));
+    c.append(b,el('small','',dose));
     return c;
   }
   function chips(b) {
-    const medicine = key => {
-      const c = core.term(data,graph,key), m = formulary()[c.atc], ex = m.example || m.study;
-      const kept = b.added && b.added!==key, often = ex.schedule || ex.times+' herë në ditë';
-      return chip(c.eg[0].toUpperCase()+c.eg.slice(1),kept ? 'vazhdon' : /\d/.test(ex.amount) ? ex.amount+', '+often : often,kept ? 'drug before' : 'drug');
+    const given = key => {
+      const c = core.term(data,graph,key), m = formulary()[c.atc], kept = b.added && b.added!==key;
+      return chip(groupName(c),kept ? 'vazhdon' : dose(m.example || m.study),kept ? 'drug before' : 'drug');
     };
-    return (b.chips ? [b.chips.map(c=>chip(...c))] : (b.give || []).map(group=>group.map(medicine))).map((group,g)=>{
+    return (b.chips ? [b.chips.map(c=>chip(...c))] : (b.give || []).map(group=>group.map(given))).map((group,g)=>{
       const row = el('div','give');
       if (b.who) row.append(el('span','who',b.who[g]+':'));
-      // The sign stays with its medicine when the row wraps.
+      // The sign follows its medicine, so the medicines stand in line under each other when the row wraps.
       group.forEach((c,k)=>{
         const pair = el('span','pair');
-        if (k && (b.either || b.give)) pair.append(el('i','',b.either ? 'ose' : '+'));
         pair.append(c);
+        if (k<group.length-1 && (b.either || b.give)) pair.append(el('i','',b.either ? 'ose' : '+'));
         row.append(pair);
       });
       return row;
@@ -344,18 +348,18 @@
     card.dataset.nodes = (b.nodes || []).join(' ');
     if (b.type==='ask') card.append(el('span','shape'));
     if (no) title.append(el('span','step-no',String(no)));
-    title.append(b.title);
+    title.append(named(b.title));
     card.append(title);
     if (b.go || why) {
       // The button covers the box, so the whole box answers a click.
       const open = btn('open','',()=>b.go ? jump($(b.go)) : explain(why));
-      open.setAttribute('aria-label',b.title);
+      open.setAttribute('aria-label',named(b.title));
       if (why) open.setAttribute('aria-haspopup','dialog');
       card.append(open);
     }
-    if (b.aim) card.append(el('p','aim',b.aim));
+    if (b.aim) card.append(el('p','aim',named(b.aim)));
     card.append(...chips(b));
-    if (b.say) card.append(prose(b.say,plain));
+    if (b.say) card.append(prose(b.say));
     if (b.guide) {
       const other = el('a','go',b.guide[0]);
       other.href = '/clinical-pathways.html?icd='+b.guide[1];
@@ -455,7 +459,7 @@
     for (const chapter of graph.chapters) {
       const group = el('div','matrix');
       for (const n of graph.nodes.filter(n=>n.chapter===chapter.id)) {
-        const row = el('div','step-row'), open = btn('open',layout.heads[n.id] || n.title,()=>inspect(nodes.get(n.id)));
+        const row = el('div','step-row'), open = btn('open',named(layout.heads[n.id] || n.title),()=>inspect(nodes.get(n.id)));
         open.dataset.node = n.id;
         open.setAttribute('aria-haspopup','dialog');
         const head = el('h4');
@@ -472,14 +476,14 @@
     return new Map([...d.lines?.items || [],d.adjust?.item,d.meal?.item,...d.cases.items].filter(Boolean).map(i=>[i.id,i]));
   };
   function dosing(d) {
-    const figure = f => opener(f,'figure '+f.id,el('b','',f.value),el('strong','',f.unit),el('span','short',f.short));
+    const figure = f => opener(f,'figure '+f.id,el('b','',f.value),el('strong','',named(f.unit)),el('span','short',named(f.short)));
     const day = el('div','matrix day'), sum = el('div','figures');
     d.day.figures.forEach((f,i)=>sum.append(...(i ? [el('i','',(d.day.signs || ['=','+'])[i-1])] : []),figure(f)));
     day.append(sum);
     if (d.day.doses) day.append(dayChart(d.day.doses));
     const list = el('div','matrix'), items = doses();
     list.append(...d.list.map(id=>doseRow(items.get(id))));
-    const example = [el('h3','',d.day.title),el('p','muted',d.day.say),day,el('p','muted dose-note',d.note)];
+    const example = [el('h3','',d.day.title),el('p','muted',named(d.day.say)),day,el('p','muted dose-note',d.note)];
     const cases = [el('h3','',d.cases.title),list];
     return d.first==='cases' ? [...cases,...example] : [...example,...cases];
   }
@@ -499,10 +503,12 @@
       const m = formulary()[cls.atc], ex = m.example || m.study;
       const row = el('div','med-row');
       row.dataset.atc = m.atc;
-      row.append(termButton(k,cls.label || classNames[k] || k));
+      row.append(rich('{'+k+'|'+cls.label+'}'));
       const b = btn('open-drug','',()=>drug(m));
-      b.append(el('strong','',m.name),el('b','',ex.amount),el('span','',ex.schedule || ex.times+' herë/ditë'),icon('next'));
-      const note = el('small','',ex.note);
+      b.setAttribute('aria-label',[groupName(cls),ex.amount,often(ex)].join(', '));
+      b.append(el('b','',ex.amount),el('span','',often(ex)),icon('next'));
+      // The name stands in the first column. Only behind a brand the substance is told too.
+      const note = el('small','',(m.name.toLowerCase()===cls.eg ? '' : m.name+'. ')+named(ex.note));
       if (m.study) {
         note.prepend(link('Doza e studiuar · PATHWAY-2',m.study.url),' ');
         if (graph.id==='esc') note.append(' ESC §9.13.3 kërkon eGFR ≥30 mL/min/1,73 m² dhe K⁺ ≤4,5 mmol/L.');
@@ -524,10 +530,10 @@
     const name = el('h3','','Insuficiencë kardiake · HFrEF');
     aside.append(name,el('p','',m.indication));
     const line = el('div','hf-line');
-    line.append(termButton('ARNI','ARNI'),btn('substance',exampleText(m),()=>drug(m)));
-    aside.append(line,el('p','',m.example.note),
+    line.append(rich('{ARNI}'),btn('substance',dose(m.example),()=>drug(m)));
+    aside.append(line,el('p','',named(m.example.note)),
       el('p','','Objektivi sipas tolerancës pas 2–4 javësh nga 49/51 mg është 97/103 mg dy herë në ditë.'),
-      el('strong','','Pa ACEi ose ARB shtesë. Të paktën 36 orë ndërmjet ACEi dhe ARNI në të dy drejtimet.'),
+      el('strong','',named('Pa ACEi ose ARB shtesë. Të paktën 36 orë ndërmjet ACEi dhe ARNI në të dy drejtimet.')),
       el('p','','Mos e nis me sistolik <100 mmHg ose K⁺ >5,4 mmol/L. Shih kufizimet renale dhe hepatike.'),
       link('EMA · Entresto §§4.1–4.5',m.ema));
     table.append(aside);
@@ -552,18 +558,18 @@
   }
   function inspect(n) {
     // Text that is already one thought per line keeps its lines.
-    const seen = new Set(), items = [n.body.includes('\n') ? prose(n.body,seen) : rich(n.body,'p',seen)];
-    if (n.details) items.push(rich(n.details,'p',seen));
+    const items = [n.body.includes('\n') ? prose(n.body) : rich(n.body)];
+    if (n.details) items.push(rich(n.details));
     const refs = el('div','refs');
     for (const r of n.refs) refs.append(source(r));
     if (n.id==='add' && graph.id==='esc') items.push(sample(data.meds.C03DA01));
     openPanel(n.title,...items,refs);
   }
 
-  function prose(text,seen=new Set()) {
+  function prose(text) {
     const box = el('div','text');
     for (const line of core.lines(text)) {
-      const p = rich(line.text,'p',seen);
+      const p = rich(line.text);
       if (line.item) p.className = 'point';
       box.append(p);
     }

@@ -48,7 +48,7 @@
       frequency:'Një injeksion nënlëkuror çdo ditë në të njëjtën orë.',
       contra:'Mbindjeshmëri ndaj përbërësve. Mos e përziej ose hollo. Nuk përdoret për trajtimin akut të ketoacidozës.',
       pediatric:'SmPC përfshin moshën ≥2 vjeç. Dozimi pediatrik kërkon protokoll të veçantë.',
-      example:{amount:'Dozë individuale',schedule:'1 herë në ditë',note:'Semglee 100 njësi/mL, nën lëkurë në të njëjtën orë. Mos e ndërprit bazalen kur nuk ha.'}
+      example:{amount:'Dozë individuale',schedule:'1 herë në ditë',note:'Semglee 100 njësi/mL, nën lëkurë në të njëjtën orë. Mos e ndërprit kur pacienti nuk ha.'}
     },
     A10AB05:{
       ...insulin, atc:'A10AB05', name:'Insulinë aspart', source:'NovoRapid FlexPen · SmPC UK §§4.1–4.5, 5.1',
@@ -58,13 +58,13 @@
       frequency:'Nën lëkurë zakonisht menjëherë para vaktit. NICE nuk këshillon përdorim rutinë pas vaktit.',
       contra:'Mbindjeshmëri ndaj përbërësve. Mos e injekto në hipoglikemi të pranishme ose të dyshuar. FlexPen nuk përdoret në pompë.',
       pediatric:'SmPC përfshin moshën ≥1 vjeç. Dozimi pediatrik kërkon protokoll të veçantë.',
-      example:{amount:'Dozë për vaktin',schedule:'Para vakteve',note:'NovoRapid FlexPen 100 njësi/mL. Përshtate me karbohidratet dhe glikeminë sipas planit individual. Mos e jep në hipoglikemi.'}
+      example:{amount:'Dozë për vaktin',schedule:'para vakteve',note:'NovoRapid FlexPen 100 njësi/mL. Përshtate me karbohidratet dhe glikeminë sipas planit individual. Mos e jep në hipoglikemi.'}
     },
     A10AE06:{
       ...insulin, atc:'A10AE06', name:'Insulinë degludek', source:'Tresiba · SmPC UK §§4.1–4.5, 5.1',
       url:smpc(2944), date:'2025-10-01', form:'Tresiba · 100 njësi/mL · penë e parambushur 3 mL',
       indication:'Insulinë bazale me veprim shumë të gjatë për të rritur me diabet tip 1, bashkë me insulinë për vaktet.',
-      start:'Doza caktohet individualisht. Kur kalon nga një bazale tjetër, shqyrto ulje 20% të dozës së mëparshme dhe rregulloje sipas matjeve.',
+      start:'Doza caktohet individualisht. Kur kalon nga një insulinë tjetër bazale, shqyrto ulje 20% të dozës së mëparshme dhe rregulloje sipas matjeve.',
       frequency:'Një injeksion nënlëkuror në ditë, mundësisht në të njëjtën orë. Nëse ora ndryshon, lër të paktën 8 orë mes dy injeksioneve.',
       contra:'Mbindjeshmëri ndaj përbërësve. Kurrë në venë ose në pompë. Tresiba ekziston edhe në 200 njësi/mL. Kontrollo etiketën para çdo doze.',
       pediatric:'SmPC përfshin moshën ≥1 vjeç. Dozimi pediatrik kërkon protokoll të veçantë.',
@@ -84,15 +84,15 @@
       interactions:'Indometacina mund të ulë ose përmbysë efektin. Glukagoni mund të rrisë efektin e warfarinës.',
       monitor:'Vetëdija dhe glikemia. Pas agjërimit të zgjatur ose hipoglikemisë nga alkooli efekti mund të jetë i pamjaftueshëm.',
       pediatric:'Doza e të rriturve nuk zbatohet automatikisht te fëmijët.',
-      example:{amount:'1 mg në muskul',schedule:'Një dozë urgjente',note:'GlucaGen HypoKit. Asgjë nga goja kur gëlltitja është e pasigurt. Rivlerëso pas 10 minutash.'}
+      example:{amount:'1 mg në muskul',schedule:'një dozë urgjente',note:'GlucaGen HypoKit. Asgjë nga goja kur gëlltitja është e pasigurt. Rivlerëso pas 10 minutash.'}
     }
   };
   const drugClass = (atc,eg,label,title,body) => ({atc,eg,label,title,body,url:meds[atc].url});
   const classes = {
-    basal:drugClass('A10AE04','Semglee','Bazale','Insulinë bazale me veprim të gjatë','Glargina çlirohet ngadalë nga indi nënlëkuror. Mbulon nevojën për insulinë mes vakteve dhe gjatë natës.'),
-    ultra:drugClass('A10AE06','Tresiba','Bazale e gjatë','Insulinë bazale me veprim shumë të gjatë','Degludeku çlirohet shumë ngadalë nga indi nënlëkuror. Në prova pati më pak hipoglikemi natën se bazalet e tjera 1 herë në ditë.'),
-    bolus:drugClass('A10AB05','NovoRapid','Për vaktet','Analog i insulinës me veprim të shpejtë','Asparti përthithet shpejt. Nxit përdorimin e glukozës nga indet dhe ul prodhimin e saj në mëlçi.'),
-    glucagon:drugClass('H04AA01','GlucaGen','Për urgjencë','Glukagoni për hipoglikemi të rëndë','Mobilizon glikogjenin e mëlçisë për të rritur glukozën në gjak. Mund të mos veprojë kur rezervat janë të shteruara.')
+    basal:drugClass('A10AE04','Semglee','Insulinë bazale','Insulinë me veprim të gjatë','Glargina çlirohet ngadalë nga indi nënlëkuror. Mbulon nevojën për insulinë mes vakteve dhe gjatë natës.'),
+    ultra:drugClass('A10AE06','Tresiba','Insulinë bazale','Insulinë me veprim shumë të gjatë','Degludeku çlirohet shumë ngadalë nga indi nënlëkuror. Në prova pati më pak hipoglikemi natën se bazalet e tjera 1 herë në ditë.'),
+    bolus:drugClass('A10AB05','NovoRapid','Insulinë e shpejtë','Analog i insulinës me veprim të shpejtë','Asparti përthithet shpejt. Nxit përdorimin e glukozës nga indet dhe ul prodhimin e saj në mëlçi.'),
+    glucagon:drugClass('H04AA01','GlucaGen','Glukagon','Glukagoni për hipoglikemi të rëndë','Mobilizon glikogjenin e mëlçisë për të rritur glukozën në gjak. Mund të mos veprojë kur rezervat janë të shteruara.')
   };
   const term = (title,body,ref) => ({title,body,url:links[ref] || nice(ref)});
   const terms = {
@@ -182,12 +182,12 @@
 
   section('regimen','Insulina');
   add('regimen','therapy','Injeksione të shumta bazal–bolus',
-    'Insulinë {basal|bazale} + {bolus|analog i shpejtë para vakteve}. Dozat individualizohen. Prek secilën klasë për shembullin.',
-    'Në diagnozën e re mos fillo vetëm bazale, vetëm bolus ose përzierje dy herë në ditë. NG17 hoqi renditjen e insulinave bazale në dhjetor 2026. Glargina është shembull i produktit. Verifiko markën, përqendrimin dhe pajisjen.',
+    '{basal|Insulinë bazale} + {bolus|insulinë e shpejtë} para vakteve. Dozat individualizohen. Prek secilën klasë për shembullin.',
+    'Në diagnozën e re mos fillo vetëm me insulinë bazale, vetëm me insulinë të shpejtë ose me përzierje dy herë në ditë. NG17 hoqi renditjen e insulinave bazale (Semglee, Tresiba) në dhjetor 2026. Glargina është shembull i produktit. Verifiko markën, përqendrimin dhe pajisjen.',
     '1.7.1|1.7.2|1.7.6|1.7.9|1.7.10|1.7.11|NG17 · Ndryshimet|SmPC · Semglee|SmPC · NovoRapid',
     {'Plani individual':'education'});
   add('education','action','Aftësitë për çdo ditë',
-    '{carbs|Numërimi i karbohidrateve}, rotacioni i vendeve të injektimit dhe {sick|plani gjatë sëmundjes}. Mos ndërprit bazalen edhe kur nuk ha.',
+    '{carbs|Numërimi i karbohidrateve}, rotacioni i vendeve të injektimit dhe {sick|plani gjatë sëmundjes}. Mos e ndërprit insulinën bazale edhe kur nuk ha.',
     'Mëso matjen e glukozës dhe trajtimin e hipoglikemisë që në fillim. Ofro edukim të strukturuar 6–12 muaj pas diagnozës ose më vonë nëse nuk është ofruar.',
     '1.3.1|1.3.2|1.4.1|1.6.25|1.7.19|1.7.23|1.9.10|NHS · DKA',{'Monitorimi':'sensor'});
   section('sensor','Monitorimi');
@@ -260,8 +260,8 @@
     classify:'Mat {antibodies|autoantitrupat specifikë} në diagnozë.\nRezultati negativ nuk e përjashton tipin 1.',
     uncertain:'Autoantitrupa negativë? Shqyrto {peptide|peptidin C} pa agjërim, bashkë me glikeminë.\nTrajtimi nuk pret rezultatin.',
     plan:'Fillo kujdesin pa vonesë.\nQë në diagnozë: kontrollo retinën dhe këmbët.',
-    regimen:'Insulinë {basal|bazale} + {bolus|analog i shpejtë para vakteve}.\nDoza caktohet për secilin pacient.',
-    education:'{carbs|Numërimi i karbohidrateve}, ndërrimi i vendit të injeksionit dhe {sick|plani gjatë sëmundjes}.\nMos e ndërprit bazalen edhe kur nuk ha.',
+    regimen:'{basal|Insulinë bazale} çdo ditë.\n{bolus|Insulinë e shpejtë} para çdo vakti.\nDoza caktohet për secilin pacient.',
+    education:'{carbs|Numërimi i karbohidrateve}, ndërrimi i vendit të injeksionit dhe {sick|plani gjatë sëmundjes}.\nMos e ndërprit insulinën bazale edhe kur nuk ha.',
     sensor:'Ofro {CGM|sensor të glukozës (CGM)} sipas nevojave dhe dëshirës së pacientit.',
     continuous:'{CGM|Sensor} në kohë reale ose me skanim.\nMbaj edhe shirita për matje nga gishti.',
     finger:'Të paktën 4 herë në ditë: para çdo vakti dhe para gjumit.',
@@ -294,14 +294,14 @@
     ]},
     {id:'treatment',title:'Insulina hap pas hapi',steps:[
       {type:'med',step:true,title:'Fillo me dy insulina',give:[['basal','bolus']],nodes:['regimen'],open:'first',
-        say:'Shembull për 70 kg: 17 njësi Semglee dhe nga 6 njësi NovoRapid para 3 vakteve.',
+        say:'Shembull për 70 kg: 17 njësi {basal|insulinë bazale} dhe nga 6 njësi {bolus|insulinë e shpejtë} para 3 vakteve.',
         side:[{type:'do',title:'Mësoja pacientit',say:'Injektimin, karbohidratet, hipoglikeminë dhe matjen: me sensor, ose 4 herë në ditë nga gishti.',nodes:['education','sensor','continuous','finger']}]},
       still,
       {type:'med',step:true,title:'Rregullo dozën',open:'change',nodes:['goals'],
-        say:'E lartë në mëngjes? Rrite Semglee.\nE lartë para drekës? Rrite NovoRapidin e mëngjesit.\nE ulët? Ule po atë dozë.\nNdrysho 1–4 njësi njëherësh.',
+        say:'E lartë në mëngjes? Rrite {basal|insulinën bazale}.\nE lartë para drekës? Rrite {bolus|insulinën e shpejtë} të mëngjesit.\nE ulët? Ule po atë dozë.\nNdrysho 1–4 njësi njëherësh.',
         side:[{type:'care',title:'Ka hipoglikemi të shpeshta?',say:'Ule dozën së pari. Pyete a i ndien shenjat.',nodes:['lows']}]},
       {type:'ask',title:'A është HbA1c deri në 6,5%?',say:'Mate çdo 3–6 muaj. Synimi mund të jetë më i butë, kur ka hipoglikemi.',nodes:['response'],down:'Jo',side:[{when:'Po',type:'ok',title:'Vazhdo njësoj',nodes:['stable']}]},
-      {type:'med',step:true,title:'Ndërro insulinën bazale',give:[['ultra']],open:'second',nodes:['variable'],
+      {type:'med',step:true,title:'Ndërro insulinën bazale (Semglee)',give:[['ultra']],open:'second',nodes:['variable'],
         say:'Kontrollo së pari si injekton. Pastaj jep Tresiba në vend të Semglee, sidomos kur ka hipoglikemi natën.'},
       still,
       {type:'med',step:true,title:'Shqyrto pompën',open:'pump',nodes:['specialist'],
@@ -320,19 +320,19 @@
       {id:'first',tag:'Linja e parë',title:'Bazal–bolus',eg:'Semglee + NovoRapid',
         short:'Bazale 1 herë në ditë dhe e shpejtë para çdo vakti.',
         more:[
-          ['Kujt i jepet','Çdo të rrituri me diabet tip 1, që në diagnozë.\nMos fillo vetëm me bazale, vetëm me të shpejtë ose me përzierje.'],
-          ['Çka jepet','• {basal|Bazale}: 1 herë në ditë, çdo ditë në të njëjtën orë\n• {bolus|E shpejtë}: menjëherë para çdo vakti\nNë të njëjtin grup është edhe Apidra (glulizinë).'],
-          ['Cila bazale?','NICE i hoqi rekomandimet për zgjedhjen e bazales në dhjetor 2026. Tani nuk ka renditje zyrtare mes tyre.\n• Semglee (glarginë 100): 1 herë në ditë\n• Tresiba (degludek): kur ka hipoglikemi natën, orar të çrregullt ose kur injeksionin e jep dikush tjetër\n• Levemir (detemir): mos e fillo, sepse prodhimi ndalet në fund të dhjetorit 2026'],
-          ['Sa jepet','Shembull për 70 kg: 0,5 × 70 = 35 njësi në ditë.\n• bazale: 17 njësi\n• e shpejtë: nga 6 njësi para 3 vakteve\nMë poshtë shihet si llogaritet.']],
+          ['Kujt i jepet','Çdo të rrituri me diabet tip 1, që në diagnozë.\nMos fillo vetëm me insulinë bazale, vetëm me insulinë të shpejtë ose me përzierje.'],
+          ['Çka jepet','• {basal|Insulinë bazale}: 1 herë në ditë, çdo ditë në të njëjtën orë\n• {bolus|Insulinë e shpejtë}: menjëherë para çdo vakti\nNë grupin e shpejtë është edhe Apidra (glulizinë).'],
+          ['Cilën ta zgjedhësh?','NICE i hoqi në dhjetor 2026 rekomandimet se cila zgjidhet e para. Tani nuk ka renditje zyrtare mes tyre.\n• Semglee (glarginë 100): 1 herë në ditë\n• Tresiba (degludek): kur ka hipoglikemi natën, orar të çrregullt ose kur injeksionin e jep dikush tjetër\n• Levemir (detemir): mos e fillo, sepse prodhimi ndalet në fund të dhjetorit 2026'],
+          ['Sa jepet','Shembull për 70 kg: 0,5 × 70 = 35 njësi në ditë.\n• {basal|insulinë bazale}: 17 njësi\n• {bolus|insulinë e shpejtë}: nga 6 njësi para 3 vakteve\nMë poshtë shihet si llogaritet.']],
         refs:['1.7.1','1.7.2','1.7.10','1.7.11','NG17 · Ndryshimet','ADA 2026 · Kreu 9']},
-      {id:'second',tag:'Linja e dytë',title:'Ndërro insulinën bazale',eg:'Tresiba',
-        short:'Kontrollo teknikën. Pastaj ndërro bazalen ose shqyrto pompën.',
+      {id:'second',tag:'Linja e dytë',title:'Ndërro insulinën bazale (Semglee)',eg:'Tresiba',
+        short:'Kontrollo teknikën. Pastaj insulinë tjetër bazale ose pompë.',
         more:[
           ['Kur','{HbA1c} mbi synim, ose hipoglikemi që përsëriten.'],
           ['1. Kontrollo para se ta ndryshosh dozën','• teknikën dhe vendet e injektimit\n• si e mat glukozën dhe si i llogarit dozat\n• vaktet dhe mënyrën e jetesës\n• shëndetin mendor dhe problemet sociale'],
-          ['2. Ndërro bazalen','Ka hipoglikemi natën ose orar të çrregullt? Shqyrto {ultra|degludekun}.\nKur kalon në Tresiba, shqyrto ulje 20% të dozës.'],
+          ['2. Ndërro insulinën bazale','Ka hipoglikemi natën ose orar të çrregullt? Shqyrto {ultra|insulinën bazale} me veprim shumë të gjatë.\nKur kalon në të, shqyrto ulje 20% të dozës.'],
           ['Nëse nuk mjafton','Shqyrto pompën ose sistemin hibrid.'],
-          ['Mos shto SGLT2','Dapagliflozina ose empagliflozina e rrisin rrezikun e {DKA|ketoacidozës} në diabetin tip 1.']],
+          ['Mos shto SGLT2i','Ky grup (empagliflozina, dapagliflozina) e rrit rrezikun e {DKA|ketoacidozës} në diabetin tip 1.']],
         refs:['1.7.22','1.7.26','ADA 2026 · Kreu 9','SmPC · Tresiba']},
       {id:'pump',title:'Pompa dhe sistemi hibrid',
         more:[
@@ -344,13 +344,13 @@
         short:'Jep përzierje 2 herë në ditë, para mëngjesit dhe para darkës.',
         more:[
           ['Kur','Kur disa injeksione në ditë nuk janë të mundura.\nNuk është fillimi i duhur te diagnoza e re.'],
-          ['Çka jepet','Sipas NICE, shqyrto së pari përzierje humane, 2 herë në ditë.\nNëse shkakton hipoglikemi që e pengojnë jetën, provo përzierje analoge si NovoMix 30.'],
+          ['Çka jepet','Sipas NICE, shqyrto së pari përzierje humane, 2 herë në ditë.\nNëse shkakton hipoglikemi që e pengojnë jetën, provo përzierje analoge (NovoMix 30).'],
           ['Sa jepet','Nevoja e zakonshme për të gjitha insulinat është 0,5–1,0 njësi/kg/ditë. NovoMix 30 e mbulon krejt ose një pjesë të saj.\nRregulloje dozën sipas glukozës para vakteve.'],
           ['Kufizimi','Vaktet duhet të jenë çdo ditë në të njëjtën orë dhe me sasi të ngjashme.\nHipoglikemia pasdite ose natën është më e shpeshtë.']],
         refs:['1.7.2','1.7.13','1.7.14','SmPC · NovoMix 30','ADA 2026 · Kreu 9']}
     ]},
     day:{title:'Sa njësi? Shembull: pacient me 70 kg',
-      say:'Pesha × 0,5 jep 35 njësi në ditë. Gjysma është bazale, gjysma tjetër ndahet në 3 vakte.',
+      say:'Pesha × 0,5 jep 35 njësi në ditë. Gjysma është insulinë bazale. Gjysma tjetër është insulinë e shpejtë, e ndarë në 3 vakte.',
       doses:{basal:17,meal:6},
       figures:[
         {id:'total',value:'35',unit:'njësi në ditë',short:'70 kg × 0,5',title:'Sa insulinë në ditë?',
@@ -360,18 +360,18 @@
             ['Kur duhet më pak','Me veshka ose mëlçi të dëmtuar nevoja mund të ulet.\nTe të moshuarit mat më shpesh dhe përshtate dozën.'],
             ['Kur duhet më shumë','Në pubertet, gjatë sëmundjes dhe në ditët para menstruacioneve.']],
           refs:['ADA 2026 · Kreu 9','SmPC · NovoRapid']},
-        {id:'basalDose',value:'17',unit:'bazale',short:'1 herë në ditë',title:'Bazalja: 17 njësi',
+        {id:'basalDose',value:'17',unit:'bazale (Semglee)',short:'1 herë në ditë',title:'Insulina bazale (Semglee): 17 njësi',
           more:[
-            ['Llogaria','Gjysma e 35 është 17,5. Rrumbullakose poshtë: 17 njësi.\nMë vonë bazalja është zakonisht 30–50% e dozës ditore.'],
+            ['Llogaria','Gjysma e 35 është 17,5. Rrumbullakose poshtë: 17 njësi.\nMë vonë insulina bazale është zakonisht 30–50% e dozës ditore.'],
             ['Kur jepet','1 herë në ditë, gjithmonë në të njëjtën orë, p.sh. në orën 22.\nJepet edhe kur pacienti nuk ha ose është i sëmurë.'],
             ['Çka mbulon','Natën dhe kohën mes vakteve.'],
             ['A është e saktë?','Shiko glukozën në mëngjes, para ngrënies. Synimi është 5–7 mmol/L.']],
           refs:['ADA 2026 · Kreu 9','SmPC · Semglee','1.6.22']},
-        {id:'mealDose',value:'6 + 6 + 6',unit:'e shpejtë',short:'para 3 vakteve',title:'Vaktet: nga 6 njësi',
+        {id:'mealDose',value:'6 + 6 + 6',unit:'e shpejtë (NovoRapid)',short:'para 3 vakteve',title:'Insulina e shpejtë (NovoRapid): nga 6 njësi',
           more:[
             ['Llogaria','35 − 17 = 18 njësi. Të ndara në 3 vakte, nga 6.'],
             ['Kur jepet','Menjëherë para vaktit.\nFillon pas 10–20 minutash, vepron më fort pas 1–3 orësh dhe zgjat 3–5 orë.\nMos e jep rregullisht pas ngrënies.'],
-            ['Pacienti nuk ha?','Nuk e merr dozën e atij vakti.\nBazalen e merr gjithmonë.'],
+            ['Pacienti nuk ha?','Nuk e merr dozën e atij vakti.\nInsulinën bazale e merr gjithmonë.'],
             ['Glukoza <4 mmol/L para vaktit?','Trajto së pari {hypo|hipoglikeminë}.\nInsulina e shpejtë pret derisa glukoza të kthehet në synim.'],
             ['Më saktë se 6 + 6 + 6','Llogarit karbohidratet e vaktit, si te shembulli i drekës.']],
           refs:['ADA 2026 · Kreu 9','SmPC · NovoRapid','1.7.10','1.7.11']}
@@ -391,17 +391,17 @@
     adjust:{
       item:{id:'change',title:'Rregullo dozën',short:'Ndrysho 1–4 njësi, 1–2 herë në javë.',
         more:[
-          ['Cilën dozë ndryshon?','• E lartë në mëngjes, para ngrënies: bazalen\n• E lartë para drekës: dozën e mëngjesit\n• E lartë para darkës: dozën e drekës\n• E lartë para gjumit: dozën e darkës'],
+          ['Cilën dozë ndryshon?','• E lartë në mëngjes, para ngrënies: insulinën bazale\n• E lartë para drekës: dozën e mëngjesit\n• E lartë para darkës: dozën e drekës\n• E lartë para gjumit: dozën e darkës'],
           ['Rregulli','• E lartë: rrite dozën përkatëse\n• E ulët: ule dozën përkatëse\nHipoglikemia rregullohet e para.'],
           ['Sa','5–10% ose 1–4 njësi. Disa pacientë kanë nevojë për 10–20%.'],
           ['Sa shpesh','1–2 herë në javë, sipas matjeve të 3–4 ditëve të fundit.'],
-          ['Shembull','Bazalja është 17 njësi. Glukoza në mëngjes del 9 mmol/L disa ditë me radhë.\n10% e 17 është rreth 2, pra doza e re është 19 njësi.\nKa hipoglikemi natën? Ule në 15 njësi.'],
-          ['Para se ta rritësh bazalen','Shiko glukozën gjatë natës. Nëse bie natën, mos e rrit.']],
+          ['Shembull','Insulina bazale është 17 njësi. Glukoza në mëngjes del 9 mmol/L disa ditë me radhë.\n10% e 17 është rreth 2, pra doza e re është 19 njësi.\nKa hipoglikemi natën? Ule në 15 njësi.'],
+          ['Para se ta rritësh insulinën bazale','Shiko glukozën gjatë natës. Nëse bie natën, mos e rrit.']],
         refs:['ADA 2026 · Kreu 9','1.6.22']}},
     cases:{title:'Kur të duhet më shumë',items:[
-      {id:'switch',title:'Ndërrohet bazalja',short:'Disa ndërrime kërkojnë më pak njësi.',
+      {id:'switch',title:'Ndërrohet insulina bazale',short:'Disa ndërrime kërkojnë më pak njësi.',
         more:[
-          ['Sa njësi','• NPH 2 herë në ditë → Semglee: ule 20–30%\n• Toujeo → Semglee: ule rreth 20%\n• Semglee → Toujeo: njësi për njësi, ndonjëherë 10–18% më shumë\n• Bazale tjetër → Tresiba: shqyrto ulje 20%'],
+          ['Sa njësi','• NPH 2 herë në ditë → Semglee: ule 20–30%\n• Toujeo → Semglee: ule rreth 20%\n• Semglee → Toujeo: njësi për njësi, ndonjëherë 10–18% më shumë\n• Insulinë tjetër bazale → Tresiba: shqyrto ulje 20%'],
           ['Shembull','Semglee 17 njësi → Tresiba: 17 − 20% ≈ 13,6, pra 13–14 njësi.'],
           ['Kujdes','Glargina 100 dhe glargina 300 nuk janë të barabarta.\nShkruaje insulinën me emrin e prodhimit.\nMat më shpesh gjatë javëve të para.']],
         refs:['SmPC · Semglee','SmPC · Toujeo','SmPC · Tresiba','1.7.9']},
@@ -409,7 +409,7 @@
         more:[
           ['Ku','Në bark, kofshë, vithe ose krahun e sipërm.'],
           ['Si','• Gjilpërë 4 mm, që të mos hyjë në muskul\n• Ndërro vendin çdo herë\n• Mos injekto në gunga të buta, sepse aty insulina përthithet çrregullt'],
-          ['Penat','Mos e përziej dhe mos e hollo bazalen me insulinë tjetër.\nKontrollo emrin dhe përqendrimin para çdo doze.']],
+          ['Penat','Mos e përziej dhe mos e hollo insulinën bazale me insulinë tjetër.\nKontrollo emrin dhe përqendrimin para çdo doze.']],
         refs:['ADA 2026 · Kreu 9','1.7.19','SmPC · Semglee']}
     ]},
     note:'Shembujt tregojnë si bëhet llogaria. Nuk janë dozë për një pacient të caktuar.'

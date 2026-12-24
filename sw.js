@@ -451,7 +451,7 @@ async function navigationResponse({ request }) {
     });
   }
   if (cached && url.pathname === '/clinical-pathways.html' &&
-      !(await cached.clone().text()).includes('/clinical-pathways-core.js?v=flow3"')) {
+      !(await cached.clone().text()).includes('/clinical-pathways-core.js?v=flow4"')) {
     return new Response('Rilidhu për të hapur versionin e ri të algoritmeve klinike.', {
       status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}
     });

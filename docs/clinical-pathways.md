@@ -63,7 +63,7 @@ Hap **Udhëzuesit klinikë** në menynë kryesore mes Protokolleve dhe Urgjencav
 
 - [ESC 2024](https://doi.org/10.1093/eurheartj/ehae178) për të rritur jashtë shtatzënisë dhe periudhës pas lindjes. Korrigjimet [ehaf031](https://doi.org/10.1093/eurheartj/ehaf031) dhe [ehaf659](https://doi.org/10.1093/eurheartj/ehaf659) prekin materiale shtesë jashtë këtij diagrami ambulator.
 - [NICE NG136](https://www.nice.org.uk/guidance/ng136/chapter/Recommendations), përditësuar më 26.02.2026. Përkufizimet e matjeve jashtë ordinancës, pragjet, trajtimi dhe objektivat janë të ndara nga ESC.
-- Çdo grup barnash shfaqet me një shembull pranë emrit, p.sh. ACEi (enalapril) dhe ARB (losartan). Shembulli ruhet te `eg` i klasës dhe është bari me dozën që hapet. Te ACEi hapet edhe ramiprili (`also`).
+- Çdo grup barnash shkruhet me një shembull në kllapa, sa herë që përmendet: ACEi (enalapril), ARB (losartan). Shembulli ruhet te `eg` i klasës dhe është bari me dozën që hapet. Te ACEi hapet edhe ramiprili (`also`).
 - Nëntë monografi i referohen produkteve specifike në eMC të Mbretërisë së Bashkuar. SmPC-të nuk provojnë autorizim në Kosovë. Mos transfero dozat ose ndarjen e tabletave mes produkteve.
 - [Lista e çmimeve e MSh-së, versioni 1.5](https://msh.rks-gov.net/wp-content/uploads/2026/12/Lista-zyrtare-e-cmimeve-te-produkteve-medicinale-Versioni-1.5.xlsx) e datës 01.12.2026 është dëshmi historike. Për 136 rreshta, ks.index ruan vetëm ATC, PDID, numrin e rreshtit dhe SHA-256 të vlerave të normalizuara ATC, PDID, emër tregtar, fortësi dhe formë të ndara me |. Emrat e produkteve lexohen vetëm nga registry-page i DRx. Kontrollo veçmas autorizimin aktual te AKPPM dhe stokun.
 
@@ -78,6 +78,8 @@ Për hipertensionin, skedari `clinical-pathways-sheet.js` përcakton diagramën,
 - Pyetja (`ask`) ka `down`, përgjigjen që vazhdon poshtë, dhe `side`, kutitë anash me përgjigjen `when`. Kutia anash pa `when` është vërejtje.
 - `nodes` lidh kutinë me hapat e grafit që ajo mbulon. Çdo nyje duhet të jetë në së paku një kuti. Shpjegimi vjen nga `more`, nga rreshti i dozimit (`open`), nga `items` te urgjencat (`item`) ose nga nyjet e mbuluara.
 - `give` ka çelësat e klasave, prandaj emri dhe doza lexohen nga monografitë. `added` shënon barin e ri, kurse të tjerët dalin me **vazhdon**. `step` i jep kutisë numër.
+- Kllapat i shton vetë `say` te `clinical-pathways-core.js`, për grupet e listës `groups`. Kur duhet një bar tjetër i grupit, shkruaje vetë: `MRA (eplerenon)`. Atëherë emri nuk hap kartelën, sepse doza e saj është e shembullit `eg`.
+- Grupi shkruhet i pari edhe te titujt, tabela dhe dritaret. Bari pa grup, p.sh. **losartani**, nuk qëndron i vetëm në diagramë. `care` i klasës është fjalia që duhet parë edhe në shpjegimin e shkurtër, p.sh. **Jo në shtatzëni**.
 - `clinical-pathways-acute.js` ka hapat e urgjencave për të katër udhëzuesit. Burimi aty është emër me adresë.
 
 Testet kontrollojnë që çdo nyje të ketë kuti, që çdo pyetje t’i ketë të dy përgjigjet, që çdo numër i kutisë të gjendet në shpjegimin që ajo hap, dhe që llogaritë të dalin. Grafi mbetet burimi i vendimeve: 32 nyje me 38 lidhje për ESC dhe 40 nyje me 64 lidhje për NICE.
