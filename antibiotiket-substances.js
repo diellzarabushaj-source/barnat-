@@ -24,15 +24,17 @@
  }
  function organize(groups,linked,query,normalize){
   const fold=value=>normalize(value).replace(/[®™]/g,'');
+  const registration=smart.registrationPrefix(query);
   const {text:rest,matches}=units.query(query);
   const ids=smart.exactLabel(query);
-  const terms=ids?[]:smart.queryWords(rest);
+  const terms=ids||registration?[]:smart.queryWords(rest);
   const accepts=smart.ingredientFilter(terms,groups);
   const parents=new Map();
   for(const g of groups){
    if(accepts&&!accepts(g.item))continue;
    // Each search hit must come from a single eligible registration.
-   const products=ids||terms.length||matches?g.products.filter(p=>{
+   const products=registration||ids||terms.length||matches?g.products.filter(p=>{
+    if(registration)return p.registration?.startsWith(registration);
     if(ids)return ids.has(p.id);
     if(matches&&!matches(p.strength,g.item,p))return false;
     const text=smart.fold(fold([g.item.name,g.item.atc,g.brand,p.formLabel,units.label(p.strength)].join(' ')));
@@ -79,7 +81,7 @@
    '<span id="abxSubstanceCount" role="status"></span></div>'+
    '<button type="button" aria-label="Mbyll" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>'+
    '<div class="abx-sub-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'+
-   '<input type="search" autocomplete="off" aria-label="Kërko substancë, formë, fortësi, produkt ose ATC" placeholder="Substanca, forma, fortësia…" aria-controls="abxSubstanceList"></div>'+
+   '<input type="search" autocomplete="off" aria-label="Kërko substancë, formë, fortësi, produkt, ATC ose numër autorizimi" placeholder="Substanca, fortësia, autorizimi…" aria-controls="abxSubstanceList"></div>'+
    '<button type="button" id="abxOnlyLinked" aria-pressed="false" aria-controls="abxSubstanceList" hidden>Vetëm me referencë</button>'+
    '<div id="abxSubstanceList"></div>';
   view.append(dialog);
@@ -155,6 +157,9 @@
    section.append(head,children);
    return section;
   }
+  // Comparative monographs belong in the reference filter, but never in
+  // the list of products that can supply a draft.
+  const hasSource=p=>linked.has(p.id)||Boolean(states.get(p.id)?.facts);
   const onlyLinked=dialog.querySelector('#abxOnlyLinked');
   onlyLinked.addEventListener('click',()=>{
    onlyLinked.setAttribute('aria-pressed',String(onlyLinked.getAttribute('aria-pressed')!=='true'));
@@ -162,13 +167,14 @@
   });
   function populate(){
    const source=onlyLinked.getAttribute('aria-pressed')==='true'?
-    groups.map(g=>({...g,products:g.products.filter(p=>linked.has(p.id))})).filter(g=>g.products.length):groups;
+    groups.map(g=>({...g,products:g.products.filter(hasSource)})).filter(g=>g.products.length):groups;
    const rows=organize(source,linked,search.value,core.normalize);
+   const exactPack=onlyLinked.getAttribute('aria-pressed')==='true'||smart.registrationPrefix(search.value);
    count.textContent=String(rows.length);
    count.setAttribute('aria-label',rows.length+(rows.length===1?' substancë':' substanca'));
    const fragment=document.createDocumentFragment();
    for(const row of rows){
-    if(onlyLinked.getAttribute('aria-pressed')!=='true'){
+    if(!exactPack){
      fragment.append(branch(row,0));
      continue;
     }
@@ -233,7 +239,7 @@
   }
   function sync(nextGroups,nextLinked,selected,nextStates=new Map()){
    states=nextStates;
-   onlyLinked.hidden=!nextLinked.size;
+   onlyLinked.hidden=!nextLinked.size&&!nextGroups.some(g=>g.products.some(p=>nextStates.get(p.id)?.facts));
    if(onlyLinked.hidden)onlyLinked.setAttribute('aria-pressed','false');
    groups=nextGroups;linked=nextLinked;
    trigger.disabled=brand.disabled;

@@ -2,7 +2,7 @@
  'use strict';
  const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('sq').replace(/\s+/g,' ').trim();
  const sortText=(a,b)=>String(a).localeCompare(String(b),'sq');
- const routeMatches=(product,route)=>!route||(route==='Parenterale — për verifikim'?product.route.startsWith('PARENTERAL'):route==='Injeksion — për verifikim'?product.route.includes('injeksion'):product.route.split(' / ').some(x=>x===route||x.startsWith(route+' (')));
+ const routeMatches=(product,route)=>!route||Boolean(product.route)&&(route==='Parenterale — për verifikim'?product.route.startsWith('PARENTERAL'):route==='Injeksion — për verifikim'?product.route.includes('injeksion'):product.route.split(' / ').some(x=>x===route||x.startsWith(route+' (')));
  // A family filter is a conservative screen. It does not diagnose allergy.
  // Use the full composition, not just a combination's main ATC or first ingredient.
  const allergyFamilies=Object.freeze([
@@ -47,9 +47,9 @@
   return compatibleProducts(row,item,filters).length>0;
  }
  function compatibleProducts(row,item,filters){
-  if(!item||excludedByAllergy(item,filters.allergies))return [];
+  if(!item||(row.substanceId&&row.substanceId!==item.id)||excludedByAllergy(item,filters.allergies))return [];
   return item.products.filter(p=>
-   p.status==='Active'&&referenceMatchesProduct(row,p)&&routeMatches(p,filters.route)&&(!filters.form||filters.form===p.formLabel));
+   referenceMatchesProduct(row,p,filters.route)&&(!filters.form||filters.form===p.formLabel));
  }
  function filterAntibiotics(antibiotics,filters={},selected=[]){
   const chosen=new Set(selected),term=normalize(filters.search);
@@ -82,6 +82,13 @@
   // A solution is not an unrestricted oral presentation. Check explicit
   // solution-only references before the broader form families.
   if(source==='solucion oral'&&!/oral solution|solution for oral/.test(product))return false;
+  // A specific preparation in the source needs the same qualifier in
+  // the registry. The short label (e.g. "Kapsulë") loses that distinction.
+  if(source==='kapsule e forte'&&!/\bhard\b/.test(product))return false;
+  if(source==='tablete e veshur me film'&&!/\bfilm[- ]coated\b/.test(product))return false;
+  if(source==='tablete e veshur'&&!/\bcoated\b/.test(product))return false;
+  if(['pika okulare, solucion','solucion otik'].includes(source)&&!product.includes('solution'))return false;
+  if(source==='pika okulare, suspension'&&!(product.includes('drops')&&product.includes('suspension')))return false;
   const kinds=[/krem|cream/,/pomad|ointment/,/tablet/,/kapsul|capsul/,/suspens/,/ovul|pessary/,/pika|drops/,/xhel|gel/,/pulber|powder|pluhur/,/granul/];
   const ss=kinds.filter(r=>r.test(source)),pp=kinds.filter(r=>r.test(product));if(ss.length&&!ss.some(r=>pp.includes(r)))return false;
   const delayed=/te vonuar|delayed[- ]release|\bdr\b/;
@@ -149,8 +156,12 @@
   }
   return true;
  }
- function referenceMatchesProduct(ref,product){
+ function referenceMatchesProduct(ref,product,selectedRoute=''){
   if(product.status!=='Active'||reviewReason(product))return false;
+  if(ref.substanceId&&product.substanceId&&ref.substanceId!==product.substanceId)return false;
+  // For eye/ear drops the pack supports two routes, but each indication
+  // belongs only to its own source route. Unverified routes are not evidence.
+  if(selectedRoute&&(!routeMatches(product,selectedRoute)||!(ref.route||'').split(' / ').includes(selectedRoute)))return false;
   if(Array.isArray(ref.presentations)){
    const strength=registeredStrength(product);
    if(!ref.presentations.some(p=>sourceFormMatches(p.form,product.form)&&(!p.strengthExact||strength===normalize(p.strengthExact).replace(/\s/g,''))&&(!p.strengthPrefix||strength===p.strengthPrefix||strength.startsWith(p.strengthPrefix+'('))))return false;
@@ -175,11 +186,11 @@
  function productInView(item,p,filters={}){
   if(p.status!=='Active'||!routeMatches(p,filters.route)||filters.form&&filters.form!==p.formLabel)return false;
   if(!filters.population&&!filters.indication)return true;
-  return !item.indicationReferences?.length||item.indicationReferences.some(r=>
+  return !item.indicationReferences||item.indicationReferences.some(r=>
    (!filters.indication||sourceScope(r).conditionIds.includes(filters.indication))&&
-   (!filters.population||r.populations.includes(filters.population))&&referenceMatchesProduct(r,p));
+   (!filters.population||r.populations.includes(filters.population))&&referenceMatchesProduct(r,p,filters.route));
  }
- function matchingRegimens(item,filters={}){return (item.regimens||[]).map(sourceScope).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p)&&routeMatches(p,filters.route)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population))&&(!filters.route||r.route.split(' / ').includes(filters.route)));}
+ function matchingRegimens(item,filters={}){return (item.regimens||[]).map(sourceScope).filter(r=>r.conditionIds.length&&item.products.some(p=>referenceMatchesProduct(r,p,filters.route)&&(!filters.form||p.formLabel===filters.form))&&(!filters.indication||r.conditionIds.includes(filters.indication))&&(!filters.population||r.populations.includes(filters.population)));}
  function withChoiceReferences(items,choiceData,conditions){
   const names=new Map(conditions.map(c=>[c.id,c.name])),sources=new Map((choiceData.sources||[]).map(s=>[s.id,s]));
   return items.map(item=>{

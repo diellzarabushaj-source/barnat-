@@ -116,16 +116,20 @@ const init=()=>{
    chips.hidden=!used.length;
    chips.innerHTML=used.map(t=>'<button type="button" data-remove-filter="'+escape(t.key)+'" aria-label="Hiq '+escape(t.label)+'"><span>'+escape(t.label)+'</span><b aria-hidden="true">×</b></button>').join('')+(used.length>1?'<button type="button" class="abx-clear-everything" data-reset-all>Pastro filtrat</button>':'');
   }
+  if(filter.hidden)return;
   const stamp=JSON.stringify(state);if(stamp===lastStamp)return;lastStamp=stamp;
   if(state.selectedOnly){for(const [id]of Object.values(facetMap))for(const opt of $(id).options){opt.disabled=false;opt.title='';}return;}
   for(const [key,[id]] of Object.entries(facetMap)){
+   // Patient and indication options always remain selectable, independently
+   // of the directory search. Only compute counts for the open filter panel.
+   if(key==='indication'||key==='population')continue;
    const select=$(id);if(!select)continue;
    const values=[...select.options].filter(o=>o.value).map(o=>o.value);
    const counts=new Map(smart.optionCounts(all,state,[],core,key,values).map(o=>[o.value,o.count]));
    for(const opt of select.options){
     if(!opt.value)continue;
     const count=counts.get(opt.value)||0;
-    opt.disabled=count===0&&state[key]!==opt.value&&!['indication','population'].includes(key);
+    opt.disabled=count===0&&state[key]!==opt.value;
     opt.title=count+' rezultate të mundshme';
    }
   }
@@ -168,13 +172,89 @@ const init=()=>{
  root.addEventListener('click',event=>{if(!wrap.contains(event.target)&&!suggestions.contains(event.target))close();});
  document.addEventListener('pointerdown',event=>{if(!root.contains(event.target))close();});
  document.addEventListener('keydown',event=>{
-  if($('abxSubstancePicker')?.open)return;
+  if(root.querySelector('dialog[open]'))return;
   const tag=document.activeElement?.tagName;
   if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'||event.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(tag)){
    event.preventDefault();search.focus();search.select();
   }
  });
- const observer=new MutationObserver(schedule);observer.observe(resultCount,{childList:true,characterData:true,subtree:true});
+ const observer=new MutationObserver(schedule);
+ observer.observe(filter,{attributes:true,attributeFilter:['hidden']});
+ observer.observe(resultCount,{childList:true,characterData:true,subtree:true});
+ // Search the same grouped options as the native menu. A query never sets a diagnosis.
+ function mountIndicationSearch(){
+  const select=$('abxCatalogIndication'),trigger=$('abxFindIndication');
+  const dialog=document.createElement('dialog');
+  dialog.id='abxIndicationPicker';
+  dialog.setAttribute('aria-labelledby','abxFindTitle');
+  dialog.innerHTML='<header><div><h2 id="abxFindTitle">Kërko indikacionin</h2><span class="abx-sub-total" role="status"></span></div>'+
+   '<button type="button" data-close aria-label="Mbyll kërkimin e indikacionit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>'+
+   '<div class="abx-sub-search"><input type="search" autocomplete="off" autofocus aria-label="Emri i indikacionit ose sistemi" placeholder="P.sh. cistit, sytë…" aria-controls="abxDiagnosisList"></div>'+
+   '<div id="abxDiagnosisList"></div>';
+  root.append(dialog);
+  const input=dialog.querySelector('input'),list=$('abxDiagnosisList'),count=dialog.querySelector('[role=status]');
+  const groups=[...select.querySelectorAll('optgroup')].map(group=>({
+   label:group.label,rows:[...group.children].map(option=>({option,terms:smart.fold(group.label+' '+option.label)}))
+  }));
+  function populate(){
+   const words=smart.fold(input.value).split(' ');
+   const content=document.createDocumentFragment();
+   let size=0;
+   for(const group of groups){
+    const matches=group.rows.filter(row=>words.every(word=>row.terms.includes(word)));
+    if(!matches.length)continue;
+    const heading=document.createElement('h3');
+    heading.textContent=group.label;
+    content.append(heading);
+    for(const {option} of matches){
+     const button=document.createElement('button');
+     button.type='button';
+     button.dataset.diagnosis=option.value;
+     button.textContent=option.label;
+     if(option.selected)button.setAttribute('aria-current','true');
+     content.append(button);
+     size++;
+    }
+   }
+   count.textContent=String(size);
+   count.setAttribute('aria-label',size+(size===1?' indikacion':' indikacione'));
+   list.replaceChildren(content);
+   if(!size)list.textContent='Nuk u gjet indikacion. Provo një emër tjetër.';
+   list.scrollTop=0;
+  }
+  trigger.hidden=false;
+  trigger.addEventListener('click',()=>{close();populate();dialog.showModal();});
+  dialog.querySelector('[data-close]').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>{input.value='';list.replaceChildren();});
+  root.addEventListener('abx:patient',()=>{if(dialog.open)dialog.close();});
+  input.addEventListener('input',populate);
+  list.addEventListener('click',event=>{
+   const id=event.target.dataset.diagnosis;
+   if(!id)return;
+   dialog.close();
+   if(id!==select.value){
+    select.value=id;
+    raise(select,'change');
+   }
+   select.focus({preventScroll:true});
+  });
+  dialog.addEventListener('keydown',event=>{
+   if(event.isComposing)return;
+   if(event.key==='Enter'&&event.target===input){
+    event.preventDefault();
+    const buttons=list.querySelectorAll('button');
+    if(buttons.length===1)buttons[0].click();
+    else buttons[0]?.focus();
+   }
+   if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+   const controls=[input,...list.querySelectorAll('button')];
+   const index=controls.indexOf(event.target);
+   if(index<0)return;
+   event.preventDefault();
+   controls[index+(event.key==='ArrowDown'?1:-1)]?.focus();
+  });
+ }
+ mountIndicationSearch();
  syncScope();update();
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

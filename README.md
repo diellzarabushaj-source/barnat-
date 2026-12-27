@@ -55,6 +55,20 @@ Te **Substancat aktive** shfaqen emrat më të shpeshtë në grupin dhe grupmosh
 
 Pamja **Tabelë** shfaq emrin, fortësinë, substancën aktive, formën, grupmoshën dhe kodin ATC. Në telefon këto të dhëna vazhdojnë poshtë emrit dhe fortësisë. Mund të kalosh te **Listë kompakte** ose të zgjedhësh 10, 20 a 30 barna për faqe. Fillimisht shfaqen deri në 30 barna. Ndërrimi i pamjes ruan faqen dhe filtrat. Vetëm barnat e shënuara si ekskluzivisht pediatrike kanë sfond rozë. Ilustrimet tregojnë kategorinë ose formën e përgjithshme. Për identifikimin e produktit lexo të dhënat e regjistrit.
 
+## Antibiotikët
+
+Në `/antibiotiket.html` zgjidh indikacionin nga lista e grupuar ose përdor lupën pranë saj. Kërkimi brenda kësaj liste pranon emrin e diagnozës ose të sistemit. Shkrimi i tekstit nuk e ndryshon indikacionin pa përzgjedhje. Kërkimi në krye filtron katalogun sipas substancës, markës, ATC-së, fortësisë ose numrit të autorizimit. Kur disa paketime kanë të njëjtin numër, verifiko edhe paketimin.
+
+Plotëso grupmoshën dhe kontekstin e pacientit. Për fëmijët shëno moshën reale dhe peshën. Për të porsalindurit kërkohet protokoll neonatal. **Pastro filtrat e kërkimit** ruan alergjitë dhe të dhënat e pacientit. **Pacient i ri** i heq ato bashkë me produktin dhe rezultatin e mëparshëm. Lista personale mbetet e lidhur me llogarinë.
+
+Pas zgjedhjes së substancës, formës, fortësisë dhe produktit, kontrollo burimin dhe kufizimet. **Vetëm me referencë** përfshin edhe monografitë për krahasim. Këto nuk gjenerojnë signaturë. Për skemat e kushtëzuara, konfirmo statusin e kërkuar para shfaqjes së signaturës. Një dozë në burim nuk vërteton se tableta mund të ndahet.
+
+- [Burimet sipas formës dhe indikacionit](docs/antibiotics-dose-references.md)
+- [Signaturat dhe kufijtë e tyre](docs/antibiotics-signature.md)
+- [Produktet e përjashtuara dhe mbulimi i katalogut](docs/antibiotics-verification-20261219.md)
+
+Kontrollo kopjen e eksportit dhe matricën e signaturave me `node scripts/audit-antibiotics-coverage.js --check` dhe `node scripts/audit-antibiotic-signatures.js --check`. Miratimi klinik lokal dhe verifikimi aktual i regjistrimit mbeten të veçantë nga këto kontrolle.
+
 ## Librat mjekësorë
 
 Katalogu në `/librat-mjekesore.html` ruan emrat e librave dhe hierarkinë në `data/medical-books.json`. Çdo libër në katalog ka PDF-në origjinale dhe kopertinën e krijuar nga faqja e parë në Sanity. Publiko vetëm skedarë të verifikuar dhe përjashto hyrjet pa origjinal të përdorshëm.

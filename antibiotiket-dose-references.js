@@ -135,6 +135,7 @@
  const dailyMed='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=';
  const pharynx=['COND-25908ace4baa','COND-bd436d732d5c'];
  const cefpodoxime=dailyMed+'edf589b2-f796-4522-a5e6-2bd0a833922f';
+ const cefpodoximeTablets=dailyMed+'ce5646cb-a450-4c2c-8499-6ecf71b12b0e';
  const metronidazole=dailyMed+'4920fcf7-5ceb-46e9-82e0-dc508900bb91';
  const amoeba='Për amebiazë invazive duhet ndjekur edhe me një agjent luminal. Kjo dozë paraqet vetëm fazën me metronidazol.';
  const adjuncts=[
@@ -143,7 +144,7 @@
    adults:fixed('500 mg ditën 1, pastaj 250 mg ditët 2–5','1 herë/ditë',short),
    children:fixed('12 mg/kg për dozë · maksimumi 500 mg/ditë','1 herë/ditë',short,'≥2 vjeç')},
   {drug:'ABX-fe65813a95d5',ids:pharynx,url:cefpodoxime,
-   limit:'Faringjit ose tonsilit bakterial i ndjeshëm. Kontrollo funksionin renal para përdorimit.',
+   limit:'Vetëm për faringjit ose tonsilit nga S. pyogenes i ndjeshëm. Kontrollo funksionin renal para përdorimit.',
    adults:fixed('100 mg','çdo 12 orë','5–10 ditë'),
    children:[['2 muaj–12 vjeç','5 mg/kg për dozë · maksimumi 100 mg/dozë dhe 200 mg/ditë','çdo 12 orë','5–10 ditë'],
     ['13–17 vjeç','100 mg','çdo 12 orë','5–10 ditë']]},
@@ -165,6 +166,21 @@
  // Conservative display guard. A solid presentation alone does not establish
  // suitability of an infant dose, a split tablet or a weight-based preparation.
  const hasOralLiquid=products=>products.some(p=>/suspens|oral solution|syrup|solution for oral/i.test(p.form));
+ const matchesIdentity=(item,p)=>p.substanceId===item.id&&p.atc===item.atc&&
+  !/^bllokuar/i.test(item.clinicalStatus)&&[p.id,p.registration,p.activeIngredient,p.strength,p.form].every(s=>typeof s==='string'&&s.trim());
+ // Leave the original comparison visible, but distinguish a dose in the
+ // source from a whole unit of the selected pack. Never infer a split.
+ function solidWarning(item,filters,lines){
+  if(!filters.picked||item.products.length!==1)return '';
+  const p=item.products[0];
+  if(!/tablet/i.test(p.form))return '';
+  const size=strength(p);
+  const mismatch=(['1g','1000mg','750mg'].includes(size)&&lines.some(line=>line[1]==='500 mg'))||
+   (size==='200mg'&&lines.some(line=>line[1]==='100 mg'))||
+   (size==='500mg'&&lines.some(line=>line[1]==='250 mg'||line[1].includes('pastaj 250 mg')))||
+   (size==='400mg'&&p.atc==='J01XD01');
+  return mismatch?'Fortësia e tabletës nuk përputhet me të gjitha dozat e referencës. Mos e ndaj pa konfirmim në dokumentin e produktit.':'';
+ }
  function pediatricLines(lines,products){
   if(hasOralLiquid(products))return lines;
   return lines.filter(([age])=>/^(?:8|12|13)–(?:11|15|17) vjeç/.test(age));
@@ -181,7 +197,7 @@
    return core.productCaution(pp[0],filters.indication);
   }
   function productsFor(profile,row,item,filters){
-   const products=core.compatibleProducts(row,item,filters).filter(p=>!p.issues&&
+   const products=core.compatibleProducts(row,item,filters).filter(p=>matchesIdentity(item,p)&&
     !(core.isEstolate(p)&&(row.context==='pregnancy'||filters.pregnancy==='pregnancy'))&&
     (!(filters.picked||filters.patient)||!core.productCaution(p,filters.indication)));
    if(keys.get(item?.id)!=='coamoxiclav')return products;
@@ -190,10 +206,11 @@
   }
   function lookup(profile,row,item,filters={}){
    const table=tables[profile.id],key=keys.get(item?.id),source=sources.get(profile.sourceId);
-   if(!table||!source||!key||row.substanceId!==item.id||profile.sourceId!=='CHOICE-'+table[0]||
+   if(filters.incomplete||!['','nonpregnant','pregnancy'].includes(filters.pregnancy??'')||
+    !table||!source||!key||row.substanceId!==item.id||profile.sourceId!=='CHOICE-'+table[0]||
     !profile.rows.includes(row)||!profile.conditionIds.includes(filters.indication)||
     !(profile.populations||[profile.population]).includes(filters.population||profile.population)||
-    profile.route!==row.route||!/^https:\/\/www\.nice\.org\.uk\/guidance\//.test(source.url))return null;
+    profile.route!==row.route||source.url!=='https://www.nice.org.uk/guidance/'+table[0].toLowerCase()+'/chapter/Recommendations')return null;
    if(filters.picked&&row.context&&!filters.pregnancy)return null;
    if(filters.pregnancy&&row.context&&row.context!==filters.pregnancy)return null;
    if((filters.patient||filters.picked)&&row.context==='pregnancy'&&!filters.pregnancy)return null;
@@ -205,7 +222,7 @@
    const compatible=profile.population===child&&row.route==='PO'?pediatricLines(sourceLines,products):sourceLines;
    const lines=filters.patient?filters.patient.select(compatible,profile):compatible;
    if(!lines.length)return null;
-   return {lines,source,table:table[1],note:[qualifier(profile,key,products),compatible.length<sourceLines.length?
+   return {lines,source,table:table[1],note:[solidWarning(item,filters,lines),qualifier(profile,key,products),compatible.length<sourceLines.length?
     'Për zgjedhjen aktuale mungon forma e lëngshme. Shfaqen vetëm intervalet e moshës më të madhe. Verifiko fortësinë dhe aftësinë për gëlltitje.':''].filter(Boolean).join(' ')};
   }
   function presentationAges(item,filters){
@@ -310,22 +327,31 @@
     if(!sourceLines||filters.population&&filters.population!==pop)continue;
     const products=item.indicationReferences.filter(r=>r.conditionIds.includes(filters.indication)&&r.route==='PO'&&r.populations.includes(pop))
      .flatMap(r=>core.compatibleProducts(r,item,filters))
-     .filter(p=>/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form))
+     .filter(p=>matchesIdentity(item,p)&&/tablet|suspens/i.test(p.form)&&!/(extended|modified|prolonged)[- ]release/i.test(p.form))
+     .filter(p=>ref.url!==cefpodoxime||/suspens/i.test(p.form)||p.form==='Film coated tablet'&&['100mg','200mg'].includes(strength(p)))
      .filter(p=>!core.productCaution(p,filters.indication)||(!filters.patient&&!filters.picked&&item.products.length>1&&!filters.form));
     const eligible=pop===child?pediatricLines(sourceLines,products):sourceLines;
     const lines=filters.patient?filters.patient.select(eligible):eligible;
     if(!products.length||!lines.length)continue;
-    const source=ref.url.startsWith(dailyMed)?'DailyMed · etiketë e SHBA':'CDC · trajtimi';
+    // The suspension label is not the source for a film-coated tablet.
+    const tablets=ref.url===cefpodoxime&&products.every(p=>p.form==='Film coated tablet');
+    const url=tablets?cefpodoximeTablets:ref.url;
+    const source=tablets?'DailyMed · tableta të veshura me film':url.startsWith(dailyMed)?'DailyMed · etiketë e SHBA':'CDC · trajtimi';
+    const renal=ref.url===cefpodoxime?' Këto intervale nuk vlejnë në insuficiencë renale të rëndë ose hemodializë.':'';
+    const limit=ref.limit+renal+(tablets?' Tabletat merren me ushqim.':'');
     const second=ref.url===metronidazole?link('https://www.cdc.gov/yellow-book/hcp/preparing-international-travelers/travelers-diarrhea.html','CDC · faza luminale'):'';
     const discrepancy=products.map(p=>core.productCaution(p,filters.indication)).find(Boolean);
     const warning=discrepancy&&pop===child?'<div class="abx-regimen-note">'+esc(discrepancy.reason)+' '+link(discrepancy.url,discrepancy.title)+'</div>':'';
-    blocks.push(group(pop,warning+'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(ref.limit)+'</div>'+
-     draftSlot(capture,item,filters,{lines,population:pop,url:ref.url,route:'PO'})+doseBody({lines})+'<div class="abx-dose-cite">'+link(ref.url,source)+' '+second+'</div>',pop===child));
+    blocks.push(group(pop,warning+'<div class="abx-dose-route">Nga goja · referencë</div><div class="abx-regimen-note">'+esc(limit)+'</div>'+
+     draftSlot(capture,item,filters,{lines,population:pop,url,route:'PO'})+doseBody({lines,note:solidWarning(item,filters,lines)})+'<div class="abx-dose-cite">'+link(url,source)+' '+second+'</div>',pop===child));
    }
    return blocks;
   }
   function summary(item,filters,selection,checkOnly=false,capture){
    if(filters.incomplete||filters.patient&&!filters.patient.ready||!filters.indication||core.excludedByAllergy(item,filters.allergies))return '';
+   if(!['','nonpregnant','pregnancy'].includes(filters.pregnancy??'')||
+    filters.picked&&(![adult,child].includes(filters.population)||item.products.length!==1||
+     (filters.population===child)!==Boolean(filters.patient)))return '';
    const pp=core.choiceProfiles(choices,filters.indication,filters.population);
    const blocks=[],seen=new Set();
    for(const profile of pp){

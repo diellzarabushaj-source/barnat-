@@ -62,3 +62,42 @@ test('oral C. difficile and cream-only mupirocin references are not shown on inc
  for(const p of a.flatMap(x=>x.products))if(/powder.*injection/i.test(p.form)&&!/infusion/i.test(p.form))assert(!p.formLabel.includes('infuzion'));
  const topical=a.find(x=>x.name==='Hydrocortisone + Oxytetracycline');assert(!topical.forms.includes('Suspension oral'));
 });
+
+test('a dual-route pack cannot carry a source indication from the eye to the ear or vice versa',()=>{
+ const cipro=a.find(x=>x.atc==='S03AA07');
+ const pack=cipro.products.find(p=>p.route==='OPH / OTIC');
+ const eye=cipro.indicationReferences.find(r=>r.route==='OPH');
+ const ear=cipro.indicationReferences.find(r=>r.route==='OTIC');
+ for(const [ref,other] of [[eye,ear],[ear,eye]]){
+  const filters={indication:ref.conditionIds[0],route:ref.route};
+  const wrong={...filters,route:other.route};
+  assert(core.referenceMatchesProduct(ref,pack,filters.route));
+  assert(!core.referenceMatchesProduct(ref,pack,wrong.route));
+  assert(core.productInView(cipro,pack,filters));
+  assert(!core.productInView(cipro,pack,wrong));
+  assert.deepEqual(core.filterAntibiotics([cipro],wrong),[]);
+  assert.deepEqual(core.compatibleProducts(ref,cipro,wrong),[]);
+  assert.deepEqual(core.compatibleProducts(ref,a.find(x=>x.atc==='S01AE01'),filters),[]);
+ }
+ const levo=a.find(x=>x.atc==='S01AE05');
+ assert.equal(core.filterAntibiotics([levo],{route:'OTIC'}).length,1);
+ assert.deepEqual(core.filterAntibiotics([levo],{route:'OTIC',population:'Të rritur'}),[]);
+});
+
+test('explicit form qualifiers and substance identifiers are required for a registered presentation',()=>{
+ const item=find('Nifuroxazide'),ref=item.indicationReferences[0];
+ const matches=item.products.filter(p=>core.referenceMatchesProduct(ref,p));
+ assert(matches.length&&matches.every(p=>p.form==='Capsule, hard'));
+ assert(!core.referenceMatchesProduct(ref,{...matches[0],substanceId:find('Amoxicillin').id}));
+ assert(!core.productInView({...item,indicationReferences:[]},matches[0],{indication:ref.conditionIds[0]}));
+ for(const [source,accepted,rejected] of [
+  ['Tabletë e veshur me film','Film coated tablet','Coated tablet'],
+  ['Tabletë e veshur','Coated tablet','Soluble tablet'],
+  ['Pika okulare, suspension','Eye drops, suspension','Eye drops, solution'],
+  ['Pika okulare, solucion','Eye drops, solution','Eye drops, suspension'],
+  ['Solucion otik','Ear drops, solution','Ear drops, suspension']
+ ]){
+  assert(core.sourceFormMatches(source,accepted));
+  assert(!core.sourceFormMatches(source,rejected));
+ }
+});

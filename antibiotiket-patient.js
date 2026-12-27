@@ -30,11 +30,11 @@
  function readChild(population,age,unit,weight){
   if(population!==child&&population!==neonate)return null;
   const invalid=message=>({ready:false,message,allows:()=>false,select:()=>[]});
+  if(population===neonate)return invalid('Për të porsalindurit kërkohet protokoll neonatal. Dozat e fëmijëve nuk zbatohen.');
   const rawKg=weight.trim().replace(',','.'),kg=Number(rawKg);
   if(!age.trim()||!rawKg)return invalid('Shëno moshën dhe peshën për të parë referencën.');
   if(!/^\d{1,3}(\.\d{1,3})?$/.test(rawKg)||kg<=0||kg>300)return invalid('Kontrollo peshën në kg.');
   if(!/^\d{1,3}$/.test(age.trim()))return invalid('Shëno moshën me numër të plotë. Për foshnja përdor muajt.');
-  if(population===neonate)return invalid('Për të porsalindurit kërkohet protokoll neonatal. Dozat e fëmijëve nuk zbatohen.');
   if(!['years','months'].includes(unit))return invalid('Zgjidh njësinë e moshës.');
   const months=Number(age)*(unit==='years'?12:1);
   if(months<1)return invalid(unit==='years'?'Për moshën nën një vjeç, zgjidh muajt.':'Nën një muaj kërkohet vlerësim specialistik.');
@@ -130,7 +130,10 @@
    get('PopulationText').textContent=isBaby?'Neonatë':'Të gjithë';
    get('PopulationMore').classList.toggle('is-active',!pop||isBaby);
    get('ChildFields').hidden=!pediatric;
-   for(const el of [age,weight])el.required=pediatric;
+   for(const el of [age,weight]){
+    el.required=pop===child;
+    el.closest('label').hidden=isBaby;
+   }
    get('AgeUnitField').hidden=isBaby;get('DayUnit').hidden=!isBaby;
    const patient=readChild(pop,age.value,unit.value,weight.value);
    // A visual hint only. Never write an inferred value to the age control.
@@ -200,7 +203,7 @@
     (!form.value||p.formLabel===form.value)&&(!strength.value||p.strength===strength.value)&&(!pack.value||p.id===pack.value)));
    if(changed){removed=true;clearProduct();}
    else if(brand.value)removed=false;
-   const nextStep=!filters.population?'Zgjidh grupmoshën':'Plotëso të dhënat e pacientit';
+   const nextStep=!filters.population?'Zgjidh grupmoshën':filters.population===neonate?'Kërkohet protokoll neonatal':'Plotëso të dhënat e pacientit';
    options(brand,sections(groups.map(g=>[g.id,counts.get(g.brand)>1?g.brand+' · '+g.item.name+' · '+g.item.atc:g.brand,
     g.products.some(p=>linked.has(p.id))])),
     groups.length?'Zgjidh produktin':!ready?nextStep:'Pa produkt të përputhshëm');
@@ -243,6 +246,11 @@
     }
    }
    const note=get('ProductNote');
+   if(ready&&!groups.length){
+    note.hidden=false;
+    note.textContent=(removed?'Produkti u hoq. ':'')+'Nuk u gjet produkt për këtë indikacion, grupmoshë dhe filtra. Kontrollo përzgjedhjen.';
+    return items;
+   }
    if(!ready&&!group&&!removed){
     note.hidden=Boolean(filters.indication&&!groups.length);
     note.textContent=!filters.indication?'Zgjidh indikacionin.':!filters.population?'Zgjidh grupmoshën.':'Plotëso të dhënat e pacientit.';
