@@ -10,6 +10,54 @@ require('../antibiotiket-catalog-data');
 const data=globalThis.DRX_ANTIBIOTIC_CATALOG;
 const all=data.antibiotics;
 const byName=name=>all.find(a=>a.name===name);
+const {presentations}=require('../antibiotiket-patient');
+const {organize}=require('../antibiotiket-substances');
+const ids=products=>products.map(p=>p.id).sort();
+const catalog=(search,filters={})=>smart.filterAntibiotics(all,{...filters,search},[],core).flatMap(i=>i.products);
+const picker=(search,filters={})=>organize(presentations(all,filters,core),new Set(),search,core.normalize)
+ .flatMap(r=>r.choices.flatMap(c=>c.group.products));
+
+test('registration searches preserve the authorization prefix, duplicate packs and patient exclusions',()=>{
+ for(const search of [catalog,picker]){
+  const packs=search('rma-3119/16/11/2022');
+  assert.equal(packs.length,2);
+  assert.equal(new Set(packs.map(p=>p.packaging)).size,2);
+  assert.deepEqual(ids(search('RMA-3119')),ids(packs));
+  assert.deepEqual(search('MA-3119/16/11/2022'),[]);
+  assert.deepEqual(search('RMA-3119',{route:'IV'}),[]);
+  assert.deepEqual(search('RMA-3119',{allergies:['cephalosporin']}),[]);
+  assert.deepEqual(search('MA-0131/17/06/2022').map(p=>p.brand),['OSPEN 1.5 - Filmtabletten']);
+ }
+ const disputed='PMA-181/20/03/2017';
+ assert.equal(catalog(disputed).length,2);
+ assert(catalog(disputed).every(core.reviewReason));
+ assert.deepEqual(picker(disputed),[]);
+});
+
+test('both searches recognize grouped IU, paired mg and whole volume constraints without inferring a dose',()=>{
+ for(const [term,full,count] of [
+  ['Ospen 1 500 000 IU','Ospen 1500000 IU',2],
+  ['500/125 mg','500 mg+125 mg',6],
+  ['875 + 125 mg','875 mg+125 mg',15],
+  ['400/57 mg/5 ml','(400 mg+57 mg)/5 ml',7],
+  ['125 mg 5 ml','125 mg/5.0 ml',7]
+ ]){
+  const expected=ids(catalog(full));
+  assert.equal(expected.length,count);
+  assert.deepEqual(ids(catalog(term)),expected);
+  assert.deepEqual(ids(picker(term)),expected);
+ }
+ for(const search of [catalog,picker]){
+  const five=search('5 ml');
+  assert(five.length&&five.every(p=>/\/\s*5\s*ml\s*$/i.test(p.strength)));
+  assert.deepEqual(ids(search('5ml')),ids(five));
+  assert.deepEqual(search('400/57 mg/10 ml'),[]);
+  assert.deepEqual(search('125/500 mg'),[]);
+  assert.deepEqual(search('Ospen 1 500 000 mg'),[]);
+  const names=search('Gentamicin 0,1%').map(p=>p.brand);
+  assert(names.includes('Gentamicin')&&names.includes('GENTAMICIN 0.1%'));
+ }
+});
 test('ranked exact name wins, preserving the actual registry items',()=>{
  const hits=smart.filterAntibiotics(all,{search:'amoxicillin'},[],core);
  assert(hits.length>0);

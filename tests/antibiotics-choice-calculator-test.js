@@ -732,7 +732,7 @@ test('adult monographs require matched presentations and never authorize individ
   assert(!api.selectionState(item,{...filters,population:'Fëmijë / adoleshentë'}).facts);
   assert(!api.selectionState({...item,products:[{...product,strength:'?'}]},filters).facts);
  }
- assert.equal(pairs.size,27);
+ assert.equal(pairs.size,32);
 });
 
 test('every indication pair has a directory source without crossing to another substance',()=>{
@@ -748,4 +748,22 @@ test('every indication pair has a directory source without crossing to another s
   assert.equal(api.indicationDocuments(item,'unknown'),'');
  }
  assert.equal(pairs,332);
+});
+
+test('directory documents respect the exact route, form, population and allergy constraints',()=>{
+ const api=tools();
+ const base=all.find(a=>a.atc==='S01AE01');
+ const item={...base,products:base.products.filter(p=>p.brand==='UNIFLOX')};
+ const eye=condition('Konjuktivit bakterial'),ear=condition('Otit ekstern bakterial');
+ const links=(indication,filters)=>api.indicationDocuments(item,indication,filters);
+ assert.match(links(eye,{route:'OPH'}),/827684c036d9/);
+ assert.match(links(ear,{route:'OTIC'}),/2995a90a0f91/);
+ assert.equal(links(eye,{route:'OTIC'}),'');
+ assert.equal(links(ear,{route:'OPH'}),'');
+ assert.equal(links(eye,{form:'Tabletë'}),'');
+ assert.equal(links(eye,{population:'Të porsalindur'}),'');
+ assert.equal(links(eye,{allergies:['quinolone']}),'');
+ assert.equal(api.sourceLink(item,{indication:eye,route:'OTIC'}),'');
+ const cef=get('Cefpodoxime');
+ assert.doesNotMatch(api.indicationDocuments(cef,condition('Faringjit'),{form:'Suspension oral'}),/ce5646cb/);
 });

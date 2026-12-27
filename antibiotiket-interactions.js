@@ -98,7 +98,6 @@ const boot=()=>{
     if(!button||button.disabled)return;
     route.value=button.dataset.shortcutRoute||'';
     route.dispatchEvent(new Event('change',{bubbles:true}));
-    renderShortcuts();
   });
   pills.addEventListener('keydown',event=>{
     if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -137,14 +136,13 @@ const boot=()=>{
       });
     },{passive:true});
   }
-  const render=()=>renderShortcuts();
-  const observer=new MutationObserver(render);
+  // Catalog changes already update the result count. Observe that one
+  // signal, and compute route counts only when the panel is in use.
+  const panel=get('abxFilterPanel');
+  const observer=new MutationObserver(()=>{if(!panel.hidden)renderShortcuts();});
   observer.observe(resultCount,{subtree:true,characterData:true,childList:true});
-  for(const id of Object.values(fieldKeys))get(id)?.addEventListener('change',render);
-  search?.addEventListener('input',render);
-  selected?.addEventListener('change',render);
-  get('abxCatalogReset')?.addEventListener('click',render);
-  renderShortcuts();
+  observer.observe(panel,{attributes:true,attributeFilter:['hidden']});
+  if(!panel.hidden)renderShortcuts();
 };
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
 else boot();

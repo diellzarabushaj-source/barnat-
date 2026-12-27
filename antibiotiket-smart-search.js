@@ -11,6 +11,12 @@ const words=s=>{
 const aliases=Object.freeze({amoksicilin:'amoxicillin',amoksiciline:'amoxicillin',amoksicilina:'amoxicillin',amoksicilinae:'amoxicillin',klavulanat:'clavulanic',klavulanik:'clavulanic',ceftriakson:'ceftriaxone',ceftriaksoni:'ceftriaxone',azitromicin:'azithromycin',azitromicina:'azithromycin',ciprofloksacin:'ciprofloxacin',metronidazol:'metronidazole',klaritromicin:'clarithromycin',doksiciklin:'doxycycline',amoksiklav:'amoxicillin clavulanic',amoxiclav:'amoxicillin clavulanic',koamoksiklav:'amoxicillin clavulanic',ciprofloksacine:'ciprofloxacin',gentamicine:'gentamicin',cefaleksine:'cefalexin',cefaleksin:'cefalexin',cephalexin:'cefalexin',cefuroksim:'cefuroxime'});
 const expand=t=>aliases[t]||t;
 const queryWords=s=>words(s).flatMap(x=>words(expand(x)));
+// Keep authorization identifiers intact. In particular an MA number must
+// never also match RMA, PMA or URMA by word fragments or date components.
+function registrationPrefix(search){
+ const value=String(search??'').trim().toUpperCase();
+ return /^(?:UR|R|P)?MA-\d+(?:\/\d*){0,3}$/.test(value)?value:'';
+}
 // Derive exact ingredient tokens before applying any patient or route filter.
 // An excluded substance must never be replaced by a similarly spelled one.
 const dictionaries=new WeakMap();
@@ -46,7 +52,9 @@ function exactLabel(search){
   for(const item of catalog)for(const product of item.products){
    const brand=key(product.brand);
    if(!brand||fold(brand)===fold(item.name))continue;
-   if(/\d\s*(?:mg|g|iu|%)/.test(brand))add(brand,product.id);
+   // A generic name plus an interpretable strength (Gentamicin 0.1%)
+   // can also be a trade name. Keep other matching registrations visible.
+   if(/\d\s*(?:mg|g|iu|%)/.test(brand)&&fold(units.query(brand).text)!==fold(item.name))add(brand,product.id);
    add(brand+' '+key(product.strength),product.id);
   }
   brandIndexes.set(catalog,index);
@@ -155,6 +163,11 @@ function scopedItem(item,filters,core){
 }
 function filterAntibiotics(all,filters={},selected=[],core){
  if(filters.scope==='indication'||filters.scope==='substance')return textResults(all,filters,selected,core);
+ const registration=registrationPrefix(filters.search);
+ if(registration)return core.filterAntibiotics(all,{...filters,search:''},selected).flatMap(item=>{
+  const products=item.products.filter(p=>p.registration?.startsWith(registration)&&core.productInView(item,p,filters));
+  return products.length?[{...item,products}]:[];
+ });
  const ids=exactLabel(filters.search);
  const {text,matches}=units.query(filters.search);
  if(!ids&&!matches)return textResults(all,filters,selected,core);
@@ -232,5 +245,5 @@ function optionCounts(all,filters={},selected=[],core,field,values){
   return {value,count:core.filterAntibiotics(pool,{...f,search:''},selected).length};
  });
 }
-return Object.freeze({fold,words,queryWords,ingredientFilter,exactLabel,score,filterAntibiotics,suggestions,optionCounts,matchContext});
+return Object.freeze({fold,words,queryWords,registrationPrefix,ingredientFilter,exactLabel,score,filterAntibiotics,suggestions,optionCounts,matchContext});
 });

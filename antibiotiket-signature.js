@@ -256,12 +256,12 @@
     "cystitis-child|COND-47f8c083c9d8|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng109/chapter/Recommendations","rows":[[["12–15 vjeç","500 mg","2 herë/ditë","3 ditë"]],[["3–11 muaj","12,5 mg/kg për dozë ose 125 mg","2 herë/ditë","3 ditë"]],[["1–4 vjeç","12,5 mg/kg për dozë × 2 ose 125 mg × 3","në ditë","3 ditë"]],[["5–11 vjeç","12,5 mg/kg për dozë × 2 ose 250 mg × 3","në ditë","3 ditë"]]]}}},
   'J01DD13':{"forms":[["PO","Film coated tablet","200mg"],["PO","Film coated tablet","100mg"]],
    "scopes":{
-    "|COND-767d04d32fbb|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","200 mg","çdo 12 orë","10 ditë"]]]},
-    "|COND-767d04d32fbb|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","200 mg","çdo 12 orë","10 ditë"]]]},
-    "|COND-25908ace4baa|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
-    "|COND-25908ace4baa|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]},
-    "|COND-bd436d732d5c|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
-    "|COND-bd436d732d5c|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]}}},
+    "|COND-767d04d32fbb|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["","200 mg","çdo 12 orë","10 ditë"]]]},
+    "|COND-767d04d32fbb|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["13–17 vjeç","200 mg","çdo 12 orë","10 ditë"]]]},
+    "|COND-25908ace4baa|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-25908ace4baa|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-bd436d732d5c|Të rritur":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["","100 mg","çdo 12 orë","5–10 ditë"]]]},
+    "|COND-bd436d732d5c|Fëmijë / adoleshentë":{"url":"https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e","rows":[[["13–17 vjeç","100 mg","çdo 12 orë","5–10 ditë"]]]}}},
   'J01FA01':{"forms":[["PO","Capsule","250mg"],["PO","Powder for oral suspension","250mg/5ml"],["PO","Film coated tablet","500mg"],["PO","Capsule, hard","500mg"],["PO","Granules for oral solution","250mg/5ml"],["PO","Capsule, hard","250mg"]],
    "scopes":{
     "aom-child|COND-b79e6949387c|Fëmijë / adoleshentë":{"url":"https://www.nice.org.uk/guidance/ng91/chapter/Recommendations","rows":[[["8–17 vjeç","250–500 mg × 4 ose 500–1 000 mg × 2","në ditë","5–7 ditë"]]]},
@@ -338,22 +338,41 @@
   if(!scope||scope.url!==url||!scope.rows.some(rows=>JSON.stringify(rows)===JSON.stringify(lines))||
    !rule.forms.some(([route,form,strength])=>route===p.route&&form===p.form&&strength===compact(p.strength)))
    return {reason:'Skema ose forma nuk përputhet me referencën e kontrolluar për këtë substancë. Verifiko burimin.'};
+  // The adjunct DailyMed/CDC references are excluded during pregnancy. An
+  // unknown status can show the reference, but cannot authorize a draft.
+  if(!profile&&!filters.pregnancy)return {statusNeeded:true};
   return draft;
  }
  function buildDraft(context,core){
   if(!context)return null;
   const {item,filters,lines,route,profile,row,population,url}=context;
+  if(!filters||!Array.isArray(lines)||!lines.length||
+   !lines.every(line=>Array.isArray(line)&&line.length===4&&line.every(field=>typeof field==='string')))return null;
   const {patient,indication,pregnancy}=filters;
-  if(!filters.picked||filters.incomplete||!indication||!item.conditionIds.includes(indication)||
-   ![adult,child].includes(filters.population)||item.products.length!==1||!lines.length||
-   core.excludedByAllergy(item,filters.allergies)||!/^https:\/\//.test(url))return null;
+  if(!filters.picked||filters.incomplete||!indication||!item?.conditionIds?.includes(indication)||
+   ![adult,child].includes(filters.population)||item.products?.length!==1||
+   !['','nonpregnant','pregnancy'].includes(pregnancy??'')||!/^https:\/\//.test(url))return null;
+  const p=item.products[0];
+  if(!p||![p.id,p.registration,p.activeIngredient,p.strength,p.form,p.route].every(s=>typeof s==='string'&&s.trim())||
+   core.excludedByAllergy(item,filters.allergies))return null;
+  if(profile){
+   if(!row||!profile.rows?.includes(row)||profile.population!==population||profile.route!==route||
+    !profile.conditionIds?.includes(indication)||row.substanceId!==item.id||!core.referenceMatchesProduct(row,p))return null;
+  }else if(row||population!==filters.population)return null;
   const pediatric=filters.population===child;
-  if(pediatric?(!patient?.ready||patient.select(lines,profile).length!==lines.length):patient||population!==adult)return null;
-  const p=item.products[0],kind=presentation(p),strength=compact(p.strength);
-  if(!p.id||!p.registration||p.status!=='Active'||p.substanceId!==item.id||p.atc!==item.atc||
+  if(pediatric){
+   if(!patient?.ready||!Number.isInteger(patient.months)||patient.months<1||patient.months>=216||
+    !Number.isFinite(patient.kg)||patient.kg<=0||patient.kg>300||
+    typeof patient.select!=='function'||patient.select(lines,profile)?.length!==lines.length)return null;
+  }else if(patient||population!==adult)return null;
+  const kind=presentation(p),strength=compact(p.strength);
+  if(p.status!=='Active'||p.substanceId!==item.id||p.atc!==item.atc||
    drugCodes[item.id]!==p.atc||[p.clinicalStatus,item.clinicalStatus].some(s=>/^bllokuar/i.test(s))||
    route!==p.route||core.reviewReason(p)||core.productCaution(p,indication)||!core.productInView(item,p,filters))return null;
-  if(profile&&(!profile.conditionIds.includes(indication)||row.substanceId!==item.id||!core.referenceMatchesProduct(row,p)))return null;
+  // A dose line captured for a liquid must never be reused with a solid.
+  // Keep the same older-child bands as pediatricLines in the reference layer.
+  if(population===child&&['tablet','capsule'].includes(kind)&&
+   !lines.every(([band])=>/^(?:8|12|13)–(?:11|15|17) vjeç/.test(band)))return null;
   if(core.isEstolate(p)&&(row?.context==='pregnancy'||pregnancy!=='nonpregnant'))return null;
   if(row?.context&&row.context!==pregnancy)return pregnancy?null:{statusNeeded:true};
   if((profile?.nonPregnantOnly&&pregnancy!=='nonpregnant')||(!profile&&pregnancy==='pregnancy'))return null;

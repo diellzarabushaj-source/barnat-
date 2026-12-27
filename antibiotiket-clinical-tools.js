@@ -164,15 +164,30 @@
    return doses?.missingReason(item,filters)||'Pa skemë për këtë përzgjedhje. Kontrollo burimin.';
   }
   // Monograph excerpts for review only. Never pass these to the signature engine.
+  const monographSources=new Map((root.DRX_ANTIBIOTIC_CATALOG?.sources||[]).map(s=>[s.id,s.url]));
   function monograph(item,filters){
    const p=item.products[0],id=filters.indication;
    if(!p||item.products.length!==1||!filters.picked||filters.incomplete||filters.patient||
-    filters.population!=='Të rritur'||filters.pregnancy==='pregnancy'||core.excludedByAllergy(item,filters.allergies))return null;
+    filters.population!=='Të rritur'||!['','nonpregnant'].includes(filters.pregnancy??'')||
+    p.substanceId!==item.id||p.atc!==item.atc||!p.registration||!p.activeIngredient||!p.strength||
+    /^bllokuar/i.test(item.clinicalStatus)||core.excludedByAllergy(item,filters.allergies)||
+    !core.productInView(item,p,filters))return null;
    const strength=p.strength.trim().toLowerCase().replace(/\s/g,'');
    const matches=(source,atc,form,allowed)=>item.atc===atc&&p.formLabel===form&&allowed.includes(strength)&&
-    item.indicationReferences.some(r=>r.sourceId===source&&r.conditionIds.includes(id)&&core.referenceMatchesProduct(r,p));
+    item.indicationReferences.some(r=>r.sourceId===source&&r.url===monographSources.get(source)&&/^https:\/\//.test(r.url)&&
+     r.substanceId===item.id&&r.conditionIds.includes(id)&&r.populations.includes(filters.population)&&
+     core.referenceMatchesProduct(r,p,filters.route));
    const strep=['COND-8c37c186481b','COND-272a5b4200f4'].includes(id);
    const renal='Vetëm me funksion renal normal dhe patogjen të ndjeshëm.';
+   if(filters.pregnancy==='nonpregnant'&&matches('SRC-35467931bdb9','J01CA04','Kapsulë',['500mg'])&&
+    p.form==='Capsule, hard'&&/^amoxicillin(?: trihydrate)?$/i.test(p.activeIngredient)){
+    if(id==='COND-f2488c3b7e58')
+     return ['500 mg–1 g nga goja','çdo 8 orë','14 ditë (10–21)',
+      'Vetëm faza e hershme e sëmundjes Lyme, ≥40 kg. '+renal+' Nuk vlen për fazën e vonshme me përfshirje sistemike.'];
+    if(id==='COND-0d3eea5d8274')
+     return ['2 g nga goja','dozë e vetme','30–60 minuta para procedurës',
+      'Vetëm për profilaksi të endokarditit, ≥40 kg dhe funksion renal normal. Konfirmo rrezikun kardiak dhe indikacionin e procedurës sipas protokollit.'];
+   }
    if(matches('SRC-798a7548f95d','J01DC02','Tabletë',['250mg','500mg'])){
     const lyme=id==='COND-fbef03f46730';
     const high=lyme||['COND-b79e6949387c','COND-ed153e16743d'].includes(id);
@@ -184,17 +199,31 @@
    if(strep&&matches('SRC-db735017a435','J01DD08','Tabletë',['400mg']))
     return ['400 mg nga goja','1 herë në ditë','të paktën 10 ditë','Vetëm për S. pyogenes. '+renal];
    if(matches('SRC-c0617711056f','J01DB05','Kapsulë',['500mg'])&&
-    ['COND-ca767834f301','COND-8a91311af40c','COND-adb900d9abca'].includes(id))
+    ['COND-ca767834f301','COND-8a91311af40c','COND-adb900d9abca'].includes(id)){
+    const scope=id==='COND-8a91311af40c'?'Vetëm cistit ose pielonefrit i pakomplikuar. ':
+     id==='COND-ca767834f301'?'Vetëm bronkopneumoni ose pneumoni bakteriale. ':'Vetëm infeksion i lëkurës ose i indeve të buta sipas monografisë. ';
     return ['1000 mg nga goja','2 herë në ditë','edhe 2–3 ditë pas qetësimit të simptomave akute ose konfirmimit të eradikimit',
-     'Mbi 40 kg. '+renal+' Këto ditë shtesë nuk janë kohëzgjatja totale.'];
+     scope+'Mbi 40 kg. '+renal+' Këto ditë shtesë nuk janë kohëzgjatja totale.'];
+   }
    if(matches('SRC-72105c7e2128','S01AE07','Pika okulare',['0.5%','5mg/1ml','5mg/ml'])&&id==='COND-7ae6d1c06d58')
     return ['1 pikë në syrin e prekur','3 herë në ditë','7 ditë','Vetëm për konjuktivit bakterial nga mikroorganizma të ndjeshëm.'];
    if(matches('SRC-51247cbe3845','S01AA13','Pika okulare',['1%(10.18mg/g)'])&&id==='COND-7ae6d1c06d58')
-    return ['1 pikë në syrin e prekur','2 herë në ditë','vazhdo të paktën 48 orë pas normalizimit të syrit','Vetëm për pika okulare viskoze 1%.'];
+    return ['1 pikë në syrin e prekur','2 herë në ditë','vazhdo të paktën 48 orë pas normalizimit të syrit','Vetëm për pika okulare viskoze 1% dhe bakter të ndjeshëm. Regjistri nuk konfirmon viskozitetin. Verifiko dokumentin vendor.'];
+   if(id==='COND-81141d4b6e24'&&p.id==='PRD-8facc020aeb3f4'&&p.form==='Ear/eye drops, solution'&&
+    matches('SRC-4dd03f5b7e55','S01AE05','Pika sy / vesh',['0.5%']))
+    return ['1–2 pika në syrin e prekur','ditët 1–2 çdo 2 orë gjatë zgjimit, deri në 8 herë në ditë. Ditët 3–5 nga 4 herë në ditë','zakonisht 5 ditë',
+     'Vetëm për infeksion bakterial të jashtëm të syrit nga baktere të ndjeshme. Konfirmo solucionin okular 5 mg/mL. Nuk vlen për veshin ose për ulçerë të kornesë.'];
+   if(id==='COND-00af28dd85d3'&&filters.pregnancy==='nonpregnant'&&p.form==='Eye drops, suspension'&&
+    matches('SRC-b50acfa39fe8','S01CA01','Pika okulare',['(1mg+3mg)/1ml','(3mg+1mg)/1ml','3mg/ml+1mg/ml'])&&
+    (strength==='(1mg+3mg)/1ml'?/^Dexamethasone, Tobramycin$/i:/^Tobramycin.*?, Dexamethasone$/i).test(p.activeIngredient))
+    return ['1 pikë në qesen konjuktivale','çdo 4–6 orë gjatë zgjimit','14 ditë, maksimumi 24 ditë',
+     'Vetëm për kirurgjinë e kataraktit, sipas okulistit. Tunde suspensionin. Shpeshtësia ulet gradualisht sipas përmirësimit. Kontrollo presionin intraokular dhe përjashto infeksionet e kundërindikuara.'];
    if(matches('SRC-3af5a312626b','J01XX08','Solucion për infuzion',['2mg/1ml','2mg/ml'])&&
     ['COND-ac1bda029a48','COND-63dfd289a42f','COND-e4dfad5bf4c5'].includes(id))
     return ['600 mg IV me infuzion për 30–120 minuta','2 herë në ditë','10–14 ditë radhazi',
-     'Vetëm në spital me specialist për baktere Gram-pozitive të ndjeshme. Nuk mbulon Gram-negativët. Kontrollo hemogramën dhe ndërveprimet, përfshirë barnat serotonergjike.'];
+     'Vetëm në spital me specialist për baktere Gram-pozitive të ndjeshme. '+
+     (id==='COND-e4dfad5bf4c5'?'Për infeksion të komplikuar të lëkurës ose indeve të buta kërkohet konfirmim mikrobiologjik. ':'')+
+     'Nuk mbulon Gram-negativët. Kontrollo hemogramën dhe ndërveprimet, përfshirë barnat serotonergjike.'];
    if(id==='COND-f81748b5da49'&&matches('SRC-d81588db969c','S02AA30','Pika otike',['(0.2+1.0)%w/v']))
     return ['3 pika në veshin e prekur','2 herë në ditë','7 ditë','Vetëm për suspension otik me daulle të paprekur. Tunde para përdorimit. Jo në sy.'];
    if(id==='COND-7ae6d1c06d58'&&matches('SRC-247e87165186','S01AE03','Pika okulare',['0.3%']))
@@ -211,6 +240,9 @@
    }
    if(id==='COND-9b099e2df466'&&filters.pregnancy==='nonpregnant'&&matches('SRC-fb42636da3e3','D10AF51','Xhel',['(1+0.025)%w/w']))
     return ['Sasi sa një kokërr bizele për gjithë fytyrën','1 herë në mbrëmje','rivlerësim brenda 12 javësh','Mos përdor në shtatzëni ose kur planifikohet shtatzënia. Kontrollo kontracepsionin, gjidhënien dhe kundërindikacionet për tretinoinën.'];
+   if(id==='COND-9b099e2df466'&&filters.pregnancy==='nonpregnant'&&p.form==='Cream'&&matches('SRC-df3ca52967d6','D10AF05','Krem',['1%']))
+    return ['Shtresë e hollë mbi lezionet e akneve','në mëngjes dhe para gjumit','deri në 8 javë',
+     'Vetëm për akne inflamatore të lehta ose mesatare, në lëkurë të pastër dhe të thatë. Shmang sytë, mukozat dhe fashat okluzive. Mos e përdor gjatë gjidhënies.'];
    return null;
   }
   // Foreign labels for comparison in the directory only. No link grants a dose.
@@ -230,7 +262,7 @@
     "ABX-fe65813a95d5": [
       [
         "CEFPODOXIME PROXETIL tablet, film coated",
-        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=dae9cbf2-65b5-49fa-898b-924c39b86c57#section-10"
+        "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ce5646cb-a450-4c2c-8499-6ecf71b12b0e"
       ]
     ],
     "ABX-b4ceb09237d0": [
@@ -388,8 +420,12 @@
       ]
     ]
   };
-  function indicationDocuments(item,indication){
-   if(!item.conditionIds.includes(indication))return '';
+  function indicationDocuments(item,indication,filters={}){
+   if(!item.conditionIds.includes(indication)||core.excludedByAllergy(item,filters.allergies))return '';
+   // General comparison labels are indexed by ingredient alone. With a
+   // narrower selection, link only the matching source records instead.
+   if(filters.picked||filters.population||filters.form||filters.route||filters.search)
+    return documentLinks(item,{...filters,indication});
    const links=new Map();
    for(const [label,url] of comparisonSources[item.id]||[])links.set(url,link(url,label));
    for(const r of item.indicationReferences){
@@ -404,9 +440,12 @@
   function documentLinks(item,filters){
    const links=new Map();
    for(const r of item.indicationReferences||[]){
-    if(!r.url||!r.conditionIds.includes(filters.indication)||!item.products.some(p=>core.referenceMatchesProduct(r,p)))continue;
+    if(!r.url||!r.conditionIds.includes(filters.indication)||
+     filters.population&&!r.populations.includes(filters.population)||
+     !item.products.some(p=>(!filters.form||p.formLabel===filters.form)&&core.referenceMatchesProduct(r,p,filters.route)))continue;
     const url=r.url;
     let label='Dokumenti i produktit',anchor='';
+    if(url.includes('nice.org.uk/'))label='NICE';
     if(url.includes('www.medicines.org.uk/')){label='SmPC · dozimi, pika 4.2';anchor='#POSOLOGY';}
     if(url.includes('dailymed.nlm.nih.gov/')){label='DailyMed · dozimi';anchor='#:~:text=DOSAGE%20AND%20ADMINISTRATION';}
     if(url.includes('www.mayoclinic.org/')){label='Mayo Clinic · përdorimi';anchor='#:~:text=Dosing';}
@@ -416,10 +455,12 @@
    return [...links.values()].filter(Boolean).join(' · ');
   }
   function sourceLink(item,filters){
+   if(core.excludedByAllergy(item,filters.allergies))return '';
    const conflict=doses?.productConflict(item,filters);
    if(conflict)return link(conflict.url,conflict.title)+' · '+link(conflict.other,conflict.comparison);
    const profiles=core.choiceProfiles(choices,filters.indication,filters.population);
-   const source=profiles.find(p=>(!filters.patient||filters.patient.allows(p))&&p.rows.some(r=>r.substanceId===item.id));
+   const source=profiles.find(p=>(!filters.patient||filters.patient.allows(p))&&p.rows.some(r=>
+    r.substanceId===item.id&&core.compatibleChoice(r,item,filters)));
    const entry=sources.get(source?.sourceId);
    return entry?link(entry.url,'Hap '+entry.type.split(' · ')[0]):documentLinks(item,filters);
   }
@@ -469,6 +510,11 @@
    const facts=!conflict&&!rows.length&&monograph(item,filters);
    if(facts)return {label:'Monografi',title:'Doza dhe kohëzgjatja · referencë për të rritur',facts,
     reason:'Referencë nga monografia e huaj. Verifiko produktin vendor, alergjitë, shtatzëninë dhe kundërindikacionet para përdorimit.'};
+   // A status-dependent monograph can be discovered without assuming the
+   // patient's status. Do not return its contents until the user confirms.
+   if(!filters.pregnancy&&!conflict&&!rows.length&&monograph(item,{...filters,pregnancy:'nonpregnant'}))
+    return {label:'Kërkon statusin',title:'Konfirmo statusin e shtatzënisë',needsStatus:true,monographOnly:true,
+     reason:'Kjo referencë për të rritur shfaqet vetëm jashtë shtatzënisë. Nuk gjeneron signaturë.'};
    const mismatch=filters.pregnancy&&rows.some(pair=>applies(pair,filters.pregnancy==='pregnancy'?'nonpregnant':'pregnancy'));
    return {label:mismatch?'Jashtë profilit':'Vetëm të dhëna',title:conflict?'Pa dozë të përputhshme':
     mismatch?'Skema nuk vlen për këtë profil':'Të dhënat e produktit',reason:missingReason(item,filters),note};

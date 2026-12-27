@@ -75,17 +75,65 @@ test('no draft survives a contraindication, incomplete selection, missing source
  const params=['ALMACIN ®','250 mg/5 ml','Otit media akut',patient(3,12)];
  const context=select(...params),p=context.item.products[0];
  for(const f of [{picked:false},{incomplete:true},{allergies:['penicillin']},{patient:null},{population:adult}])assert(!plan(...params,f)?.options);
- for(const patch of [{status:'Suspended'},{route:'IV'},{strength:'250 mg'},{form:'Modified-release tablet'},{substanceId:'x'},{issues:'check'}]){
+ for(const patch of [{status:'Suspended'},{route:'IV'},{strength:'250 mg'},{form:'Modified-release tablet'},{substanceId:'x'},{issues:'check'},
+  {strength:null},{registration:' '},{activeIngredient:''},{clinicalStatus:'Bllokuar'}]){
   assert(!sig.plan({...context,item:{...context.item,products:[{...p,...patch}]}},core)?.options);
  }
  assert(!sig.plan({...context,url:''},core));
  assert(!sig.plan({...context,lines:[['1–4 vjeç','250 mg në 24 orë','3 herë/ditë','5 ditë']]},core)?.options);
+ for(const lines of [null,[],[null],[[null,'250 mg','3 herë/ditë','5 ditë']]])assert.equal(sig.plan({...context,lines},core),null);
  assert(!plan('TRIDOX','40 mg/5 ml','Faringjit',patient(4,18))?.options);
  assert(!plan('PiYELOSEPTYL','25 mg/5 ml','Cistit akut',patient(4,18))?.options);
- assert(!plan('CLAREM 500','500 mg','Sinusit akut bakterial',null,{pregnancy:'pregnancy'})?.options);
- assert(plan('CLAREM 500','500 mg','Sinusit akut bakterial',null,{pregnancy:''}).statusNeeded);
  assert.equal(line(plan('Anaerobex','500 mg','Amebiazë intestinale akute'),5),'');
  assert.doesNotMatch(fs.readFileSync(require.resolve('../antibiotiket-signature'),'utf8'),/localStorage|sessionStorage|fetch\(|postMessage|console\.|innerHTML/);
+});
+test('a restricted NICE row cannot bypass the status check with a missing or stale context',()=>{
+ const args=['CLAREM 500','500 mg','Sinusit akut bakterial',null];
+ const context=select(...args);
+ assert(sig.plan(context,core).options);
+ // The lookup does not capture an ineligible row, even before the signature check.
+ for(const pregnancy of ['pregnancy',''])assert.equal(select(...args,{pregnancy}),undefined);
+ const filters={...context.filters,pregnancy:''};
+ assert.deepEqual(sig.plan({...context,filters},core),{statusNeeded:true});
+ assert.equal(sig.plan({...context,filters:{...filters,pregnancy:'pregnancy'}},core),null);
+ for(const row of [undefined,{...context.row,context:''}])assert.equal(sig.plan({...context,row,filters},core),null);
+});
+test('adjunct references do not give instructions before pregnancy status is known',()=>{
+ for(const args of [
+  ['AZITRO','250 mg','Faringjit',null],['AZITRE','200 mg/5 ml','Tonsilit',patient(8,25)],
+  ['TRIDOX','100 mg','Tonsilit',null],['Anaerobex','500 mg','Trikomoniazë',null]
+ ]){
+  assert.deepEqual(plan(...args,{pregnancy:''}),{statusNeeded:true});
+  assert(!plan(...args,{pregnancy:'pregnancy'})?.options);
+  assert(!plan(...args,{pregnancy:'unknown'})?.options);
+  assert(plan(...args,{pregnancy:'nonpregnant'}).options);
+ }
+});
+test('cefpodoxime tablets only accept a tablet reference in the reviewed age bands',()=>{
+ const suspension='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=edf589b2-f796-4522-a5e6-2bd0a833922f';
+ for(const [indication,strength] of [['Faringjit','100 mg'],['Tonsilit','100 mg'],['Sinusit bakterial','200 mg']]){
+  assert(!plan('TRIDOX',strength,indication,patient(12,45))?.options);
+  for(const kid of [null,patient(13,48)]){
+   const context=select('TRIDOX',strength,indication,kid);
+   assert.match(context.url,/ce5646cb-a450-4c2c-8499-6ecf71b12b0e$/);
+   assert(sig.plan(context,core).options);
+   assert(!sig.plan({...context,url:suspension},core)?.options);
+  }
+ }
+});
+test('a pediatric liquid row cannot be reused for a capsule or an invalid patient',()=>{
+ const context=select('ALMACIN ®','250 mg/5 ml','Otit media akut',patient(3,14));
+ const product=all.find(i=>i.id===context.item.id).products.find(p=>p.id==='PRD-4b6fea3bcdf776');
+ assert.equal(product.form,'Capsule');
+ assert.equal(sig.plan({...context,item:{...context.item,products:[product]}},core),null);
+ assert.equal(sig.plan({...context,population:adult},core),null);
+ for(const patch of [{months:0},{months:216},{months:4.5},{kg:0},{kg:NaN},{kg:301},{select:undefined}]){
+  const filters={...context.filters,patient:{...context.filters.patient,...patch}};
+  assert.equal(sig.plan({...context,filters},core),null);
+ }
+ assert(plan('HICONCIL ®','250 mg','Pneumoni e fituar në komunitet',patient(12,40)).options);
+ // The 16+ urinary table is deliberately shared with older adolescents.
+ for(const age of [16,17])assert(plan('BERNY','3 g','Cistit akut',patient(age,60)).options);
 });
 test('the review matrix covers every quick-reference indication, including conditional product-specific examples',()=>{
  const {rows,report}=require('../scripts/audit-antibiotic-signatures').audit();

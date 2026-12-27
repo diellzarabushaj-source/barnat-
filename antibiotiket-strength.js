@@ -92,13 +92,17 @@
  const perUnit=number+'mg/(?:1)?(?:ml|g)';
  const repeatedPair=perUnit+'\\+'+perUnit;
  const expression=new RegExp('(^|\\s)('+repeatedPair+'|\\('+sequence+'\\)'+denominator+'|'+sequence+denominator+')(?=\\s|$)','gi');
+ const pairInMg=new RegExp('(^|[\\s(])('+number+')([+/])('+number+'mg)(?=$|[\\s)/])','gi');
+ const volume=new RegExp('(^|\\s)('+number+')ml(?=\\s|$)','gi');
  function compact(value){
   return label(value).toLowerCase().replace(/(\d)\s+(mg|ml|g|mcg|µg|iu\b|%)/g,'$1$2');
  }
  function searchKey(value){
   // /ml and /1 ml specify the same denominator. Never rescale a ratio,
   // reorder components, or treat a mass denominator as an ingredient.
-  const text=value.replace(/^\(([^()]+)\)(?=\/|$)/,'$1').replace(/\/1(ml|g)$/,'/$1');
+  const text=value.replace(/^\(([^()]+)\)(?=\/|$)/,'$1')
+   .replace(/\/(\d+(?:\.\d+)?)(ml|g)$/,(_,n,unit)=>'/'+decimal(n)+unit)
+   .replace(/\/1(ml|g)$/,'/$1');
   const split=text.indexOf('/');
   const body=split<0?text:text.slice(0,split);
   const suffix=split<0?'':text.slice(split);
@@ -118,19 +122,30 @@
    // Only collapse annotated weight-percent labels when the annotation agrees.
    return /^\d+(?:\.\d+)?\s*%\s*\(/.test(raw)&&notation(strength,item,product)===notation(raw,item,product);
   }};
-  const input=compact(raw.replace(/(\d)\s*gr\b/gi,'$1g').replace(/(\d),(?=\d)/g,'$1.'));
+  // Accept the spaced IU notation used in signatures, and "500/125 mg"
+  // as a search for two component masses. Do not infer a missing unit
+  // from an unlabelled pair or alter the registered strength.
+  const input=compact(raw.replace(/(\d)\s*gr\b/gi,'$1g').replace(/(\d),(?=\d)/g,'$1.')
+   .replace(/(^|\s)([1-9]\d{0,2}(?:\s+\d{3})+)\s*iu\b/gi,(_,space,n)=>space+n.replace(/\s/g,'')+'IU'))
+   .replace(pairInMg,'$1$2mg$3$4');
   // Keep annotated, mixed-unit and nonstandard registry labels searchable
   // verbatim. Do not extract an isolated number from inside a label.
   if(/^\d.* \(.+\)$|^\(\d.*\)\s*(?:%|mg)\s*(?:w\/[wv]|\/sup)$|^\d+\.(?:mg|g)$|^\d+million\b/.test(input))return literal;
-  const constraints=[];
+  const constraints=[],volumes=[];
   const text=input.replace(expression,(_,space,term)=>{
    const {key}=searchKey(term);
    constraints.push({key,term,exact:/[+/]/.test(term)});
    return space;
+  }).replace(volume,(_,space,n)=>{
+   // A separate volume must match the actual denominator, never part
+   // of another number (e.g. 5 ml inside 3.5 ml) or a numerator in mg.
+   const value=decimal(n);
+   volumes.push('/'+(value==='1'?'':value)+'ml');
+   return space;
   }).trim();
   // A malformed or unfinished strength must not fall back to fuzzy word hits.
   if(/\d(?:mg|g|mcg|µg|iu)\b|\d%|(?:^|\s)\d+(?:\.\d+)?\s*[+/]\d/i.test(text))return literal;
-  if(!constraints.length)return {text:raw,matches:null};
+  if(!constraints.length&&!volumes.length)return {text:raw,matches:null};
   const seen=new Map();
   function lookup(value){
    if(!seen.has(value))seen.set(value,searchKey(compact(value)));
@@ -138,6 +153,7 @@
   }
   return {text,matches:(value,item,product)=>{
    const candidate=lookup(value);
+   if(!volumes.every(suffix=>candidate.key.endsWith(suffix)))return false;
    return constraints.every(c=>{
     if(c.exact?candidate.key===c.key:candidate.parts.includes(c.key))return true;
     // The same notation rules must apply on both sides, in this product's
